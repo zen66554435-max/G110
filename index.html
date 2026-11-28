@@ -1,0 +1,315 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050914">
+  <title>ZERO DAY | المنتدى الرسمي</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+<header class="header">
+  <a class="brand" href="#home">
+    <img
+      src="https://raw.githubusercontent.com/zen66554435-max/G110/main/Photoroom_20261119_101146.png"
+      alt="ZERO DAY"
+      class="logo"
+    >
+    <div>
+      <h2>ZERO DAY</h2>
+      <small>PRIVATE COMMUNITY</small>
+    </div>
+  </a>
+
+  <button class="menu-toggle" id="menuToggle">☰</button>
+
+  <nav id="navigation">
+    <a href="#home">الرئيسية</a>
+    <a href="#categories">الأقسام</a>
+    <a href="#discussions">المناقشات</a>
+    <a href="#about">حول الفريق</a>
+  </nav>
+
+  <div class="header-actions">
+    <button class="btn outline" data-modal="loginModal">دخول</button>
+    <button class="btn primary" data-modal="registerModal">انضم إلينا</button>
+  </div>
+</header>
+
+<main id="home">
+
+  <section class="hero">
+    <div class="hero-content">
+      <div class="status">
+        <span class="pulse"></span>
+        PRIVATE DEVELOPER COMMUNITY
+      </div>
+
+      <h1>
+        مرحباً بك في<br>
+        <span>ZERO DAY</span>
+      </h1>
+
+      <p>
+        مجتمع تقني خاص يجمع المطورين والمهتمين بالأمن السيبراني،
+        لتبادل المعرفة وبناء الأفكار وتطوير المهارات.
+      </p>
+
+      <div class="hero-actions">
+        <button class="btn primary big" data-modal="loginModal">
+          دخول المنتدى
+        </button>
+        <button class="btn outline big" data-modal="registerModal">
+          طلب عضوية
+        </button>
+      </div>
+
+      <div class="hero-tags">
+        <span>⌘ البرمجة</span>
+        <span>◈ الأمن السيبراني</span>
+        <span>⌁ تطوير الويب</span>
+      </div>
+    </div>
+
+    <div class="hero-logo">
+      <div class="logo-glow"></div>
+      <img
+        src="https://raw.githubusercontent.com/zen66554435-max/G110/main/Photoroom_20261119_101146.png"
+        alt="ZERO DAY Logo"
+      >
+      <div class="logo-caption">BUILD • LEARN • SECURE</div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <span>الأعضاء</span>
+      <strong>128</strong>
+    </div>
+    <div class="stat">
+      <span>المناقشات</span>
+      <strong>64</strong>
+    </div>
+    <div class="stat">
+      <span>الأقسام</span>
+      <strong>7</strong>
+    </div>
+    <div class="stat">
+      <span>حالة النظام</span>
+      <strong class="online">ONLINE</strong>
+    </div>
+  </section>
+
+  <section class="section" id="categories">
+    <div class="section-title">
+      <div>
+        <span class="eyebrow">EXPLORE COMMUNITY</span>
+        <h2>الأقسام التقنية</h2>
+        <p>اكتشف مساحات المعرفة داخل مجتمع ZERO DAY</p>
+      </div>
+    </div>
+
+    <div class="category-grid">
+      <button class="category-card" data-category="البرمجة">
+        <span class="category-icon">⌘</span>
+        <h3>البرمجة</h3>
+        <p>لغات البرمجة وتطوير التطبيقات</p>
+        <span class="category-link">استكشف القسم ←</span>
+      </button>
+
+      <button class="category-card" data-category="الأمن السيبراني">
+        <span class="category-icon">◈</span>
+        <h3>الأمن السيبراني</h3>
+        <p>الحماية والتحليل الأمني الدفاعي</p>
+        <span class="category-link">استكشف القسم ←</span>
+      </button>
+
+      <button class="category-card" data-category="تطوير الويب">
+        <span class="category-icon">⌁</span>
+        <h3>تطوير الويب</h3>
+        <p>HTML وCSS وJavaScript وReact</p>
+        <span class="category-link">استكشف القسم ←</span>
+      </button>
+
+      <button class="category-card" data-category="الشبكات">
+        <span class="category-icon">⌗</span>
+        <h3>الشبكات</h3>
+        <p>الشبكات والبنية التحتية</p>
+        <span class="category-link">استكشف القسم ←</span>
+      </button>
+
+      <button class="category-card" data-category="الذكاء الاصطناعي">
+        <span class="category-icon">◎</span>
+        <h3>الذكاء الاصطناعي</h3>
+        <p>التعلم الآلي والتقنيات الذكية</p>
+        <span class="category-link">استكشف القسم ←</span>
+      </button>
+
+      <button class="category-card" data-category="الأدوات والتقنيات">
+        <span class="category-icon">⚙</span>
+        <h3>الأدوات والتقنيات</h3>
+        <p>أدوات المطورين والبيئات التقنية</p>
+        <span class="category-link">استكشف القسم ←</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="section discussions" id="discussions">
+    <div class="section-title discussion-heading">
+      <div>
+        <span class="eyebrow">LATEST ACTIVITY</span>
+        <h2>أحدث المناقشات</h2>
+        <p>مواضيع تجريبية لعرض شكل المنتدى</p>
+      </div>
+      <button class="btn primary" data-modal="postModal">
+        + موضوع جديد
+      </button>
+    </div>
+
+    <div class="search-bar">
+      <input id="searchInput" placeholder="ابحث عن موضوع أو قسم...">
+      <button class="btn primary" id="searchBtn">بحث</button>
+    </div>
+
+    <div class="filter-row">
+      <button class="filter active" data-filter="الكل">الكل</button>
+      <button class="filter" data-filter="البرمجة">البرمجة</button>
+      <button class="filter" data-filter="الأمن السيبراني">الأمن السيبراني</button>
+      <button class="filter" data-filter="تطوير الويب">تطوير الويب</button>
+    </div>
+
+    <div class="posts" id="posts">
+      <article class="post-card" data-category="البرمجة">
+        <div class="post-meta">
+          <span class="tag">البرمجة</span>
+          <span>ZERO_DAY</span>
+          <span>منذ ساعتين</span>
+        </div>
+        <h3>أفضل لغات البرمجة لبناء المشاريع الكبيرة</h3>
+        <p>ما اللغات التي تفضلون استخدامها في المشاريع البرمجية الكبيرة؟ شاركونا تجاربكم.</p>
+        <div class="post-footer">
+          <span>♡ 18 إعجاب</span>
+          <span>◌ 12 تعليق</span>
+          <button class="read-more">قراءة الموضوع ←</button>
+        </div>
+      </article>
+
+      <article class="post-card" data-category="الأمن السيبراني">
+        <div class="post-meta">
+          <span class="tag">الأمن السيبراني</span>
+          <span>CyberDev</span>
+          <span>منذ 4 ساعات</span>
+        </div>
+        <h3>أساسيات حماية تطبيقات الويب</h3>
+        <p>مناقشة حول أفضل الممارسات لحماية التطبيقات والتحقق من المدخلات وإدارة الجلسات.</p>
+        <div class="post-footer">
+          <span>♡ 24 إعجاب</span>
+          <span>◌ 8 تعليقات</span>
+          <button class="read-more">قراءة الموضوع ←</button>
+        </div>
+      </article>
+
+      <article class="post-card" data-category="تطوير الويب">
+        <div class="post-meta">
+          <span class="tag">تطوير الويب</span>
+          <span>WebMaster</span>
+          <span>منذ يوم</span>
+        </div>
+        <h3>تصميم واجهات احترافية باستخدام React</h3>
+        <p>ما الأدوات التي تساعد على بناء واجهات متجاوبة وعصرية؟</p>
+        <div class="post-footer">
+          <span>♡ 15 إعجاب</span>
+          <span>◌ 5 تعليقات</span>
+          <button class="read-more">قراءة الموضوع ←</button>
+        </div>
+      </article>
+    </div>
+
+    <p id="emptySearch" class="empty hidden">لا توجد نتائج مطابقة.</p>
+  </section>
+
+  <section class="about" id="about">
+    <div class="about-content">
+      <span class="eyebrow">ABOUT ZERO DAY</span>
+      <h2>مجتمع واحد، معرفة بلا حدود</h2>
+      <p>
+        ZERO DAY مساحة خاصة للتعاون وتطوير البرمجيات
+        وتبادل المعرفة التقنية بصورة مسؤولة وآمنة.
+      </p>
+    </div>
+    <div class="about-mark">ZERO<br><span>DAY</span></div>
+  </section>
+
+</main>
+
+<footer>
+  <img
+    src="https://raw.githubusercontent.com/zen66554435-max/G110/main/Photoroom_20261119_101146.png"
+    alt="ZERO DAY"
+  >
+  <h3>ZERO DAY</h3>
+  <p>BUILD • LEARN • SECURE</p>
+  <small>© 2026 ZERO DAY TEAM</small>
+</footer>
+
+<!-- Login -->
+<dialog id="loginModal" class="modal">
+  <form method="dialog" class="modal-box">
+    <button class="close" aria-label="إغلاق">×</button>
+    <h2>تسجيل الدخول</h2>
+    <p>مرحباً بعودتك إلى ZERO DAY</p>
+    <label>البريد الإلكتروني</label>
+    <input type="email" placeholder="name@example.com" required>
+    <label>كلمة المرور</label>
+    <input type="password" placeholder="كلمة المرور" required>
+    <button class="btn primary full" type="submit">دخول تجريبي</button>
+    <small>هذه واجهة تجريبية وليست مرتبطة بخادم بعد.</small>
+  </form>
+</dialog>
+
+<!-- Register -->
+<dialog id="registerModal" class="modal">
+  <form method="dialog" class="modal-box">
+    <button class="close" aria-label="إغلاق">×</button>
+    <h2>طلب عضوية</h2>
+    <p>انضم إلى مجتمع ZERO DAY</p>
+    <label>اسم المستخدم</label>
+    <input placeholder="اسم المستخدم" required>
+    <label>البريد الإلكتروني</label>
+    <input type="email" placeholder="name@example.com" required>
+    <label>كلمة المرور</label>
+    <input type="password" placeholder="كلمة المرور" required>
+    <label>رمز الدعوة</label>
+    <input placeholder="رمز الفريق" required>
+    <button class="btn primary full" type="submit">إرسال طلب تجريبي</button>
+    <small>لن يتم إنشاء حساب حقيقي في هذه النسخة.</small>
+  </form>
+</dialog>
+
+<!-- New post -->
+<dialog id="postModal" class="modal">
+  <form id="demoPostForm" class="modal-box">
+    <button type="button" class="close" data-dismiss>×</button>
+    <h2>موضوع جديد</h2>
+    <label>عنوان الموضوع</label>
+    <input id="demoTitle" required maxlength="120">
+    <label>القسم</label>
+    <select id="demoCategory">
+      <option>البرمجة</option>
+      <option>الأمن السيبراني</option>
+      <option>تطوير الويب</option>
+      <option>الشبكات</option>
+    </select>
+    <label>المحتوى</label>
+    <textarea id="demoContent" required maxlength="2000" rows="5"></textarea>
+    <button class="btn primary full" type="submit">إضافة للمعاينة</button>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+
+</body>
+</html>
