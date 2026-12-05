@@ -6,11 +6,13 @@ import { getSupabase } from "../lib/supabase";
 type Rank = { id:string; slug:string; name_ar:string; name_en:string; color:string; frame_style:string; icon:string; animated:boolean; priority:number };
 type Background = { id:string; name_ar:string; name_en:string; image_url:string; section:string; sort_order:number };
 type Profile = { id:string; username:string; display_name:string; avatar_url:string|null; bio:string; rank_id:string|null; profile_background_id:string|null; ranks:Rank|null };
-type Post = { id:string; author_id:string; body:string; created_at:string; profiles:Profile|null };
+type Post = { id:string; author_id:string; category_id:string|null; body:string; created_at:string; profiles:Profile|null };
 type Comment = { id:string; post_id:string; author_id:string; body:string; created_at:string; profiles:Profile|null };
 type Reaction = { id:string; post_id:string|null; comment_id:string|null; user_id:string; reaction:string };
 type News = { id:string; title:string; summary:string; source_name:string; original_url:string; published_at:string|null; image_url:string|null };
 type Notification = { id:string; kind:string; entity_type:string|null; entity_id:string|null; payload:Record<string,unknown>; read_at:string|null; created_at:string };
+type Category = { id:string; slug:string; name_ar:string; name_en:string; icon:string; sort_order:number };
+
 
 const EMOJIS = ["❤️","👍","😂","😮","😢","🔥","👏"];
 const PROFILE_SELECT = "id,username,display_name,avatar_url,bio,rank_id,profile_background_id,ranks(id,slug,name_ar,name_en,color,frame_style,icon,animated,priority)";
@@ -31,6 +33,11 @@ export default function Home() {
   const [comments,setComments] = useState<Comment[]>([]);
   const [reactions,setReactions] = useState<Reaction[]>([]);
   const [news,setNews] = useState<News[]>([]);
+  const [categories,setCategories] = useState<Category[]>([]);
+  const [selectedCategory,setSelectedCategory] = useState("");
+  const [reportingPost,setReportingPost] = useState<string|null>(null);
+  const [reportReason,setReportReason] = useState("محتوى غير مناسب");
+  const [reportDetails,setReportDetails] = useState("");
   const [notifications,setNotifications] = useState<Notification[]>([]);
   const [showNotifications,setShowNotifications] = useState(false);
   const [backgrounds,setBackgrounds] = useState<Background[]>([]);
@@ -55,13 +62,14 @@ export default function Home() {
     setUser(current);
     const {data:adminRole}=await db.rpc("has_role",{_user_id:current.id,_role:"admin"});
     setIsAdmin(adminRole===true);
-    const [p,f,n,following,bg,notifs] = await Promise.all([
+    const [p,f,n,following,bg,notifs,cats] = await Promise.all([
       db.from("profiles").select(PROFILE_SELECT).eq("id",current.id).maybeSingle(),
       db.from("posts").select(`id,author_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("status","published").eq("visibility","public").order("pinned",{ascending:false}).order("created_at",{ascending:false}).limit(40),
       db.from("news").select("id,title,summary,source_name,original_url,published_at,image_url").eq("status","published").order("published_at",{ascending:false}).limit(5),
       db.from("follows").select("following_id").eq("follower_id",current.id),
       db.from("backgrounds").select("id,name_ar,name_en,image_url,section,sort_order").eq("active",true).eq("section","profile").order("sort_order"),
-      db.from("notifications").select("id,kind,entity_type,entity_id,payload,read_at,created_at").order("created_at",{ascending:false}).limit(30)
+      db.from("notifications").select("id,kind,entity_type,entity_id,payload,read_at,created_at").order("created_at",{ascending:false}).limit(30),
+      db.from("forum_categories").select("id,slug,name_ar,name_en,icon,sort_order").eq("active",true).order("sort_order")
     ]);
     if(p.error)setError(p.error.message);
     else if(p.data){setProfile(p.data as unknown as Profile);setDisplayName(p.data.display_name||"");setBio(p.data.bio||"");}
@@ -79,6 +87,7 @@ export default function Home() {
       } else {setComments([]);setReactions([]);}
     }
     if(!n.error)setNews((n.data??[]) as News[]);
+    if(!cats.error)setCategories((cats.data??[]) as Category[]);
     if(!bg.error)setBackgrounds((bg.data??[]) as Background[]);
     if(!notifs.error)setNotifications((notifs.data??[]) as Notification[]);
     if(!following.error)setFollowed((following.data??[]).map((x:{following_id:string})=>x.following_id));
@@ -97,13 +106,13 @@ export default function Home() {
     return ()=>{void db.removeChannel(channel);};
   },[load]);
 
-  const filteredPosts=useMemo(()=>posts.filter(p=>p.body.toLocaleLowerCase().includes(search.toLocaleLowerCase())||p.profiles?.username.toLocaleLowerCase().includes(search.toLocaleLowerCase())),[posts,search]);
+  const filteredPosts=useMemo(()=>posts.filter(p=>(!selectedCategory||p.category_id===selectedCategory)&&(p.body.toLocaleLowerCase().includes(search.toLocaleLowerCase())||p.profiles?.username.toLocaleLowerCase().includes(search.toLocaleLowerCase()))),[posts,search,selectedCategory]);
   const currentBackground=backgrounds.find(b=>b.id===profile?.profile_background_id);
 
   async function publish(e:FormEvent){
     e.preventDefault();if(!body.trim()||!user)return;
     setBusy(true);setError("");setNotice("");
-    const {error:err}=await getSupabase().from("posts").insert({author_id:user.id,body:body.trim(),visibility:"public"});
+    const {error:err}=await getSupabase().from("posts").insert({author_id:user.id,category_id:selectedCategory||null,body:body.trim(),visibility:"public"});
     if(err)setError(err.message);else{setBody("");setNotice("تم نشر المنشور.");await load();}
     setBusy(false);
   }
@@ -166,6 +175,14 @@ export default function Home() {
     setBusy(false);
   }
 
+  async function submitReport(postId:string){
+    if(!user)return;
+    setBusy(true);setError("");setNotice("");
+    const {error:err}=await getSupabase().from("reports").insert({reporter_id:user.id,target_type:"post",target_id:postId,reason:reportReason,details:reportDetails.trim()});
+    if(err)setError(err.message);else{setNotice("تم إرسال البلاغ للمراجعة.");setReportingPost(null);setReportDetails("");}
+    setBusy(false);
+  }
+
   async function savePost(postId:string){
     if(!user)return;const {error:err}=await getSupabase().from("saved_posts").upsert({user_id:user.id,post_id:postId});
     if(err)setError(err.message);else setNotice("تم حفظ المنشور في قائمتك.");
@@ -205,7 +222,8 @@ export default function Home() {
           <div className="background-actions"><button className="ghost-btn small" type="button" onClick={()=>setShowBackgrounds(v=>!v)}>اختيار خلفية الملف</button>{currentBackground&&<button className="link-button" type="button" disabled={busy} onClick={()=>void chooseBackground(null)}>إعادة الافتراضية</button>}</div>
           {showBackgrounds&&<div className="background-picker"><h4>مكتبة الخلفيات</h4><div className="background-grid">{backgrounds.map(bg=><button type="button" className={bg.id===profile?.profile_background_id?"background-option selected":"background-option"} key={bg.id} onClick={()=>void chooseBackground(bg.id)} disabled={busy} style={{backgroundImage:`linear-gradient(0deg,#020812dd,#02081222),url("${bg.image_url}")`}}><span>{bg.name_ar}</span></button>)}</div></div>}
         </section>
-        <form className="composer panel" onSubmit={publish}><div className="composer-head"><strong>أنشئ منشوراً</strong><span className="muted tiny">{profile?.username??"عضو المنتدى"}</span></div><textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={20000} placeholder="ما الذي تعمل عليه اليوم؟ شارك معرفة أو سؤالاً تقنياً…" rows={4}/><div className="composer-foot"><span className="muted tiny">{body.length}/20000</span><button className="primary-btn small" disabled={busy||!body.trim()}>{busy?"جارٍ النشر…":"نشر المنشور"}</button></div></form>
+        <form className="composer panel" onSubmit={publish}><div className="composer-head"><strong>أنشئ منشوراً</strong><span className="muted tiny">{profile?.username??"عضو المنتدى"}</span></div><label className="composer-category">تصنيف المنشور<select value={selectedCategory} onChange={e=>setSelectedCategory(e.target.value)}><option value="">بدون تصنيف</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name_ar}</option>)}</select></label><textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={20000} placeholder="ما الذي تعمل عليه اليوم؟ شارك معرفة أو سؤالاً تقنياً…" rows={4}/><div className="composer-foot"><span className="muted tiny">{body.length}/20000</span><button className="primary-btn small" disabled={busy||!body.trim()}>{busy?"جارٍ النشر…":"نشر المنشور"}</button></div></form>
+        <div className="category-filter panel"><button className={!selectedCategory?"category-chip active":"category-chip"} onClick={()=>setSelectedCategory("")} type="button">الكل</button>{categories.map(category=><button key={category.id} type="button" className={selectedCategory===category.id?"category-chip active":"category-chip"} onClick={()=>setSelectedCategory(category.id)}>{category.name_ar}</button>)}</div>
         <div className="search-bar panel"><input aria-label="البحث في المنشورات" value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث في المنشورات والأعضاء…"/></div>
         {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}
         {loading?<div className="panel empty">جارٍ تحميل المنشورات…</div>:filteredPosts.length===0?<div className="panel empty"><h3>لا توجد منشورات مطابقة</h3><p className="muted">كن أول من يشارك في المجتمع.</p></div>:filteredPosts.map(post=>{
@@ -215,9 +233,12 @@ export default function Home() {
             <div className="post-author"><div className="avatar">{post.profiles?.avatar_url?<img src={post.profiles.avatar_url} alt="" />:(post.profiles?.display_name||post.profiles?.username||"Z").slice(0,1).toUpperCase()}</div><div className="author-meta"><strong>{post.profiles?.display_name||post.profiles?.username||"عضو"}</strong><p className="muted tiny">@{post.profiles?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p><RankBadge rank={post.profiles?.ranks}/></div>
               {user&&post.author_id!==user.id&&<button className="ghost-btn small" disabled={busy} onClick={()=>void toggleFollow(post.author_id)}>{followed.includes(post.author_id)?"إلغاء المتابعة":"متابعة"}</button>}
               <button className="icon-btn" title="حفظ المنشور" onClick={()=>void savePost(post.id)}>☆</button>
+              {post.author_id!==user?.id&&<button className="link-button" type="button" onClick={()=>{setReportingPost(reportingPost===post.id?null:post.id);setReportDetails("");}}>إبلاغ</button>}
             </div>
+            {post.category_id&&<span className="post-category">{categories.find(category=>category.id===post.category_id)?.name_ar||"تصنيف"}</span>}
             <p className="post-body">{post.body}</p>
             <div className="reaction-row">{EMOJIS.map(emoji=>{const count=postReactions.filter(r=>r.reaction===emoji).length;const mine=postReactions.some(r=>r.user_id===user?.id&&r.reaction===emoji);return <button key={emoji} className={mine?"reaction active":"reaction"} disabled={busy} onClick={()=>void toggleReaction(post.id,emoji)}>{emoji} <span>{count}</span></button>;})}</div>
+            {reportingPost===post.id&&<form className="report-form" onSubmit={e=>{e.preventDefault();void submitReport(post.id);}}><label>سبب البلاغ<select value={reportReason} onChange={e=>setReportReason(e.target.value)}><option>محتوى غير مناسب</option><option>تحرش أو إساءة</option><option>معلومات مضللة</option><option>انتهاك خصوصية</option><option>رسائل مزعجة أو احتيال</option><option>محتوى ضار أو مخالف</option></select></label><label>تفاصيل إضافية<textarea value={reportDetails} onChange={e=>setReportDetails(e.target.value)} rows={2} maxLength={4000} placeholder="اشرح سبب البلاغ (اختياري)…"/></label><div><button className="primary-btn small" disabled={busy}>إرسال البلاغ</button><button className="ghost-btn small" type="button" onClick={()=>setReportingPost(null)}>إلغاء</button></div></form>}
             <div className="comment-list">{postComments.map(c=><div className="comment" key={c.id}><strong>{c.profiles?.display_name||c.profiles?.username||"عضو"}</strong><RankBadge rank={c.profiles?.ranks}/><span>{c.body}</span><time>{new Date(c.created_at).toLocaleTimeString()}</time></div>)}</div>
             <form className="comment-form" onSubmit={e=>{e.preventDefault();void addComment(post.id);}}><input value={commentDrafts[post.id]||""} onChange={e=>setCommentDrafts(v=>({...v,[post.id]:e.target.value}))} maxLength={8000} placeholder="اكتب تعليقاً…" /><button className="ghost-btn small" disabled={busy||!(commentDrafts[post.id]||"").trim()}>تعليق</button></form>
           </article>;
