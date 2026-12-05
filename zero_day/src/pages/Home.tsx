@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link,useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "../lib/supabase";
@@ -41,6 +41,7 @@ export default function Home() {
   const [reportDetails,setReportDetails] = useState("");
   const [notifications,setNotifications] = useState<Notification[]>([]);
   const [showNotifications,setShowNotifications] = useState(false);
+  const [showSectionsMenu,setShowSectionsMenu] = useState(false);
   const [showAccountMenu,setShowAccountMenu] = useState(false);
   const [showComposer,setShowComposer] = useState(false);
   const [backgrounds,setBackgrounds] = useState<Background[]>([]);
@@ -120,17 +121,47 @@ export default function Home() {
   useEffect(()=>{
     void load();
     const db=getSupabase();
+    const refreshPosts=async()=>{
+      const {data,error:err}=await db.from("posts").select(`id,author_id,category_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("status","published").eq("visibility","public").order("pinned",{ascending:false}).order("created_at",{ascending:false}).limit(40);
+      if(err||!data)return;
+      const loaded=data as unknown as Post[];setPosts(loaded);postsRef.current=loaded;
+      const ids=loaded.map(item=>item.id);
+      if(!ids.length){setComments([]);setReactions([]);setPostMedia([]);return;}
+      const [commentsResult,reactionsResult,mediaResult]=await Promise.all([
+        db.from("comments").select(`id,post_id,author_id,body,created_at,profiles(${PROFILE_SELECT})`).in("post_id",ids).eq("status","published").order("created_at",{ascending:true}).limit(200),
+        db.from("reactions").select("id,post_id,comment_id,user_id,reaction").in("post_id",ids),
+        db.from("post_media").select("id,post_id,storage_path,media_type,mime_type,byte_size,sort_order").in("post_id",ids).order("sort_order")
+      ]);
+      if(!commentsResult.error)setComments((commentsResult.data??[]) as unknown as Comment[]);
+      if(!reactionsResult.error)setReactions((reactionsResult.data??[]) as Reaction[]);
+      if(!mediaResult.error)setPostMedia((mediaResult.data??[]) as PostMedia[]);
+    };
+    const refreshComments=async()=>{
+      const ids=postsRef.current.map(item=>item.id);if(!ids.length)return;
+      const {data,error:err}=await db.from("comments").select(`id,post_id,author_id,body,created_at,profiles(${PROFILE_SELECT})`).in("post_id",ids).eq("status","published").order("created_at",{ascending:true}).limit(200);
+      if(!err)setComments((data??[]) as unknown as Comment[]);
+    };
+    const refreshReactions=async()=>{
+      const ids=postsRef.current.map(item=>item.id);if(!ids.length)return;
+      const {data,error:err}=await db.from("reactions").select("id,post_id,comment_id,user_id,reaction").in("post_id",ids);
+      if(!err)setReactions((data??[]) as Reaction[]);
+    };
     const channel=db.channel("zero-day-live-feed")
-      .on("postgres_changes",{event:"*",schema:"public",table:"posts"},()=>void load())
-      .on("postgres_changes",{event:"*",schema:"public",table:"comments"},()=>void load())
-      .on("postgres_changes",{event:"*",schema:"public",table:"reactions"},()=>void load())
-      .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications"},()=>void load())
+      .on("postgres_changes",{event:"*",schema:"public",table:"posts"},()=>void refreshPosts())
+      .on("postgres_changes",{event:"*",schema:"public",table:"comments"},()=>void refreshComments())
+      .on("postgres_changes",{event:"*",schema:"public",table:"reactions"},()=>void refreshReactions())
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications"},payload=>{
+        const item=payload.new as Notification;
+        if(item?.id)setNotifications(items=>items.some(existing=>existing.id===item.id)?items:[item,...items].slice(0,30));
+      })
       .subscribe();
     return ()=>{void db.removeChannel(channel);};
   },[load]);
 
   const filteredPosts=useMemo(()=>posts.filter(p=>(!showSavedOnly||savedPostIds.includes(p.id))&&(!followingOnly||p.author_id===user?.id||followed.includes(p.author_id))&&(!selectedCategory||p.category_id===selectedCategory)&&(p.body.toLocaleLowerCase().includes(search.toLocaleLowerCase())||p.profiles?.username.toLocaleLowerCase().includes(search.toLocaleLowerCase()))),[posts,search,selectedCategory,showSavedOnly,savedPostIds,followingOnly,followed,user?.id]);
   const currentBackground=backgrounds.find(b=>b.id===profile?.profile_background_id);
+  const postsRef=useRef<Post[]>([]);
+  useEffect(()=>{postsRef.current=posts;},[posts]);
 
   async function publish(e:FormEvent){
     e.preventDefault();if(!body.trim()||!user)return;
@@ -246,9 +277,20 @@ export default function Home() {
 
   async function markNotificationsRead(){
     if(!user)return;setBusy(true);
-    const {error:err}=await getSupabase().from("notifications").update({read_at:new Date().toISOString()}).eq("user_id",user.id).is("read_at",null);
-    if(err)setError(err.message);else await load();
+    const readAt=new Date().toISOString();
+    const {error:err}=await getSupabase().from("notifications").update({read_at:readAt}).eq("user_id",user.id).is("read_at",null);
+    if(err)setError(err.message);else setNotifications(items=>items.map(item=>item.read_at?item:{...item,read_at:readAt}));
     setBusy(false);
+  }
+
+  async function openDirectMessageNotification(item:Notification){
+    if(!user||!item.entity_id)return;
+    const readAt=new Date().toISOString();
+    const {error:err}=await getSupabase().from("notifications").update({read_at:readAt}).eq("id",item.id).eq("user_id",user.id);
+    if(err){setError(err.message);return;}
+    setNotifications(items=>items.map(entry=>entry.id===item.id?{...entry,read_at:readAt}:entry));
+    setShowNotifications(false);
+    navigate("/chat?conversation="+encodeURIComponent(item.entity_id));
   }
 
   async function deleteNotification(id:string){
@@ -263,10 +305,11 @@ export default function Home() {
 
   return <main className="forum-shell">
     <header className="topbar">
+      <button className="menu-toggle" type="button" aria-label="فتح قائمة أقسام المنتدى" aria-expanded={showSectionsMenu} onClick={()=>{setShowSectionsMenu(v=>!v);setShowAccountMenu(false);setShowNotifications(false);}}><span></span><span></span><span></span></button>
       <a className="brand" href="/home">ZERO DAY</a>
-      <nav><a href="#feed">المنشورات</a><a href="/members">الأعضاء</a><a href="#news">الأخبار</a><a href="/chat/public">Zero Day Chat</a><a href="/chat">الخاص</a><a href="/lab">مختبر المطورين</a><a href="/security">الأمن الدفاعي</a><a href="/policies">السياسات</a>{isAdmin&&<a href="/admin">الإدارة</a>}</nav>
-      <div className="top-actions"><button className="icon-btn publish-icon-button" aria-label="إنشاء منشور" title="إنشاء منشور" onClick={()=>{setShowComposer(v=>!v);setShowAccountMenu(false);setShowNotifications(false);}}>＋</button><button className="icon-btn account-avatar-button" aria-label="الحساب والملف الشخصي" aria-expanded={showAccountMenu} onClick={()=>{setShowAccountMenu(v=>!v);setShowNotifications(false);}}>{profile?.avatar_url?<img src={profile.avatar_url} alt=""/>:(profile?.display_name||profile?.username||"Z").slice(0,1).toUpperCase()}</button><button className="ghost-btn small" onClick={()=>{setShowNotifications(v=>!v);setShowAccountMenu(false);}}>الإشعارات ({notifications.filter(n=>!n.read_at).length})</button></div>
+      <div className="top-actions"><button className="icon-btn publish-icon-button" aria-label="إنشاء منشور" title="إنشاء منشور" onClick={()=>{setShowComposer(v=>!v);setShowAccountMenu(false);setShowNotifications(false);setShowSectionsMenu(false);}}>＋</button><button className="icon-btn notification-bell" aria-label="الإشعارات" title="الإشعارات" aria-expanded={showNotifications} onClick={()=>{setShowNotifications(v=>!v);setShowAccountMenu(false);setShowSectionsMenu(false);}}>♢<span>{notifications.filter(n=>!n.read_at).length}</span></button><button className="icon-btn account-avatar-button" aria-label="الحساب والملف الشخصي" aria-expanded={showAccountMenu} onClick={()=>{setShowAccountMenu(v=>!v);setShowNotifications(false);setShowSectionsMenu(false);}}>{profile?.avatar_url?<img src={profile.avatar_url} alt=""/>:(profile?.display_name||profile?.username||"Z").slice(0,1).toUpperCase()}</button></div>
     </header>
+    {showSectionsMenu&&<><button className="section-menu-backdrop" aria-label="إغلاق القائمة" onClick={()=>setShowSectionsMenu(false)}></button><nav className="section-menu panel" aria-label="أقسام المنتدى"><div className="section-menu-title"><strong>أقسام ZERO DAY</strong><button className="icon-btn" onClick={()=>setShowSectionsMenu(false)} aria-label="إغلاق">×</button></div><a href="#feed" onClick={()=>setShowSectionsMenu(false)}>◈ المنشورات</a><Link to="/members" onClick={()=>setShowSectionsMenu(false)}>♙ الأعضاء</Link><a href="#news" onClick={()=>setShowSectionsMenu(false)}>◉ الأخبار التقنية</a><Link to="/chat/public" onClick={()=>setShowSectionsMenu(false)}>◎ الدردشة العامة</Link><Link to="/chat" onClick={()=>setShowSectionsMenu(false)}>✉ الدردشة الخاصة</Link><Link to="/lab" onClick={()=>setShowSectionsMenu(false)}>⌘ مختبر المطورين</Link><Link to="/security" onClick={()=>setShowSectionsMenu(false)}>⬡ مركز الأمن</Link><Link to="/policies" onClick={()=>setShowSectionsMenu(false)}>▤ السياسات</Link>{isAdmin&&<Link to="/admin" onClick={()=>setShowSectionsMenu(false)}>⚙ لوحة الإدارة</Link>}</nav></>}
     {showAccountMenu&&<section className="account-menu panel">
       <div className="account-menu-head" style={currentBackground?{backgroundImage:`linear-gradient(90deg,rgba(3,8,17,.92),rgba(3,8,17,.68)),url("${currentBackground.image_url}")`}:undefined}><div className="avatar account-large-avatar">{profile?.avatar_url?<img src={profile.avatar_url} alt=""/>:(profile?.display_name||profile?.username||"Z").slice(0,1).toUpperCase()}</div><div><strong>{profile?.display_name||profile?.username||"حساب ZERO DAY"}</strong><p className="muted tiny">@{profile?.username||"member"} · حساب ZERO DAY</p><RankBadge rank={profile?.ranks}/></div><button className="icon-btn" onClick={()=>setShowAccountMenu(false)} aria-label="إغلاق">×</button></div>
       {editingProfile?<form className="profile-edit" onSubmit={saveProfile}><label>الاسم الظاهر<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60}/></label><label>النبذة<textarea value={bio} onChange={e=>setBio(e.target.value)} maxLength={500} rows={2}/></label><label>الصورة الشخصية<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setAvatarFile(e.target.files?.[0]??null)}/><small className="muted">JPG / PNG / WebP · حتى 5MB</small></label><div className="account-menu-actions"><button className="primary-btn small" disabled={busy}>حفظ التعديلات</button><button className="ghost-btn small" type="button" onClick={()=>setEditingProfile(false)}>إلغاء</button></div></form>:<><p className="muted tiny">{profile?.bio||"أضف نبذة تعريفية قصيرة عنك."}</p><div className="account-menu-actions"><button className="ghost-btn small" onClick={()=>setEditingProfile(true)}>تعديل الملف الشخصي</button><Link className="ghost-btn small" to={profile?.username?"/u/"+encodeURIComponent(profile.username):"/members"}>عرض ملفي</Link><Link className="ghost-btn small" to="/chat">الدردشة الخاصة</Link>{isAdmin&&<Link className="ghost-btn small" to="/admin">لوحة الإدارة</Link>}</div></>}
@@ -274,7 +317,7 @@ export default function Home() {
       {showBackgrounds&&<div className="background-picker"><h4>مكتبة الخلفيات</h4><div className="background-grid">{backgrounds.map(bg=><button type="button" className={bg.id===profile?.profile_background_id?"background-option selected":"background-option"} key={bg.id} onClick={()=>void chooseBackground(bg.id)} disabled={busy} style={{backgroundImage:`linear-gradient(0deg,#020812dd,#02081222),url("${bg.image_url}")`}}><span>{bg.name_ar}</span></button>)}</div></div>}
       <button className="link-button account-logout" onClick={logout}>تسجيل الخروج</button>
     </section>}
-    {showNotifications&&<section className="notification-drawer panel"><div className="notification-head"><strong>الإشعارات</strong><button className="link-button" disabled={busy||!notifications.some(n=>!n.read_at)} onClick={()=>void markNotificationsRead()}>تحديد الكل كمقروء</button></div>{notifications.length?notifications.map(item=><div className={item.read_at?"notification-item":"notification-item unread"} key={item.id}><div><strong>{item.kind==="follow"?"متابع جديد":item.kind==="comment"?"تعليق جديد":item.kind==="reply"?"رد جديد":item.kind==="reaction"?"تفاعل جديد":item.kind==="comment_reaction"?"تفاعل على تعليق":item.kind}</strong><p className="muted tiny">{new Date(item.created_at).toLocaleString()}</p></div><button className="icon-btn" title="حذف الإشعار" onClick={()=>void deleteNotification(item.id)}>×</button></div>):<p className="muted">لا توجد إشعارات حالياً.</p>}</section>}
+    {showNotifications&&<section className="notification-drawer panel"><div className="notification-head"><strong>الإشعارات</strong><button className="link-button" disabled={busy||!notifications.some(n=>!n.read_at)} onClick={()=>void markNotificationsRead()}>تحديد الكل كمقروء</button></div>{notifications.length?notifications.map(item=>item.kind==="direct_message"?<div className={item.read_at?"notification-item":"notification-item unread"} key={item.id}><button className="notification-open-message" onClick={()=>void openDirectMessageNotification(item)}><strong>✉ رسالة خاصة جديدة</strong><p className="muted tiny">{new Date(item.created_at).toLocaleString()} · اضغط لفتح المحادثة</p></button><button className="icon-btn" title="حذف الإشعار" onClick={()=>void deleteNotification(item.id)}>×</button></div>:<div className={item.read_at?"notification-item":"notification-item unread"} key={item.id}><div><strong>{item.kind==="follow"?"متابع جديد":item.kind==="comment"?"تعليق جديد":item.kind==="reply"?"رد جديد":item.kind==="reaction"?"تفاعل جديد":item.kind==="comment_reaction"?"تفاعل على تعليق":item.kind}</strong><p className="muted tiny">{new Date(item.created_at).toLocaleString()}</p></div><button className="icon-btn" title="حذف الإشعار" onClick={()=>void deleteNotification(item.id)}>×</button></div>):<p className="muted">لا توجد إشعارات حالياً.</p>}</section>}
     <div className="forum-layout">
       <aside className="sidebar panel"><h3>مساحة المجتمع</h3><a href="#feed">◈ آخر المنشورات</a><a href="#news">◈ الأخبار التقنية</a><a href="/lab">◈ مختبر المطورين</a><a href="/security">◈ الأمن الدفاعي</a><p className="muted tiny">ZERO DAY · الإصدار 2.0</p></aside>
       <section className="feed-column" id="feed">
