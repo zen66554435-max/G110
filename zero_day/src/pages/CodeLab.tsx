@@ -8,9 +8,16 @@ const templates:Record<string,string>={
  html:'<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><title>ZERO DAY</title></head>\n<body><main><h1>ZERO DAY</h1></main></body>\n</html>\n',
  css:':root { color-scheme: dark; }\n\n.zero-day {\n  color: #008cff;\n  background: #030812;\n}\n',
  sql:'-- استخدم معاملات محددة وسياسات RLS\nselect id, created_at\nfrom public.posts\nwhere status = \'published\'\norder by created_at desc\nlimit 20;\n',
- csharp:'using System;\n\npublic static class Program\n{\n    public static void Main()\n    {\n        Console.WriteLine("ZERO DAY");\n    }\n}\n'
+ csharp:'using System;\n\npublic static class Program\n{\n    public static void Main()\n    {\n        Console.WriteLine("ZERO DAY");\n    }\n}\n',
+ react:'import { useState } from "react";\n\nexport function ZeroDayPanel() {\n  const [ready, setReady] = useState(false);\n  return <button onClick={() => setReady(value => !value)}>{ready ? "Ready" : "Start"}</button>;\n}\n',
+ node:'import { createServer } from "node:http";\n\nconst server = createServer((_request, response) => {\n  response.writeHead(200, { "content-type": "text/plain; charset=utf-8" });\n  response.end("ZERO DAY");\n});\n\nserver.listen(3000);\n',
+ cpp:'#include <iostream>\n\nint main() {\n    std::cout << "ZERO DAY\\n";\n    return 0;\n}\n',
+ java:'public class Main {\n    public static void main(String[] args) {\n        System.out.println("ZERO DAY");\n    }\n}\n',
+ kotlin:'fun main() {\n    println("ZERO DAY")\n}\n',
+ swift:'import Foundation\n\n@main\nstruct ZeroDayApp {\n    static func main() {\n        print("ZERO DAY")\n    }\n}\n',
+ unity:'using UnityEngine;\n\npublic class ZeroDayController : MonoBehaviour\n{\n    private void Start()\n    {\n        Debug.Log("ZERO DAY");\n    }\n}\n'
 };
-const languages=[["javascript","JavaScript"],["typescript","TypeScript"],["python","Python"],["html","HTML"],["css","CSS"],["sql","SQL"],["csharp","C#"]];
+const languages=[["javascript","JavaScript"],["typescript","TypeScript"],["python","Python"],["html","HTML"],["css","CSS"],["sql","SQL"],["csharp","C#"],["react","React"],["node","Node.js"],["cpp","C++"],["java","Java"],["kotlin","Kotlin"],["swift","Swift"],["unity","Unity C#"]];
 function analyze(source:string){
  const findings:string[]=[];
  if(!source.trim())findings.push("المحرر فارغ؛ أضف كوداً أولاً.");
