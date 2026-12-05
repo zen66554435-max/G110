@@ -29,7 +29,7 @@ export default function Admin(){
  const [newsCover,setNewsCover]=useState<File|null>(null);
  const [categories,setCategories]=useState<Category[]>([]);
  const [categoryDraft,setCategoryDraft]=useState({slug:"",name_ar:"",name_en:"",icon:"code",sort_order:90});
- const [newsDraft,setNewsDraft]=useState({name:"",feed_url:"",language:"en" as "ar"|"en"});
+ const [sourceDraft,setSourceDraft]=useState({name:"",feed_url:"",language:"en" as "ar"|"en"});
  const [syncingNews,setSyncingNews]=useState(false);
  const [adminId,setAdminId]=useState("");
  const [memberSearch,setMemberSearch]=useState("");
@@ -168,10 +168,10 @@ export default function Admin(){
 
  async function addNewsSource(e:FormEvent){
   e.preventDefault();setBusy(true);setError("");setNotice("");
-  const feed=new URL(newsDraft.feed_url);
+  const feed=new URL(sourceDraft.feed_url);
   if(feed.protocol!=="https:"){setError("يجب أن يبدأ رابط RSS بـ HTTPS.");setBusy(false);return;}
-  const {error:err}=await getSupabase().from("news_sources").insert({name:newsDraft.name.trim(),feed_url:feed.toString(),language:newsDraft.language,enabled:true});
-  if(err)setError(err.message);else{setNewsDraft({name:"",feed_url:"",language:"en"});setNotice("تمت إضافة مصدر الأخبار.");await load();}
+  const {error:err}=await getSupabase().from("news_sources").insert({name:sourceDraft.name.trim(),feed_url:feed.toString(),language:sourceDraft.language,enabled:true});
+  if(err)setError(err.message);else{setSourceDraft({name:"",feed_url:"",language:"en"});setNotice("تمت إضافة مصدر الأخبار.");await load();}
   setBusy(false);
  }
 
@@ -237,8 +237,8 @@ export default function Admin(){
   </section>
   <section className="panel admin-section"><div className="admin-section-head"><div><h2>مصادر الأخبار RSS</h2><p className="muted tiny">إضافة مصادر HTTPS وتحديث الأخبار يدوياً عبر وظيفة آمنة تتحقق من جلسة ADMIN.</p></div><span className="admin-count">{newsSources.filter(x=>x.enabled).length}</span></div>
    <form className="admin-form" onSubmit={addNewsSource}>
-    <div className="admin-form-row"><label>اسم المصدر<input required value={newsDraft.name} onChange={e=>setNewsDraft(v=>({...v,name:e.target.value}))} placeholder="GitHub Blog"/></label><label>اللغة<select value={newsDraft.language} onChange={e=>setNewsDraft(v=>({...v,language:e.target.value as "ar"|"en"}))}><option value="ar">العربية</option><option value="en">English</option></select></label></div>
-    <label>رابط RSS / Atom<input type="url" required value={newsDraft.feed_url} onChange={e=>setNewsDraft(v=>({...v,feed_url:e.target.value}))} placeholder="https://example.com/feed.xml"/></label>
+    <div className="admin-form-row"><label>اسم المصدر<input required value={newsDraft.name} onChange={e=>setSourceDraft(v=>({...v,name:e.target.value}))} placeholder="GitHub Blog"/></label><label>اللغة<select value={newsDraft.language} onChange={e=>setSourceDraft(v=>({...v,language:e.target.value as "ar"|"en"}))}><option value="ar">العربية</option><option value="en">English</option></select></label></div>
+    <label>رابط RSS / Atom<input type="url" required value={newsDraft.feed_url} onChange={e=>setSourceDraft(v=>({...v,feed_url:e.target.value}))} placeholder="https://example.com/feed.xml"/></label>
     <div className="admin-section-head"><button className="primary-btn small" disabled={busy}>إضافة المصدر</button><button className="ghost-btn small" type="button" disabled={syncingNews||busy||!newsSources.some(x=>x.enabled)} onClick={()=>void syncNews()}>{syncingNews?"جارٍ جلب الأخبار…":"تحديث الأخبار الآن"}</button></div>
    </form>
    <div className="admin-item-list">{newsSources.map(source=><div className="admin-item" key={source.id}><span><strong>{source.name}</strong><small>{source.feed_url}</small><small>{source.last_fetched_at?new Date(source.last_fetched_at).toLocaleString():"لم يتم التحديث بعد"}{source.last_error? ` · ${source.last_error}`:""}</small></span><button className="ghost-btn small" disabled={busy} onClick={()=>void toggleNewsSource(source)}>{source.enabled?"إيقاف":"تفعيل"}</button></div>)}</div>
