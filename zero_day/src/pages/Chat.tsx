@@ -42,7 +42,7 @@ export default function Chat(){
   ]);
   if(convError||membersError){setError(convError?.message||membersError?.message||"تعذر تحميل المحادثات.");return;}
   const otherIds=[...new Set((members??[]).map(x=>x.user_id))];
-  const {data:profiles}=otherIds.length?await db.from("profiles").select("id,username,display_name,avatar_url,status").in("id",otherIds):{data:[] as Person[]};
+  const {data:profiles}=otherIds.length?await db.from("profiles").select("id,username,display_name,avatar_url,status,ranks(name_ar,color,frame_style,icon,animated)").in("id",otherIds):{data:[] as Person[]};
   const map=new Map((profiles??[]).map(p=>[p.id,p as Person]));
   setConversations((rows??[]).map(row=>({ ...row, other:map.get((members??[]).find(m=>m.conversation_id===row.id)?.user_id)||null })) as Conversation[]);
  },[]);
