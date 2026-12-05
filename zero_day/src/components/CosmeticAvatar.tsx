@@ -13,6 +13,12 @@ export function getMemberNameColor(cosmetics:MemberCosmetics | undefined){
   return item?.equipped_name_color||undefined;
 }
 
+export function getMemberNameFrameClass(cosmetics:MemberCosmetics | undefined){
+  const item=Array.isArray(cosmetics)?cosmetics[0]:cosmetics;
+  const effect=item?.equipped_profile_effect||"none";
+  return effect==="none"?"":"zd-name-frame zd-name-frame-"+effect.replace(/^name-frame-/,"");
+}
+
 export default function CosmeticAvatar({src,fallback,cosmetics,size=42}:{src?:string|null;fallback:string;cosmetics?:MemberCosmetics;size?:number}) {
   const item=Array.isArray(cosmetics)?cosmetics[0]:cosmetics;
   const frame=(item?.equipped_avatar_frame||"none").replace(/^frame-/,"");
