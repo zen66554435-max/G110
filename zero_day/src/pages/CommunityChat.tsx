@@ -1,5 +1,6 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent } from "react";
 import { Link,useNavigate } from "react-router-dom";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabase } from "../lib/supabase";
 
 type Message={id:string;sender_id:string;body:string;created_at:string;deleted_at:string|null};
@@ -9,11 +10,11 @@ export default function CommunityChat(){
  const [userId,setUserId]=useState("");const [messages,setMessages]=useState<Message[]>([]);const [people,setPeople]=useState<Record<string,Person>>({});
  const [draft,setDraft]=useState("");const [loading,setLoading]=useState(true);const [sending,setSending]=useState(false);const [staff,setStaff]=useState(false);const [error,setError]=useState("");
  const load=useCallback(async()=>{
-  const db=getSupabase();const {data,error:err}=await db.from("community_chat_messages").select("id,sender_id,body,created_at,deleted_at").is("deleted_at",null).order("created_at",{ascending:true}).limit(120);
-  if(err){setError(err.message);return;}const rows=(data??[]) as Message[];setMessages(rows);
+  const db=getSupabase();const {data,error:err}=await db.from("community_chat_messages").select("id,sender_id,body,created_at,deleted_at").is("deleted_at",null).order("created_at",{ascending:false}).limit(120);
+  if(err){setError(err.message);return;}const rows=((data??[]) as Message[]).reverse();setMessages(rows);
   const ids=[...new Set(rows.map(m=>m.sender_id))];if(ids.length){const {data:profiles}=await db.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);setPeople(Object.fromEntries((profiles??[]).map(p=>[p.id,p as Person])));}
  },[]);
- useEffect(()=>{let alive=true;let channel:ReturnType<ReturnType<typeof getSupabase>["channel"]>|null=null;(async()=>{
+ useEffect(()=>{let alive=true;let channel:RealtimeChannel|null=null;(async()=>{
   const db=getSupabase();const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){navigate("/login",{replace:true});return;}if(!alive)return;setUserId(user.id);
   const [join,admin,moderator]=await Promise.all([
    db.from("community_chat_members").insert({room_slug:"zero-day-chat",user_id:user.id}),
@@ -23,7 +24,15 @@ export default function CommunityChat(){
   if(join.error&&join.error.code!=="23505")setError(join.error.message);
   setStaff(admin.data===true||moderator.data===true);
   await load();if(!alive)return;
-  channel=db.channel("zero-day-community-chat").on("postgres_changes",{event:"*",schema:"public",table:"community_chat_messages"},()=>void load()).subscribe();
+  channel=db.channel("zero-day-community-chat")
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"community_chat_messages"},payload=>{
+    const row=payload.new as Message;
+    setMessages(old=>old.some(item=>item.id===row.id)?old:[...old,row].slice(-120));
+    if(!people[row.sender_id])void db.from("profiles").select("id,username,display_name,avatar_url").eq("id",row.sender_id).maybeSingle().then(({data})=>{if(data)setPeople(old=>({...old,[data.id]:data as Person}));});
+   })
+   .on("postgres_changes",{event:"DELETE",schema:"public",table:"community_chat_messages"},payload=>{
+    const removed=(payload.old as {id?:string}).id;if(removed)setMessages(old=>old.filter(item=>item.id!==removed));
+   }).subscribe();
   setLoading(false);
  })();return()=>{alive=false;if(channel)void getSupabase().removeChannel(channel);};},[navigate,load]);
  useEffect(()=>{bottom.current?.scrollIntoView({behavior:"smooth",block:"end"});},[messages]);
