@@ -11,7 +11,7 @@ export default function CosmeticAvatar({src,fallback,cosmetics,size=42}:{src?:st
   const item=Array.isArray(cosmetics)?cosmetics[0]:cosmetics;
   const frame=item?.equipped_avatar_frame||"none";
   const style={"--cosmetic-size":size+"px","--name-color":item?.equipped_name_color||"#EAF4FF"} as CSSProperties;
-  return <span className={"avatar cosmetic-avatar cosmetic-frame-"+frame} style={style}>
+  return <span className={"avatar cosmetic-avatar cosmetic-frame-"+frame} style={{...style,width:size,height:size,flexBasis:size}}>
     {src?<img src={src} alt=""/>:fallback.slice(0,1).toUpperCase()}
   </span>;
 }
