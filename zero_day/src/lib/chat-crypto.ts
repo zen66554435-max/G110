@@ -26,13 +26,13 @@ export async function getOrCreateIdentity(userId: string, db: SupabaseClient) {
     } catch { localStorage.removeItem(storageKey); }
   }
   if (!privateJwk || !publicKey) {
-    const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]);
+    const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
     privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
     publicKey = toBase64(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)));
     localStorage.setItem(storageKey, JSON.stringify({ privateJwk, publicKey }));
   }
   const parsed = JSON.parse(localStorage.getItem(storageKey)!) as { privateJwk: JsonWebKey; publicKey: string; deviceId?: string };
-  const privateKey = await crypto.subtle.importKey("jwk", privateJwk, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
+  const privateKey = await crypto.subtle.importKey("jwk", privateJwk, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
   let deviceId = parsed.deviceId;
   if (deviceId) {
     const { data } = await db.from("user_devices").select("id").eq("id", deviceId).eq("user_id", userId).is("revoked_at", null).maybeSingle();
@@ -55,7 +55,7 @@ export async function getOrCreateIdentity(userId: string, db: SupabaseClient) {
 async function deriveKey(privateKey: CryptoKey, otherPublicKey: string) {
   const publicKey = await crypto.subtle.importKey("raw", fromBase64(otherPublicKey), { name: "ECDH", namedCurve: "P-256" }, false, []);
   const material = await crypto.subtle.deriveBits({ name: "ECDH", public: publicKey }, privateKey, 256);
-  const hkdfKey = await crypto.subtle.importKey("raw", material, "HKDF", false, ["deriveKey"]);
+  const hkdfKey = await crypto.subtle.importKey("raw", material, "HKDF", false, ["deriveBits"]);
   return crypto.subtle.deriveKey(
     { name: "HKDF", hash: "SHA-256", salt: new TextEncoder().encode("ZERO-DAY-chat-v1"), info: new TextEncoder().encode("direct-message") },
     hkdfKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
