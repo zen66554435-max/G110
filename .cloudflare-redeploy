@@ -1,1 +1,2 @@
 Cloudflare Pages production redeploy trigger.
+GitHub push retry after Pages initialize failure.
