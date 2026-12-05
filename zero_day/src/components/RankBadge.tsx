@@ -1,13 +1,21 @@
 import type { CSSProperties } from "react";
 
-type Rank={name_ar:string;color:string;frame_style:string;icon:string;animated?:boolean};
+type Rank={slug?:string;name_ar:string;color:string;frame_style:string;icon:string;animated?:boolean};
 export type RankBadgeData=Rank|Rank[]|null|undefined;
+
+function Emblem({slug}:{slug?:string}){
+ if(slug==="beginner")return <svg viewBox="0 0 120 110" aria-hidden="true"><path d="M60 5L96 24L91 70L60 99L29 70L24 24Z" fill="#10243a" stroke="var(--rank-color)" strokeWidth="4"/><path d="M60 14L86 29L82 67L60 88L38 67L34 29Z" fill="#111827" stroke="var(--rank-color)" strokeWidth="2"/><path d="M43 35L60 24L77 35L73 66L60 78L47 66Z" fill="none" stroke="var(--rank-color)" strokeWidth="2"/><path d="M60 34L66 49L60 63L54 49Z" fill="var(--rank-color)"/><path d="M24 28L10 42L25 44M96 28L110 42L95 44" fill="none" stroke="var(--rank-color)" strokeWidth="3"/></svg>;
+ if(slug==="active")return <svg viewBox="0 0 140 110" aria-hidden="true"><path d="M52 37L10 10L25 39L5 32L27 61L51 63Z" fill="#0b3028" stroke="var(--rank-color)" strokeWidth="3"/><path d="M88 37L130 10L115 39L135 32L113 61L89 63Z" fill="#0b3028" stroke="var(--rank-color)" strokeWidth="3"/><path d="M60 7L80 7L95 28L90 74L70 98L50 74L45 28Z" fill="#0b3028" stroke="var(--rank-color)" strokeWidth="4"/><path d="M70 18L86 31L82 68L70 84L58 68L54 31Z" fill="#09271f" stroke="var(--rank-color)" strokeWidth="2"/><path d="M70 32L79 47L70 64L61 47Z" fill="var(--rank-color)"/></svg>;
+ if(slug==="professional")return <svg viewBox="0 0 130 115" aria-hidden="true"><path d="M65 4L78 19L105 16L100 39L119 56L98 72L93 98L65 89L37 98L32 72L11 56L30 39L25 16L52 19Z" fill="#09243b" stroke="var(--rank-color)" strokeWidth="4"/><path d="M65 17L91 29L87 66L65 91L43 66L39 29Z" fill="#09243b" stroke="var(--rank-color)" strokeWidth="2"/><path d="M65 29L83 47L65 73L47 47Z" fill="var(--rank-color)"/><path d="M65 36L75 48L65 63L55 48Z" fill="#fff"/></svg>;
+ if(slug==="expert")return <svg viewBox="0 0 150 125" aria-hidden="true"><path d="M55 42L8 12L26 50L4 38L31 75L55 72Z" fill="#291342" stroke="var(--rank-color)" strokeWidth="4"/><path d="M95 42L142 12L124 50L146 38L119 75L95 72Z" fill="#291342" stroke="var(--rank-color)" strokeWidth="4"/><path d="M75 5L84 24L105 18L100 39L75 48L50 39L45 18L66 24Z" fill="#291342" stroke="var(--rank-color)" strokeWidth="4"/><path d="M50 43L100 43L96 85L75 111L54 85Z" fill="#291342" stroke="var(--rank-color)" strokeWidth="4"/><path d="M75 50L88 69L75 91L62 69Z" fill="var(--rank-color)"/></svg>;
+ if(slug==="legend")return <svg viewBox="0 0 160 130" aria-hidden="true"><path d="M60 48L5 12L24 59L3 47L33 86L62 79Z" fill="#392608" stroke="var(--rank-color)" strokeWidth="4"/><path d="M100 48L155 12L136 59L157 47L127 86L98 79Z" fill="#392608" stroke="var(--rank-color)" strokeWidth="4"/><path d="M80 2L94 29L119 10L114 44L139 52L120 83L80 113L40 83L21 52L46 44L41 10L66 29Z" fill="#392608" stroke="var(--rank-color)" strokeWidth="4"/><path d="M80 37L112 51L105 83L80 104L55 83L48 51Z" fill="#392608" stroke="var(--rank-color)" strokeWidth="2"/><path d="M80 49L94 67L80 87L66 67Z" fill="var(--rank-color)"/></svg>;
+ return <svg viewBox="0 0 180 145" aria-hidden="true"><path d="M67 48L8 5L28 45L4 32L24 70L4 63L39 94L70 82Z" fill="#361020" stroke="var(--rank-color)" strokeWidth="4"/><path d="M113 48L172 5L152 45L176 32L156 70L176 63L141 94L110 82Z" fill="#361020" stroke="var(--rank-color)" strokeWidth="4"/><path d="M60 37L45 9L72 26L90 1L108 26L135 9L120 48L90 58Z" fill="#361020" stroke="var(--rank-color)" strokeWidth="4"/><path d="M90 48L135 67L126 107L90 139L54 107L45 67Z" fill="#361020" stroke="var(--rank-color)" strokeWidth="5"/><path d="M90 59L123 74L116 104L90 128L64 104L57 74Z" fill="#361020" stroke="var(--rank-color)" strokeWidth="2"/><path d="M90 69L107 88L90 111L73 88Z" fill="var(--rank-color)"/><path d="M90 77L99 88L90 101L81 88Z" fill="#fff"/></svg>;
+}
 
 export default function RankBadge({rank}:{rank:RankBadgeData}){
  const value=Array.isArray(rank)?rank[0]:rank;
  if(!value)return null;
- const symbol=value.icon==="crown"?"♛":value.icon==="star"?"✦":value.icon==="activity"?"⌁":value.icon==="award"?"✧":value.icon==="circle-dot"?"◉":"◈";
  return <span className={`rank-badge rank-${value.frame_style}${value.animated?" rank-animated":""}`} style={{"--rank-color":value.color} as CSSProperties} title={value.name_ar}>
-  <span aria-hidden="true">{symbol}</span>{value.name_ar}
+  <span className="rank-emblem"><Emblem slug={value.slug}/></span><span>{value.name_ar}</span>
  </span>;
 }
