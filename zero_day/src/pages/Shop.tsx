@@ -3,7 +3,7 @@ import { Link,useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import CosmeticAvatar from "../components/CosmeticAvatar";
 
-type Item={id:string;slug:string;name_ar:string;description:string;kind:"color"|"frame"|"background"|"effect";rarity:"common"|"rare"|"epic"|"legendary"|"exclusive";price_points:number;config:Record<string,string>;active:boolean;sort_order:number};
+type Item={id:string;slug:string;name_ar:string;description:string;kind:"color"|"frame";rarity:"common"|"rare"|"epic"|"legendary"|"exclusive";price_points:number;config:Record<string,string>;active:boolean;sort_order:number};
 type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
 type Purchase={id:string;item_id:string;price_paid:number;purchased_at:string};
 type Cosmetics={equipped_name_color:string;equipped_avatar_frame:string;equipped_profile_effect:string;equipped_profile_background:string};
@@ -115,10 +115,10 @@ export default function Shop(){
   <section className="store-grid">
    {visibleItems.map(item=>{
     const owned=ownedIds.has(item.id);
-    const isEquipped=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="effect"?(cosmetics?.equipped_profile_effect===item.slug):(cosmetics?.equipped_profile_background===item.slug);
+    const isEquipped=item.kind==="color"?currentColor===item.config.value:currentFrame===item.slug;
     return <article className="panel store-item" key={item.id}>
      <div className="store-item-visual">
-      {item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:item.kind==="background"?<span className="store-bg-preview">ZERO DAY</span>:<span className="store-effect-preview">✦ ✧ ✦</span>}
+      {item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>}
      </div>
      <div className="store-item-meta"><span className={"rarity rarity-"+item.rarity}>{rarityNames[item.rarity]}</span><span className="muted tiny">{kindNames[item.kind]}</span></div>
      <h3>{item.name_ar}</h3><p className="muted tiny">{item.description}</p>
@@ -131,7 +131,7 @@ export default function Shop(){
    {!visibleItems.length&&<div className="panel empty">لا توجد منتجات في هذا القسم حالياً.</div>}
   </section>
   <section className="panel store-inventory"><div className="admin-section-head"><div><h2>مقتنياتي</h2><p className="muted tiny">كل المنتجات التي اشتريتها محفوظة في حسابك.</p></div><strong>{purchases.length}</strong></div>
-   {purchases.length?<div className="store-owned-list">{purchases.map(purchase=>{const item=items.find(x=>x.id===purchase.item_id);if(!item)return null;const active=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="effect"?cosmetics?.equipped_profile_effect===item.slug:cosmetics?.equipped_profile_background===item.slug;return <div className="store-owned-row" key={purchase.id}><div><strong>{item.name_ar}</strong><small>{kindNames[item.kind]} · {purchase.price_paid.toLocaleString("ar")} نقطة</small></div><span className={active?"store-active-state":"muted tiny"}>{active?"مفعّل":"في المقتنيات"}</span><button className="ghost-btn small" disabled={busy||active} onClick={()=>void equip(item)}>تفعيل</button>{active&&<button className="link-button" disabled={busy} onClick={()=>void resetCosmetic(item.kind)}>إلغاء التفعيل</button>}</div>;})}</div>:<p className="muted">لم تشترِ أي منتجات بعد.</p>}
+   {purchases.length?<div className="store-owned-list">{purchases.map(purchase=>{const item=items.find(x=>x.id===purchase.item_id);if(!item)return null;const active=item.kind==="color"?currentColor===item.config.value:currentFrame===item.slug;return <div className="store-owned-row" key={purchase.id}><div><strong>{item.name_ar}</strong><small>{kindNames[item.kind]} · {purchase.price_paid.toLocaleString("ar")} نقطة</small></div><span className={active?"store-active-state":"muted tiny"}>{active?"مفعّل":"في المقتنيات"}</span><button className="ghost-btn small" disabled={busy||active} onClick={()=>void equip(item)}>تفعيل</button>{active&&<button className="link-button" disabled={busy} onClick={()=>void resetCosmetic(item.kind)}>إلغاء التفعيل</button>}</div>;})}</div>:<p className="muted">لم تشترِ أي منتجات بعد.</p>}
   </section>
   {isAdmin&&<section className="panel store-admin">
    <div className="admin-section-head"><div><h2>إدارة المتجر</h2><p className="muted tiny">إضافة منتجات وتحديد أسعارها والتحكم في ظهورها.</p></div><span className="admin-count">ADMIN</span></div>
