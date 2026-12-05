@@ -48,12 +48,30 @@ function imageValue(item: Record<string, unknown>) {
   }
   return null;
 }
-const ALLOWED_FEED_HOSTS = [\n  "aws.amazon.com", "www.cisa.gov", "blog.cloudflare.com", "github.blog",\n  "www.microsoft.com", "alikhbariya.net", "www.tech-wd.com",\n];\n\nfunction safeFeedUrl(raw: string) {
+const ALLOWED_FEED_HOSTS = [
+  "aws.amazon.com",
+  "www.cisa.gov",
+  "blog.cloudflare.com",
+  "github.blog",
+  "www.microsoft.com",
+  "alikhbariya.net",
+  "www.tech-wd.com",
+];
+
+function safeFeedUrl(raw: string) {
   const url = new URL(raw);
-  if (url.protocol !== "https:" || url.username || url.password) throw new Error("Feed URL must use HTTPS and cannot include credentials.");
+  if (url.protocol !== "https:" || url.username || url.password) {
+    throw new Error("Feed URL must use HTTPS and cannot include credentials.");
+  }
   const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith("[") || host === "metadata.google.internal") {
+  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") ||
+      /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith("[") ||
+      host === "metadata.google.internal") {
     throw new Error("Private or local feed hosts are not allowed.");
+  }
+  if ((url.port && url.port !== "443") ||
+      !ALLOWED_FEED_HOSTS.some(allowed => host === allowed || host.endsWith("." + allowed))) {
+    throw new Error("Feed host is not on the approved source allowlist.");
   }
   return url;
 }
