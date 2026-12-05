@@ -1,5 +1,5 @@
-import { useCallback,useEffect,useMemo,useState,type FormEvent } from "react";
-import { Link,useNavigate } from "react-router-dom";
+import { useCallback,useEffect,useMemo,useRef,useState,type FormEvent } from "react";
+import { Link,useNavigate,useSearchParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import { decryptDirectMessage,encryptDirectMessage,getOrCreateIdentity,getProtocolVersion } from "../lib/chat-crypto";
 
@@ -10,6 +10,8 @@ type VisibleMessage=StoredMessage & {plain:string};
 
 export default function Chat(){
  const navigate=useNavigate();
+ const [searchParams]=useSearchParams();
+ const openedTarget=useRef("");
  const [userId,setUserId]=useState("");
  const [identity,setIdentity]=useState<{privateKey:CryptoKey;publicKey:string;deviceId:string}|null>(null);
  const [people,setPeople]=useState<Person[]>([]);
@@ -116,6 +118,12 @@ export default function Chat(){
   setActive(item);setConversations(rows=>[item,...rows]);setSearch("");
  }
 
+ useEffect(()=>{
+  const target=searchParams.get("user");
+  if(!target||!userId||openedTarget.current===target)return;
+  const person=people.find(item=>item.username.toLocaleLowerCase()===target.toLocaleLowerCase());
+  if(person){openedTarget.current=target;void openConversation(person);}
+ },[searchParams,userId,people]);
  async function sendMessage(e:FormEvent){
   e.preventDefault();if(!active||!identity||!userId||!draft.trim()||!active.other)return;
   setSending(true);setError("");
