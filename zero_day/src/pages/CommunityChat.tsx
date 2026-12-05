@@ -14,7 +14,7 @@ export default function CommunityChat(){
  const load=useCallback(async()=>{
   const db=getSupabase();const {data,error:err}=await db.from("community_chat_messages").select("id,sender_id,body,created_at,deleted_at").is("deleted_at",null).order("created_at",{ascending:false}).limit(120);
   if(err){setError(err.message);return;}const rows=((data??[]) as Message[]).reverse();setMessages(rows);
-  const ids=[...new Set(rows.map(m=>m.sender_id))];if(ids.length){const {data:profiles}=await db.from("profiles").select("id,username,display_name,avatar_url,ranks(id,slug,name_ar,color,frame_style,icon,animated,priority,html_template)").in("id",ids);const map=Object.fromEntries((profiles??[]).map(p=>[p.id,p as Person]));peopleRef.current=map;setPeople(map);}
+  const ids=[...new Set(rows.map(m=>m.sender_id))];if(ids.length){const {data:profiles}=await db.from("profiles").select("id,username,display_name,avatar_url,ranks(id,slug,name_ar,color,frame_style,icon,animated,priority,html_template)").in("id",ids);const map=Object.fromEntries((profiles??[]).map(p=>[p.id,p as unknown as Person]));peopleRef.current=map;setPeople(map);}
  },[]);
  useEffect(()=>{let alive=true;let channel:RealtimeChannel|null=null;(async()=>{
   const db=getSupabase();const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){navigate("/login",{replace:true});return;}if(!alive)return;setUserId(user.id);
@@ -29,7 +29,7 @@ export default function CommunityChat(){
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"community_chat_messages"},payload=>{
     const row=payload.new as Message;
     setMessages(old=>old.some(item=>item.id===row.id)?old:[...old,row].slice(-120));
-    if(!peopleRef.current[row.sender_id])void db.from("profiles").select("id,username,display_name,avatar_url").eq("id",row.sender_id).maybeSingle().then(({data})=>{if(data){const person=data as Person;peopleRef.current={...peopleRef.current,[person.id]:person};setPeople(old=>({...old,[person.id]:person}));}});
+    if(!peopleRef.current[row.sender_id])void db.from("profiles").select("id,username,display_name,avatar_url").eq("id",row.sender_id).maybeSingle().then(({data})=>{if(data){const person=data as unknown as Person;peopleRef.current={...peopleRef.current,[person.id]:person};setPeople(old=>({...old,[person.id]:person}));}});
    })
    .on("postgres_changes",{event:"DELETE",schema:"public",table:"community_chat_messages"},payload=>{
     const removed=(payload.old as {id?:string}).id;if(removed)setMessages(old=>old.filter(item=>item.id!==removed));
