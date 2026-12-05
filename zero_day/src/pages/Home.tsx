@@ -1,20 +1,169 @@
-import { useCallback,useEffect,useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "../lib/supabase";
-type Profile={id:string;username:string;display_name:string;avatar_url:string|null;bio:string;rank_id:string|null};
-type Post={id:string;author_id:string;body:string;created_at:string;profiles:Profile|null;};
-export default function Home(){
- const navigate=useNavigate();const [user,setUser]=useState<User|null>(null);const [profile,setProfile]=useState<Profile|null>(null);const [posts,setPosts]=useState<Post[]>([]);const [body,setBody]=useState("");const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
- const load=useCallback(async()=>{const db=getSupabase();const {data:{user:current}}=await db.auth.getUser();if(!current){navigate("/login");return;}setUser(current);const [p,f]=await Promise.all([db.from("profiles").select("id,username,display_name,avatar_url,bio,rank_id").eq("id",current.id).maybeSingle(),db.from("posts").select("id,author_id,body,created_at,profiles(id,username,display_name,avatar_url,bio,rank_id)").eq("status","published").eq("visibility","public").order("pinned",{ascending:false}).order("created_at",{ascending:false}).limit(30)]);if(p.error)setError(p.error.message);else setProfile(p.data);if(f.error)setError(f.error.message);else setPosts((f.data??[]) as unknown as Post[]);setLoading(false);},[navigate]);
- useEffect(()=>{void load();const channel=getSupabase().channel("public-post-feed").on("postgres_changes",{event:"*",schema:"public",table:"posts"},()=>void load()).subscribe();return()=>{void getSupabase().removeChannel(channel);};},[load]);
- async function publish(e:React.FormEvent){e.preventDefault();if(!body.trim()||!user)return;setBusy(true);setError("");const {error:err}=await getSupabase().from("posts").insert({author_id:user.id,body:body.trim(),visibility:"public"});if(err)setError(err.message);else setBody("");setBusy(false);}
- async function logout(){const {error:err}=await getSupabase().auth.signOut();if(err)setError(err.message);else navigate("/login",{replace:true});}
- return <main className="forum-shell"><header className="topbar"><a className="brand" href="/home">ZERO DAY</a><nav><a href="#feed">المنشورات</a><a href="#news">الأخبار</a><a href="#lab">مختبر المطورين</a></nav><div className="top-actions"><span className="muted">{profile?.display_name||profile?.username||user?.email}</span><button className="ghost-btn small" onClick={logout}>خروج</button></div></header>
- <div className="forum-layout"><aside className="sidebar panel"><h3>مساحة المجتمع</h3><a href="#feed">◈ آخر المنشورات</a><a href="#news">◈ الأخبار التقنية</a><a href="#lab">◈ مختبر المطورين</a><a href="#security">◈ الأمن الدفاعي</a><p className="muted tiny">ZERO DAY · الإصدار 2.0</p></aside>
- <section className="feed-column" id="feed"><div className="welcome panel"><span className="eyebrow">COMMUNITY NETWORK</span><h1>مرحباً بك في ZERO DAY</h1><p className="muted">مجتمع تقني لمشاركة المعرفة وبناء البرمجيات بأمان.</p></div>
- <form className="composer panel" onSubmit={publish}><div className="composer-head"><strong>أنشئ منشوراً</strong><span className="muted tiny">{profile?.username??"عضو المنتدى"}</span></div><textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={20000} placeholder="ما الذي تعمل عليه اليوم؟ شارك معرفة أو سؤالاً تقنياً…" rows={4}/>{error&&<p className="notice" role="alert">{error}</p>}<div className="composer-foot"><span className="muted tiny">{body.length}/20000</span><button className="primary-btn small" disabled={busy||!body.trim()}>{busy?"جارٍ النشر…":"نشر المنشور"}</button></div></form>
- {loading?<div className="panel empty">جارٍ تحميل المنشورات…</div>:posts.length===0?<div className="panel empty"><h3>لا توجد منشورات بعد</h3><p className="muted">ابدأ المجتمع بأول مشاركة تقنية.</p></div>:posts.map(post=><article className="post panel" key={post.id}><div className="post-author"><div className="avatar">{(post.profiles?.display_name||post.profiles?.username||"Z").slice(0,1).toUpperCase()}</div><div><strong>{post.profiles?.display_name||post.profiles?.username||"عضو"}</strong><p className="muted tiny">@{post.profiles?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p></div></div><p className="post-body">{post.body}</p></article>)}
- <section className="panel feature-grid" id="news"><div><h3>الأخبار التقنية</h3><p className="muted">تظهر الأخبار بعد تفعيل مصادر RSS وجدولة مهمة الجلب.</p></div><div id="lab"><h3>مختبر المطورين</h3><p className="muted">أدوات البرمجة والتحليل والتوثيق قيد ربط الخدمات.</p></div><div id="security"><h3>الأمن الدفاعي</h3><p className="muted">إرشادات ومراجعات أمنية للأنظمة المصرح بها.</p></div></section>
- </section><aside className="right-rail"><div className="panel"><h3>ملفك الشخصي</h3><p>{profile?.display_name||profile?.username||"عضو جديد"}</p><p className="muted tiny">{profile?.bio||"أضف نبذة عنك قريباً."}</p></div><div className="panel"><h3>حالة المنصة</h3><p className="status-dot">متصل بقاعدة البيانات</p><p className="muted tiny">المنشورات العامة · تحديث فوري</p></div></aside></div></main>;
+
+type Profile = { id:string; username:string; display_name:string; avatar_url:string|null; bio:string; rank_id:string|null };
+type Post = { id:string; author_id:string; body:string; created_at:string; profiles:Profile|null };
+type Comment = { id:string; post_id:string; author_id:string; body:string; created_at:string; profiles:Profile|null };
+type Reaction = { id:string; post_id:string|null; comment_id:string|null; user_id:string; reaction:string };
+type News = { id:string; title:string; summary:string; source_name:string; original_url:string; published_at:string|null; image_url:string|null };
+
+const EMOJIS = ["❤️","👍","😂","😮","😢","🔥","👏"];
+
+export default function Home() {
+  const navigate = useNavigate();
+  const [user,setUser] = useState<User|null>(null);
+  const [profile,setProfile] = useState<Profile|null>(null);
+  const [posts,setPosts] = useState<Post[]>([]);
+  const [comments,setComments] = useState<Comment[]>([]);
+  const [reactions,setReactions] = useState<Reaction[]>([]);
+  const [news,setNews] = useState<News[]>([]);
+  const [followed,setFollowed] = useState<string[]>([]);
+  const [body,setBody] = useState("");
+  const [commentDrafts,setCommentDrafts] = useState<Record<string,string>>({});
+  const [search,setSearch] = useState("");
+  const [displayName,setDisplayName] = useState("");
+  const [bio,setBio] = useState("");
+  const [editingProfile,setEditingProfile] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const [notice,setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    const db=getSupabase();
+    const {data:{user:current},error:authError}=await db.auth.getUser();
+    if(authError||!current){navigate("/login",{replace:true});return;}
+    setUser(current);
+    const [p,f,n,following] = await Promise.all([
+      db.from("profiles").select("id,username,display_name,avatar_url,bio,rank_id").eq("id",current.id).maybeSingle(),
+      db.from("posts").select("id,author_id,body,created_at,profiles(id,username,display_name,avatar_url,bio,rank_id)").eq("status","published").eq("visibility","public").order("pinned",{ascending:false}).order("created_at",{ascending:false}).limit(40),
+      db.from("news").select("id,title,summary,source_name,original_url,published_at,image_url").eq("status","published").order("published_at",{ascending:false}).limit(5),
+      db.from("follows").select("following_id").eq("follower_id",current.id)
+    ]);
+    if(p.error)setError(p.error.message);
+    else if(p.data){setProfile(p.data);setDisplayName(p.data.display_name||"");setBio(p.data.bio||"");}
+    if(f.error)setError(f.error.message);
+    else {
+      const loaded=(f.data??[]) as unknown as Post[];setPosts(loaded);
+      const ids=loaded.map(x=>x.id);
+      if(ids.length){
+        const [c,r]=await Promise.all([
+          db.from("comments").select("id,post_id,author_id,body,created_at,profiles(id,username,display_name,avatar_url,bio,rank_id)").in("post_id",ids).eq("status","published").order("created_at",{ascending:true}).limit(200),
+          db.from("reactions").select("id,post_id,comment_id,user_id,reaction").in("post_id",ids)
+        ]);
+        if(!c.error)setComments((c.data??[]) as unknown as Comment[]);
+        if(!r.error)setReactions((r.data??[]) as Reaction[]);
+      } else {setComments([]);setReactions([]);}
+    }
+    if(!n.error)setNews((n.data??[]) as News[]);
+    if(!following.error)setFollowed((following.data??[]).map((x:{following_id:string})=>x.following_id));
+    setLoading(false);
+  },[navigate]);
+
+  useEffect(()=>{
+    void load();
+    const db=getSupabase();
+    const channel=db.channel("zero-day-live-feed")
+      .on("postgres_changes",{event:"*",schema:"public",table:"posts"},()=>void load())
+      .on("postgres_changes",{event:"*",schema:"public",table:"comments"},()=>void load())
+      .on("postgres_changes",{event:"*",schema:"public",table:"reactions"},()=>void load())
+      .subscribe();
+    return ()=>{void db.removeChannel(channel);};
+  },[load]);
+
+  const filteredPosts=useMemo(()=>posts.filter(p=>p.body.toLocaleLowerCase().includes(search.toLocaleLowerCase())||p.profiles?.username.toLocaleLowerCase().includes(search.toLocaleLowerCase())),[posts,search]);
+
+  async function publish(e:FormEvent){
+    e.preventDefault();if(!body.trim()||!user)return;
+    setBusy(true);setError("");setNotice("");
+    const {error:err}=await getSupabase().from("posts").insert({author_id:user.id,body:body.trim(),visibility:"public"});
+    if(err)setError(err.message);else{setBody("");setNotice("تم نشر المنشور.");await load();}
+    setBusy(false);
+  }
+
+  async function addComment(postId:string){
+    const value=(commentDrafts[postId]||"").trim();if(!value||!user)return;
+    setBusy(true);const {error:err}=await getSupabase().from("comments").insert({post_id:postId,author_id:user.id,body:value});
+    if(err)setError(err.message);else{setCommentDrafts(v=>({...v,[postId]:""}));await load();}
+    setBusy(false);
+  }
+
+  async function toggleReaction(postId:string,emoji:string){
+    if(!user)return;setBusy(true);
+    const current=reactions.find(r=>r.post_id===postId&&r.user_id===user.id);
+    let result;
+    if(current?.reaction===emoji) result=await getSupabase().from("reactions").delete().eq("id",current.id);
+    else {
+      if(current) await getSupabase().from("reactions").delete().eq("id",current.id);
+      result=await getSupabase().from("reactions").insert({post_id:postId,user_id:user.id,reaction:emoji});
+    }
+    if(result?.error)setError(result.error.message);else await load();
+    setBusy(false);
+  }
+
+  async function toggleFollow(targetId:string){
+    if(!user||targetId===user.id)return;setBusy(true);
+    const isFollowing=followed.includes(targetId);
+    const result=isFollowing
+      ? await getSupabase().from("follows").delete().eq("follower_id",user.id).eq("following_id",targetId)
+      : await getSupabase().from("follows").insert({follower_id:user.id,following_id:targetId});
+    if(result.error)setError(result.error.message);else await load();
+    setBusy(false);
+  }
+
+  async function saveProfile(e:FormEvent){
+    e.preventDefault();if(!user)return;setBusy(true);
+    const {error:err}=await getSupabase().from("profiles").update({display_name:displayName.trim(),bio:bio.trim(),updated_at:new Date().toISOString()}).eq("id",user.id);
+    if(err)setError(err.message);else{setNotice("تم تحديث الملف الشخصي.");setEditingProfile(false);await load();}
+    setBusy(false);
+  }
+
+  async function savePost(postId:string){
+    if(!user)return;const {error:err}=await getSupabase().from("saved_posts").upsert({user_id:user.id,post_id:postId});
+    if(err)setError(err.message);else setNotice("تم حفظ المنشور في قائمتك.");
+  }
+
+  async function logout(){
+    const {error:err}=await getSupabase().auth.signOut();
+    if(err)setError(err.message);else navigate("/login",{replace:true});
+  }
+
+  return <main className="forum-shell">
+    <header className="topbar">
+      <a className="brand" href="/home">ZERO DAY</a>
+      <nav><a href="#feed">المنشورات</a><a href="#news">الأخبار</a><a href="#lab">مختبر المطورين</a><a href="#security">الأمن الدفاعي</a></nav>
+      <div className="top-actions"><span className="muted">{profile?.display_name||profile?.username||user?.email}</span><button className="ghost-btn small" onClick={logout}>خروج</button></div>
+    </header>
+    <div className="forum-layout">
+      <aside className="sidebar panel"><h3>مساحة المجتمع</h3><a href="#feed">◈ آخر المنشورات</a><a href="#news">◈ الأخبار التقنية</a><a href="#lab">◈ مختبر المطورين</a><a href="#security">◈ الأمن الدفاعي</a><p className="muted tiny">ZERO DAY · الإصدار 2.0</p></aside>
+      <section className="feed-column" id="feed">
+        <div className="welcome panel"><span className="eyebrow">COMMUNITY NETWORK</span><h1>مرحباً بك في ZERO DAY</h1><p className="muted">مجتمع تقني لمشاركة المعرفة وبناء البرمجيات بأمان.</p></div>
+        <section className="panel profile-card">
+          <div className="post-author"><div className="avatar">{(profile?.display_name||profile?.username||"Z").slice(0,1).toUpperCase()}</div><div><strong>{profile?.display_name||profile?.username||"عضو جديد"}</strong><p className="muted tiny">@{profile?.username||"member"}</p></div><button className="ghost-btn small" onClick={()=>setEditingProfile(v=>!v)}>{editingProfile?"إغلاق":"تعديل الملف"}</button></div>
+          {editingProfile?<form className="profile-edit" onSubmit={saveProfile}><label>الاسم الظاهر<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60}/></label><label>النبذة<textarea value={bio} onChange={e=>setBio(e.target.value)} maxLength={500} rows={2}/></label><button className="primary-btn small" disabled={busy}>حفظ التعديلات</button></form>:<p className="muted tiny">{profile?.bio||"أضف نبذة تعريفية قصيرة عنك."}</p>}
+        </section>
+        <form className="composer panel" onSubmit={publish}><div className="composer-head"><strong>أنشئ منشوراً</strong><span className="muted tiny">{profile?.username??"عضو المنتدى"}</span></div><textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={20000} placeholder="ما الذي تعمل عليه اليوم؟ شارك معرفة أو سؤالاً تقنياً…" rows={4}/><div className="composer-foot"><span className="muted tiny">{body.length}/20000</span><button className="primary-btn small" disabled={busy||!body.trim()}>{busy?"جارٍ النشر…":"نشر المنشور"}</button></div></form>
+        <div className="search-bar panel"><input aria-label="البحث في المنشورات" value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث في المنشورات والأعضاء…"/></div>
+        {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}
+        {loading?<div className="panel empty">جارٍ تحميل المنشورات…</div>:filteredPosts.length===0?<div className="panel empty"><h3>لا توجد منشورات مطابقة</h3><p className="muted">كن أول من يشارك في المجتمع.</p></div>:filteredPosts.map(post=>{
+          const postComments=comments.filter(c=>c.post_id===post.id);
+          const postReactions=reactions.filter(r=>r.post_id===post.id);
+          return <article className="post panel" key={post.id}>
+            <div className="post-author"><div className="avatar">{(post.profiles?.display_name||post.profiles?.username||"Z").slice(0,1).toUpperCase()}</div><div className="author-meta"><strong>{post.profiles?.display_name||post.profiles?.username||"عضو"}</strong><p className="muted tiny">@{post.profiles?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p></div>
+              {user&&post.author_id!==user.id&&<button className="ghost-btn small" disabled={busy} onClick={()=>void toggleFollow(post.author_id)}>{followed.includes(post.author_id)?"إلغاء المتابعة":"متابعة"}</button>}
+              <button className="icon-btn" title="حفظ المنشور" onClick={()=>void savePost(post.id)}>☆</button>
+            </div>
+            <p className="post-body">{post.body}</p>
+            <div className="reaction-row">{EMOJIS.map(emoji=>{const count=postReactions.filter(r=>r.reaction===emoji).length;const mine=postReactions.some(r=>r.user_id===user?.id&&r.reaction===emoji);return <button key={emoji} className={mine?"reaction active":"reaction"} disabled={busy} onClick={()=>void toggleReaction(post.id,emoji)}>{emoji} <span>{count}</span></button>;})}</div>
+            <div className="comment-list">{postComments.map(c=><div className="comment" key={c.id}><strong>{c.profiles?.display_name||c.profiles?.username||"عضو"}</strong><span>{c.body}</span><time>{new Date(c.created_at).toLocaleTimeString()}</time></div>)}</div>
+            <form className="comment-form" onSubmit={e=>{e.preventDefault();void addComment(post.id);}}><input value={commentDrafts[post.id]||""} onChange={e=>setCommentDrafts(v=>({...v,[post.id]:e.target.value}))} maxLength={8000} placeholder="اكتب تعليقاً…" /><button className="ghost-btn small" disabled={busy||!(commentDrafts[post.id]||"").trim()}>تعليق</button></form>
+          </article>;
+        })}
+        <section className="panel feature-grid" id="news"><div><h3>الأخبار التقنية</h3>{news.length?news.map(item=><article className="news-item" key={item.id}>{item.image_url&&<img src={item.image_url} alt="" loading="lazy"/>}<div><a href={item.original_url} target="_blank" rel="noreferrer">{item.title}</a><p className="muted tiny">{item.source_name} · {item.published_at?new Date(item.published_at).toLocaleDateString():""}</p><p className="muted">{item.summary}</p></div></article>):<p className="muted">لا توجد أخبار منشورة بعد. تُعرض هنا الأخبار بعد تفعيل مصادر RSS المجدولة.</p>}</div><div id="lab"><h3>مختبر المطورين</h3><p className="muted">أدوات البرمجة والتحليل والتوثيق قيد ربط الخدمات.</p></div><div id="security"><h3>الأمن الدفاعي</h3><p className="muted">مراجعات أمنية للأنظمة المملوكة أو المصرح بها.</p></div></section>
+      </section>
+      <aside className="right-rail"><div className="panel"><h3>ملفك الشخصي</h3><p>{profile?.display_name||profile?.username||"عضو جديد"}</p><p className="muted tiny">{profile?.bio||"أضف نبذة عنك."}</p><p className="muted tiny">تتابع {followed.length} عضواً</p></div><div className="panel"><h3>حالة المنصة</h3><p className="status-dot">متصل بقاعدة البيانات</p><p className="muted tiny">منشورات حقيقية · تحديثات Realtime</p></div></aside>
+    </div>
+  </main>;
 }
