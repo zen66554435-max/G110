@@ -89,7 +89,13 @@ export default function Shop(){
   setBusy(true);const {error:err}=await getSupabase().from("store_items").update({active:!item.active}).eq("id",item.id);
   if(err)setError(err.message);else{setNotice("تم تحديث توفر المنتج.");await load();}setBusy(false);
  }
- async function resetCosmetic(kind:Item["kind"]){\n  setBusy(true);setError("");setNotice("");\n  const {error:err}=await getSupabase().rpc("reset_store_cosmetic",{_kind:kind});\n  if(err)setError(err.message);else{setNotice("تم إلغاء تفعيل هذا النوع من المظهر.");await load();}\n  setBusy(false);\n }\n async function grantPoints(e:FormEvent){
+ async function resetCosmetic(kind:Item["kind"]){
+  setBusy(true);setError("");setNotice("");
+  const {error:err}=await getSupabase().rpc("reset_store_cosmetic",{_kind:kind});
+  if(err)setError(err.message);else{setNotice("تم إلغاء تفعيل هذا النوع من المظهر.");await load();}
+  setBusy(false);
+ }
+ async function grantPoints(e:FormEvent){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   const {error:err}=await getSupabase().rpc("admin_grant_store_points",{_target_user:grant.userId,_amount:grant.amount,_reason:grant.reason});
   if(err)setError(err.message);else{setNotice("تمت إضافة النقاط إلى رصيد العضو.");setGrant(v=>({...v,userId:""}));if(grant.userId===userId)await load();}
