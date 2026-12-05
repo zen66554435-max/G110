@@ -1,3 +1,4 @@
 Cloudflare Pages production redeploy trigger.
 Refresh private chat responsive layout and in-window fullscreen control.
 Production branch zero-day/platform-foundation.
+Queue retry after clearing stuck deployment and build cache.
