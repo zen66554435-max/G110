@@ -49,7 +49,7 @@ export default function Admin(){
   const [m,r,b,a,rep,ns,cats,news]=await Promise.all([
    db.rpc("admin_list_members"),
    db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,animated,active,is_system").order("priority",{ascending:true}),
-   db.from("backgrounds").select("id,name_ar,name_en,image_url,active,sort_order").eq("section","profile").order("sort_order"),
+   db.from("backgrounds").select("id,name_ar,name_en,image_url,storage_path,active,sort_order").eq("section","profile").order("sort_order"),
    db.from("admin_audit_logs").select("id,action,target_type,target_id,created_at,metadata").order("created_at",{ascending:false}).limit(12),
    db.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100),
    db.from("news_sources").select("id,name,feed_url,language,enabled,last_fetched_at,last_error").order("created_at",{ascending:false}),
@@ -121,6 +121,29 @@ async function deleteRank(rank:Rank){
  async function toggleBackground(bg:Background){
   setBusy(true);const {error:err}=await getSupabase().from("backgrounds").update({active:!bg.active}).eq("id",bg.id);
   if(err)setError(err.message);else{setNotice("تم تحديث حالة الخلفية.");await load();}setBusy(false);
+ }
+
+ async function renameBackground(bg:Background){
+  const name=window.prompt("الاسم العربي للخلفية",bg.name_ar);if(name===null||!name.trim())return;
+  setBusy(true);const {error:err}=await getSupabase().from("backgrounds").update({name_ar:name.trim()}).eq("id",bg.id);
+  if(err)setError(err.message);else{setNotice("تم تعديل اسم الخلفية.");await load();}setBusy(false);
+ }
+
+ async function deleteBackground(bg:Background){
+  if(!window.confirm("حذف هذه الخلفية من المكتبة؟"))return;setBusy(true);const db=getSupabase();
+  if(bg.storage_path){const {error:storageError}=await db.storage.from("profile-backgrounds").remove([bg.storage_path]);if(storageError){setError(storageError.message);setBusy(false);return;}}
+  const {error:err}=await db.from("backgrounds").delete().eq("id",bg.id);
+  if(err)setError(err.message);else{setNotice("تم حذف الخلفية.");await load();}setBusy(false);
+ }
+
+ async function moveBackground(bg:Background,direction:-1|1){
+  const index=backgrounds.findIndex(item=>item.id===bg.id);const other=backgrounds[index+direction];if(!other)return;
+  setBusy(true);const db=getSupabase();
+  const [a,b]=await Promise.all([
+   db.from("backgrounds").update({sort_order:other.sort_order}).eq("id",bg.id),
+   db.from("backgrounds").update({sort_order:bg.sort_order}).eq("id",other.id)
+  ]);
+  if(a.error||b.error)setError(a.error?.message||b.error?.message||"تعذر ترتيب الخلفيات.");else{setNotice("تم تحديث ترتيب الخلفيات.");await load();}setBusy(false);
  }
 
  async function changeStatus(member:Member,status:string){
