@@ -58,7 +58,25 @@ function safeFeedUrl(raw: string) {
   return url;
 }
 
-Deno.serve(async (req: Request) => {
+async function fetchFeed(start: URL) {
+  let current = start;
+  for (let hop = 0; hop < 4; hop++) {
+    const response = await fetch(current, {
+      headers: { "Accept": "application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9", "User-Agent": "ZERO-DAY-NewsBot/1.0" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(12000),
+    });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      if (!location) throw new Error("Feed redirect did not include a Location header.");
+      current = safeFeedUrl(new URL(location, current).toString());
+      continue;
+    }
+    return response;
+  }
+  throw new Error("Feed exceeded the redirect limit.");
+}
+\nDeno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -84,7 +102,7 @@ Deno.serve(async (req: Request) => {
   for (const source of sources || []) {
     try {
       const feedUrl = safeFeedUrl(source.feed_url);
-      const response = await fetch(feedUrl, { headers: { "Accept": "application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9", "User-Agent": "ZERO-DAY-NewsBot/1.0" }, redirect: "manual", signal: AbortSignal.timeout(12000) });
+      const response = await fetchFeed(feedUrl);
       if (!response.ok) throw new Error("Feed returned HTTP " + response.status);
       const length = Number(response.headers.get("content-length") || 0);
       if (length > 2_000_000) throw new Error("Feed is larger than 2 MB.");
