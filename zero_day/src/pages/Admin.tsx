@@ -8,6 +8,7 @@ type Member={id:string;username:string;display_name:string;status:string;rank_id
 type Audit={id:string;action:string;target_type:string|null;target_id:string|null;created_at:string;metadata:Record<string,unknown>};
 type Report={id:string;reporter_id:string;target_type:string;target_id:string;reason:string;details:string;status:"open"|"reviewing"|"resolved"|"dismissed";created_at:string};
 type NewsSource={id:string;name:string;feed_url:string;language:"ar"|"en";enabled:boolean;last_fetched_at:string|null;last_error:string|null};
+type Category={id:string;slug:string;name_ar:string;name_en:string;icon:string;sort_order:number;active:boolean};
 
 export default function Admin(){
  const navigate=useNavigate();
@@ -22,6 +23,8 @@ export default function Admin(){
  const [audit,setAudit]=useState<Audit[]>([]);
  const [reports,setReports]=useState<Report[]>([]);
  const [newsSources,setNewsSources]=useState<NewsSource[]>([]);
+ const [categories,setCategories]=useState<Category[]>([]);
+ const [categoryDraft,setCategoryDraft]=useState({slug:"",name_ar:"",name_en:"",icon:"code",sort_order:90});
  const [newsDraft,setNewsDraft]=useState({name:"",feed_url:"",language:"en" as "ar"|"en"});
  const [syncingNews,setSyncingNews]=useState(false);
  const [adminId,setAdminId]=useState("");
@@ -38,13 +41,14 @@ export default function Admin(){
   const {data:role,error:roleError}=await db.rpc("has_role",{_user_id:user.id,_role:"admin"});
   if(roleError||role!==true){setAuthorized(false);setChecking(false);return;}
   setAuthorized(true);
-  const [m,r,b,a,rep,ns]=await Promise.all([
+  const [m,r,b,a,rep,ns,cats]=await Promise.all([
    db.rpc("admin_list_members"),
    db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,active,is_system").order("priority",{ascending:true}),
    db.from("backgrounds").select("id,name_ar,name_en,image_url,active,sort_order").eq("section","profile").order("sort_order"),
    db.from("admin_audit_logs").select("id,action,target_type,target_id,created_at,metadata").order("created_at",{ascending:false}).limit(12),
    db.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100),
-   db.from("news_sources").select("id,name,feed_url,language,enabled,last_fetched_at,last_error").order("created_at",{ascending:false})
+   db.from("news_sources").select("id,name,feed_url,language,enabled,last_fetched_at,last_error").order("created_at",{ascending:false}),
+   db.from("forum_categories").select("id,slug,name_ar,name_en,icon,sort_order,active").order("sort_order")
   ]);
   if(m.error)setError(m.error.message);else setMembers((m.data??[]) as Member[]);
   if(r.error)setError(r.error.message);else setRanks((r.data??[]) as Rank[]);
@@ -52,6 +56,7 @@ export default function Admin(){
   if(a.error)setError(a.error.message);else setAudit((a.data??[]) as Audit[]);
   if(rep.error)setError(rep.error.message);else setReports((rep.data??[]) as Report[]);
   if(ns.error)setError(ns.error.message);else setNewsSources((ns.data??[]) as NewsSource[]);
+  if(cats.error)setError(cats.error.message);else setCategories((cats.data??[]) as Category[]);
   setChecking(false);
  },[navigate]);
 
@@ -95,6 +100,19 @@ export default function Admin(){
  async function assignRank(member:Member,rankId:string){
   setBusy(true);const {error:err}=await getSupabase().rpc("admin_assign_rank",{_target_user:member.id,_rank_id:rankId});
   if(err)setError(err.message);else{setNotice("تم تعيين الشارة وتسجيل العملية.");await load();}setBusy(false);
+ }
+
+ async function createCategory(e:FormEvent){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  const slug=categoryDraft.slug.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
+  const {error:err}=await getSupabase().from("forum_categories").insert({...categoryDraft,slug,active:true});
+  if(err)setError(err.message);else{setCategoryDraft(v=>({...v,slug:"",name_ar:"",name_en:""}));setNotice("تم إنشاء التصنيف.");await load();}
+  setBusy(false);
+ }
+
+ async function toggleCategory(category:Category){
+  setBusy(true);const {error:err}=await getSupabase().from("forum_categories").update({active:!category.active}).eq("id",category.id);
+  if(err)setError(err.message);else{setNotice("تم تحديث حالة التصنيف.");await load();}setBusy(false);
  }
 
  async function addNewsSource(e:FormEvent){
@@ -145,6 +163,15 @@ export default function Admin(){
     {visibleMembers.map(member=><tr key={member.id}><td><strong>{member.display_name||member.username}</strong><small>@{member.username}</small></td><td>{member.role==="admin"?"ADMIN":<select aria-label={`دور ${member.username}`} value={member.role} disabled={busy} onChange={e=>void changeRole(member,e.target.value as "member"|"moderator")}><option value="member">MEMBER</option><option value="moderator">MODERATOR</option></select>}</td><td><select aria-label={`حالة ${member.username}`} value={member.status} disabled={busy||member.role==="admin"} onChange={e=>void changeStatus(member,e.target.value)}><option value="active">نشط</option><option value="suspended">معلّق</option><option value="banned">محظور</option></select></td><td><select aria-label={`شارة ${member.username}`} value={member.rank_id||""} disabled={busy} onChange={e=>void assignRank(member,e.target.value)}><option value="" disabled>اختر شارة</option>{ranks.filter(x=>x.active).map(rank=><option key={rank.id} value={rank.id}>{rank.name_ar}</option>)}</select></td></tr>)}
     {!visibleMembers.length&&<tr><td colSpan={4}>لا توجد نتائج.</td></tr>}
    </tbody></table></div>
+  </section>
+  <section className="panel admin-section"><div className="admin-section-head"><div><h2>تصنيفات المنتدى</h2><p className="muted tiny">إضافة التصنيفات وترتيبها وإيقاف ظهورها في واجهة النشر.</p></div><span className="admin-count">{categories.filter(x=>x.active).length}</span></div>
+   <form className="admin-form" onSubmit={createCategory}>
+    <div className="admin-form-row"><label>المعرّف التقني<input required value={categoryDraft.slug} onChange={e=>setCategoryDraft(v=>({...v,slug:e.target.value}))} placeholder="web-development"/></label><label>الأيقونة<input value={categoryDraft.icon} onChange={e=>setCategoryDraft(v=>({...v,icon:e.target.value}))}/></label></div>
+    <div className="admin-form-row"><label>الاسم العربي<input required value={categoryDraft.name_ar} onChange={e=>setCategoryDraft(v=>({...v,name_ar:e.target.value}))}/></label><label>الاسم الإنجليزي<input required value={categoryDraft.name_en} onChange={e=>setCategoryDraft(v=>({...v,name_en:e.target.value}))}/></label></div>
+    <label>ترتيب العرض<input type="number" value={categoryDraft.sort_order} onChange={e=>setCategoryDraft(v=>({...v,sort_order:Number(e.target.value)}))}/></label>
+    <button className="primary-btn small" disabled={busy}>إضافة تصنيف</button>
+   </form>
+   <div className="admin-item-list">{categories.map(category=><div className="admin-item" key={category.id}><span><strong>{category.name_ar}</strong><small>{category.name_en} · {category.slug}</small></span><button className="ghost-btn small" disabled={busy} onClick={()=>void toggleCategory(category)}>{category.active?"إيقاف":"تفعيل"}</button></div>)}</div>
   </section>
   <section className="panel admin-section"><div className="admin-section-head"><div><h2>مصادر الأخبار RSS</h2><p className="muted tiny">إضافة مصادر HTTPS وتحديث الأخبار يدوياً عبر وظيفة آمنة تتحقق من جلسة ADMIN.</p></div><span className="admin-count">{newsSources.filter(x=>x.enabled).length}</span></div>
    <form className="admin-form" onSubmit={addNewsSource}>
