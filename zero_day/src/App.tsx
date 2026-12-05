@@ -6,6 +6,9 @@ import Register from "./pages/Register";
 import Home from "./pages/Home";
 import Admin from "./pages/Admin";
 import Chat from "./pages/Chat";
+import Members from "./pages/Members";
+import Profile from "./pages/Profile";
+import CommunityChat from "./pages/CommunityChat";
 
 export default function App() {
   return <Routes>
@@ -16,6 +19,9 @@ export default function App() {
       <Route path="/home" element={<Home />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/chat" element={<Chat />} />
+      <Route path="/chat/group" element={<CommunityChat />} />
+      <Route path="/members" element={<Members />} />
+      <Route path="/profile/:username" element={<Profile />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
