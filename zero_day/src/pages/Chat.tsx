@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useMemo,useState,type FormEvent } from "react";
-import { Link,useNavigate } from "react-router-dom";
+import { Link,useNavigate,useSearchParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import { decryptDirectMessage,encryptDirectMessage,getOrCreateIdentity,getProtocolVersion } from "../lib/chat-crypto";
 
@@ -9,7 +9,7 @@ type StoredMessage={id:string;conversation_id:string;sender_id:string;ciphertext
 type VisibleMessage=StoredMessage & {plain:string};
 
 export default function Chat(){
- const navigate=useNavigate();
+ const navigate=useNavigate();\n const [searchParams,setSearchParams]=useSearchParams();
  const [userId,setUserId]=useState("");
  const [identity,setIdentity]=useState<{privateKey:CryptoKey;publicKey:string;deviceId:string}|null>(null);
  const [people,setPeople]=useState<Person[]>([]);
@@ -77,7 +77,7 @@ export default function Chat(){
    if(alive)setLoading(false);
   })();
   return ()=>{alive=false;};
- },[navigate,loadPeople,loadConversations]);
+ },[navigate,loadPeople,loadConversations]);\n\n useEffect(()=>{\n  const target=searchParams.get("to");\n  if(!target||!userId||!people.length)return;\n  const person=people.find(p=>p.username===target);\n  if(person){void openConversation(person);setSearchParams({}, {replace:true});}\n },[searchParams,userId,people,setSearchParams]);
 
  useEffect(()=>{
   if(!active||!identity||!userId)return;
@@ -140,14 +140,14 @@ export default function Chat(){
  }
 
  return <main className="chat-shell">
-  <header className="chat-header"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">PRIVATE MESSAGES</span><h1>الدردشة الخاصة</h1></div><Link className="ghost-btn small" to="/home">المنتدى</Link></header>
+  <header className="chat-header"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">PRIVATE MESSAGES</span><h1>الدردشة الخاصة</h1></div><div className="chat-header-links"><Link className="ghost-btn small" to="/chat/public">Zero Day Chat</Link><Link className="ghost-btn small" to="/home">المنتدى</Link></div></header>
   {error&&<p className="notice chat-notice">{error}</p>}{notice&&<p className="success-note">{notice}</p>}
   {loading?<div className="panel empty">جارٍ تهيئة جهاز الدردشة…</div>:<section className="chat-layout">
    <aside className="panel chat-sidebar">
     <div className="chat-encryption-note"><strong>🔒 تشفير على الجهاز</strong><small>تُشفّر الرسائل قبل إرسالها باستخدام ECDH وAES‑GCM. لا يدعم هذا الإصدار Signal أو تعدد الأجهزة أو استعادة المفاتيح.</small></div>
     <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث عن عضو لبدء محادثة…"/>
-    {search&&<div className="chat-people">{filteredPeople.map(person=><button key={person.id} className="chat-person" onClick={()=>void openConversation(person)}><span className="avatar">{person.avatar_url?<img src={person.avatar_url} alt=""/>:(person.display_name||person.username).slice(0,1)}</span><span><strong>{person.display_name||person.username}</strong><small>@{person.username}</small></span></button>)}</div>}
-    <h3>محادثاتك</h3>
+    <div className="chat-people">{filteredPeople.map(person=><button key={person.id} className="chat-person" onClick={()=>void openConversation(person)}><span className="avatar">{person.avatar_url?<img src={person.avatar_url} alt=""/>:(person.display_name||person.username).slice(0,1)}</span><span><strong>{person.display_name||person.username}</strong><small>@{person.username}</small></span></button>)}</div>}
+    <h3>الأعضاء · ابدأ محادثة</h3>
     {conversations.map(conversation=><button key={conversation.id} className={active?.id===conversation.id?"chat-person selected":"chat-person"} onClick={()=>setActive(conversation)}><span className="avatar">{conversation.other?.avatar_url?<img src={conversation.other.avatar_url} alt=""/>:(conversation.other?.display_name||conversation.other?.username||"Z").slice(0,1)}</span><span><strong>{conversation.other?.display_name||conversation.other?.username||"عضو"}</strong><small>@{conversation.other?.username||"member"}</small></span></button>)}
     {!conversations.length&&<p className="muted tiny">لا توجد محادثات بعد. ابحث عن عضو لبدء محادثة.</p>}
    </aside>
