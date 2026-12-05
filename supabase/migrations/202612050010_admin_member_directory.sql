@@ -7,7 +7,11 @@ begin
   return query select p.id,p.username,p.display_name,p.status,p.rank_id,r.name_ar,p.created_at,
     coalesce(ur.role,'member'::public.app_role)
   from public.profiles p left join public.ranks r on r.id=p.rank_id
-  left join private.user_roles ur on ur.user_id=p.id and ur.role in ('member'::public.app_role,'moderator'::public.app_role,'admin'::public.app_role)
+  left join lateral (
+    select roles.role from private.user_roles roles where roles.user_id=p.id
+    order by case roles.role when 'admin'::public.app_role then 0 when 'moderator'::public.app_role then 1 else 2 end
+    limit 1
+  ) ur on true
   order by p.created_at desc limit 200;
 end;
 $$;
