@@ -24,6 +24,7 @@ function RankBadge({rank}:{rank:Rank|null|undefined}) {
 export default function Home() {
   const navigate = useNavigate();
   const [user,setUser] = useState<User|null>(null);
+  const [isAdmin,setIsAdmin] = useState(false);
   const [profile,setProfile] = useState<Profile|null>(null);
   const [posts,setPosts] = useState<Post[]>([]);
   const [comments,setComments] = useState<Comment[]>([]);
@@ -48,6 +49,8 @@ export default function Home() {
     const {data:{user:current},error:authError}=await db.auth.getUser();
     if(authError||!current){navigate("/login",{replace:true});return;}
     setUser(current);
+    const {data:adminRole}=await db.rpc("has_role",{_user_id:current.id,_role:"admin"});
+    setIsAdmin(adminRole===true);
     const [p,f,n,following,bg] = await Promise.all([
       db.from("profiles").select(PROFILE_SELECT).eq("id",current.id).maybeSingle(),
       db.from("posts").select(`id,author_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("status","published").eq("visibility","public").order("pinned",{ascending:false}).order("created_at",{ascending:false}).limit(40),
@@ -155,7 +158,7 @@ export default function Home() {
   return <main className="forum-shell">
     <header className="topbar">
       <a className="brand" href="/home">ZERO DAY</a>
-      <nav><a href="#feed">المنشورات</a><a href="#news">الأخبار</a><a href="#lab">مختبر المطورين</a><a href="#security">الأمن الدفاعي</a></nav>
+      <nav><a href="#feed">المنشورات</a><a href="#news">الأخبار</a><a href="#lab">مختبر المطورين</a><a href="#security">الأمن الدفاعي</a>{isAdmin&&<a href="/admin">الإدارة</a>}</nav>
       <div className="top-actions"><span className="muted">{profile?.display_name||profile?.username||user?.email}</span><button className="ghost-btn small" onClick={logout}>خروج</button></div>
     </header>
     <div className="forum-layout">
