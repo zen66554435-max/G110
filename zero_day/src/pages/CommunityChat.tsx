@@ -7,12 +7,12 @@ type Message={id:string;sender_id:string;body:string;created_at:string;deleted_a
 type Person={id:string;username:string;display_name:string;avatar_url:string|null};
 export default function CommunityChat(){
  const navigate=useNavigate();const bottom=useRef<HTMLDivElement|null>(null);
- const [userId,setUserId]=useState("");const [messages,setMessages]=useState<Message[]>([]);const [people,setPeople]=useState<Record<string,Person>>({});
+ const [userId,setUserId]=useState("");const [messages,setMessages]=useState<Message[]>([]);const [people,setPeople]=useState<Record<string,Person>>({});const peopleRef=useRef<Record<string,Person>>({});
  const [draft,setDraft]=useState("");const [loading,setLoading]=useState(true);const [sending,setSending]=useState(false);const [staff,setStaff]=useState(false);const [error,setError]=useState("");
  const load=useCallback(async()=>{
   const db=getSupabase();const {data,error:err}=await db.from("community_chat_messages").select("id,sender_id,body,created_at,deleted_at").is("deleted_at",null).order("created_at",{ascending:false}).limit(120);
   if(err){setError(err.message);return;}const rows=((data??[]) as Message[]).reverse();setMessages(rows);
-  const ids=[...new Set(rows.map(m=>m.sender_id))];if(ids.length){const {data:profiles}=await db.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);setPeople(Object.fromEntries((profiles??[]).map(p=>[p.id,p as Person])));}
+  const ids=[...new Set(rows.map(m=>m.sender_id))];if(ids.length){const {data:profiles}=await db.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);const map=Object.fromEntries((profiles??[]).map(p=>[p.id,p as Person]));peopleRef.current=map;setPeople(map);}
  },[]);
  useEffect(()=>{let alive=true;let channel:RealtimeChannel|null=null;(async()=>{
   const db=getSupabase();const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){navigate("/login",{replace:true});return;}if(!alive)return;setUserId(user.id);
@@ -28,7 +28,7 @@ export default function CommunityChat(){
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"community_chat_messages"},payload=>{
     const row=payload.new as Message;
     setMessages(old=>old.some(item=>item.id===row.id)?old:[...old,row].slice(-120));
-    if(!people[row.sender_id])void db.from("profiles").select("id,username,display_name,avatar_url").eq("id",row.sender_id).maybeSingle().then(({data})=>{if(data)setPeople(old=>({...old,[data.id]:data as Person}));});
+    if(!peopleRef.current[row.sender_id])void db.from("profiles").select("id,username,display_name,avatar_url").eq("id",row.sender_id).maybeSingle().then(({data})=>{if(data){const person=data as Person;peopleRef.current={...peopleRef.current,[person.id]:person};setPeople(old=>({...old,[person.id]:person}));}});
    })
    .on("postgres_changes",{event:"DELETE",schema:"public",table:"community_chat_messages"},payload=>{
     const removed=(payload.old as {id?:string}).id;if(removed)setMessages(old=>old.filter(item=>item.id!==removed));
