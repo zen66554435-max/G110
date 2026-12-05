@@ -3,12 +3,12 @@ import { Link,useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import CosmeticAvatar from "../components/CosmeticAvatar";
 
-type Item={id:string;slug:string;name_ar:string;description:string;kind:"color"|"frame";rarity:"common"|"rare"|"epic"|"legendary"|"exclusive";price_points:number;config:Record<string,string>;active:boolean;sort_order:number};
+type Item={id:string;slug:string;name_ar:string;description:string;kind:"color"|"frame"|"effect";rarity:"common"|"rare"|"epic"|"legendary"|"exclusive";price_points:number;config:Record<string,string>;active:boolean;sort_order:number};
 type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
 type Purchase={id:string;item_id:string;price_paid:number;purchased_at:string};
 type Cosmetics={equipped_name_color:string;equipped_avatar_frame:string;equipped_profile_effect:string;equipped_profile_background:string};
 
-const kindNames={all:"الكل",color:"ألوان الاسم",frame:"إطارات الصور"} as const;
+const kindNames={all:"الكل",color:"ألوان الاسم",frame:"إطارات الصور",effect:"إطارات الأسماء"} as const;
 const rarityNames={common:"عادي",rare:"نادر",epic:"ملحمي",legendary:"أسطوري",exclusive:"حصري"};
 const frameClass=(slug:string)=>"cosmetic-frame-"+slug.replace(/^frame-/,"");
 
@@ -63,6 +63,7 @@ export default function Shop(){
  const ownedIds=useMemo(()=>new Set(purchases.map(p=>p.item_id)),[purchases]);
  const visibleItems=items.filter(item=>(tab==="all"||item.kind===tab)&&(isAdmin||item.active));
  const currentFrame=cosmetics?.equipped_avatar_frame||"none";
+ const currentEffect=cosmetics?.equipped_profile_effect||"none";
  const currentColor=cosmetics?.equipped_name_color||"#EAF4FF";
 
  async function buy(item:Item){
@@ -108,17 +109,17 @@ export default function Shop(){
   {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}
   <section className="store-hero panel">
    <div><span className="eyebrow">رصيدك الحالي</span><strong className="store-balance">{balance.toLocaleString("ar")} <small>نقطة</small></strong><p className="muted tiny">تظهر مشترياتك في مقتنياتي ويمكنك تفعيلها في أي وقت.</p></div>
-   <div className="store-preview"><CosmeticAvatar src={avatar} fallback={displayName} cosmetics={cosmetics} size={76}/><strong style={{color:currentColor}}>{displayName}</strong><span className="muted tiny">معاينة ملفك</span></div>
+   <div className="store-preview"><CosmeticAvatar src={avatar} fallback={displayName} cosmetics={cosmetics} size={76}/><strong className={currentEffect==="none"?"":"zd-name-frame zd-name-frame-"+currentEffect.replace(/^name-frame-/,"")} style={{color:currentColor}}>{displayName}</strong><span className="muted tiny">معاينة ملفك</span></div>
   </section>
   <section className="panel store-earn-note"><strong>كيف تجمع النقاط؟</strong><p className="muted tiny">+10 نقاط لكل منشور عام منشور، حتى 3 منشورات يومياً. +2 نقطة لكل تعليق، حتى 5 تعليقات يومياً.</p></section>
   <nav className="store-tabs" aria-label="تصنيفات المتجر">{(Object.keys(kindNames) as Array<keyof typeof kindNames>).map(key=><button type="button" key={key} className={tab===key?"category-chip active":"category-chip"} onClick={()=>setTab(key)}>{kindNames[key]}</button>)}</nav>
   <section className="store-grid">
    {visibleItems.map(item=>{
     const owned=ownedIds.has(item.id);
-    const isEquipped=item.kind==="color"?currentColor===item.config.value:currentFrame===item.slug;
+    const isEquipped=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:currentEffect===item.slug;
     return <article className="panel store-item" key={item.id}>
      <div className="store-item-visual">
-      {item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>}
+      {item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:<strong className={"store-name-frame-preview zd-name-frame-"+item.slug.replace(/^name-frame-/,"")}>ZERO DAY</strong>}
      </div>
      <div className="store-item-meta"><span className={"rarity rarity-"+item.rarity}>{rarityNames[item.rarity]}</span><span className="muted tiny">{kindNames[item.kind]}</span></div>
      <h3>{item.name_ar}</h3><p className="muted tiny">{item.description}</p>
@@ -138,7 +139,7 @@ export default function Shop(){
    <form className="admin-form" onSubmit={createItem}>
     <div className="admin-form-row"><label>المعرّف التقني<input required value={draft.slug} onChange={e=>setDraft(v=>({...v,slug:e.target.value}))} placeholder="color-cyan"/></label><label>اسم المنتج<input required value={draft.name_ar} onChange={e=>setDraft(v=>({...v,name_ar:e.target.value}))}/></label></div>
     <label>الوصف<input value={draft.description} onChange={e=>setDraft(v=>({...v,description:e.target.value}))}/></label>
-    <div className="admin-form-row"><label>القسم<select value={draft.kind} onChange={e=>setDraft(v=>({...v,kind:e.target.value as Item["kind"]}))}><option value="color">لون الاسم</option><option value="frame">إطار صورة</option></select></label><label>الندرة<select value={draft.rarity} onChange={e=>setDraft(v=>({...v,rarity:e.target.value as Item["rarity"]}))}><option value="common">عادي</option><option value="rare">نادر</option><option value="epic">ملحمي</option><option value="legendary">أسطوري</option><option value="exclusive">حصري</option></select></label></div>
+    <div className="admin-form-row"><label>القسم<select value={draft.kind} onChange={e=>setDraft(v=>({...v,kind:e.target.value as Item["kind"]}))}><option value="color">لون الاسم</option><option value="frame">إطار صورة</option><option value="effect">إطار اسم متحرك</option></select></label><label>الندرة<select value={draft.rarity} onChange={e=>setDraft(v=>({...v,rarity:e.target.value as Item["rarity"]}))}><option value="common">عادي</option><option value="rare">نادر</option><option value="epic">ملحمي</option><option value="legendary">أسطوري</option><option value="exclusive">حصري</option></select></label></div>
     {draft.kind==="color"&&<label>لون الاسم<input type="color" value={draft.color} onChange={e=>setDraft(v=>({...v,color:e.target.value}))}/></label>}
     <label>السعر بالنقاط<input type="number" min="1" max="1000000" required value={draft.price_points} onChange={e=>setDraft(v=>({...v,price_points:Number(e.target.value)}))}/></label>
     <button className="primary-btn small" disabled={busy}>إضافة المنتج</button>
