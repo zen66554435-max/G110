@@ -216,3 +216,25 @@ body:has(.community-chat-shell){overflow:hidden}
  .community-chat-shell>.chat-header h1{font-size:1rem}
  .community-chat-shell .community-chat-header-actions{grid-column:1/-1}
 }
+
+
+/* Private chat fullscreen control and encrypted media */
+.chat-fullscreen .chat-layout{grid-template-columns:minmax(0,1fr)}
+.chat-fullscreen .chat-sidebar{display:none}
+.chat-fullscreen .chat-window{width:100%;max-width:none}
+.chat-expand-btn{white-space:nowrap}
+.chat-compose{flex-wrap:wrap}
+.chat-compose-tools{display:flex;align-items:center;gap:8px;flex:0 0 100%;flex-wrap:wrap}
+.chat-compose textarea{flex:1 1 240px}
+.chat-media-image{display:block;width:auto;max-width:min(100%,520px);max-height:420px;object-fit:contain;border-radius:10px}
+.chat-audio{display:grid;gap:8px;min-width:min(260px,65vw)}
+.chat-audio audio{width:100%;max-width:360px}
+.recording-btn{border-color:#b94d58!important;color:#ffb6bc!important;animation:recording-pulse 1.2s ease-in-out infinite}
+@keyframes recording-pulse{50%{box-shadow:0 0 0 4px #e34e5b25}}
+@media(max-width:760px){
+ .chat-fullscreen .chat-layout{grid-template-rows:minmax(0,1fr)}
+ .chat-compose-tools{gap:6px}
+ .chat-compose-tools button{flex:1 1 auto;padding:9px 7px;font-size:.78rem}
+ .chat-media-image{max-height:52vh}
+}
+@media(prefers-reduced-motion:reduce){.recording-btn{animation:none}}
