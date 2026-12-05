@@ -6,7 +6,9 @@ import RankBadge from "../components/RankBadge";
 type Person={id:string;username:string;display_name:string;avatar_url:string|null;ranks:{slug:string;name_ar:string;color:string;frame_style:string;icon:string;animated:boolean}|null};
 type Post={id:string;body:string;author_id:string;created_at:string;profiles:{username:string;display_name:string}|null};
 type News={id:string;title:string;summary:string;source_name:string;original_url:string;published_at:string|null};
-function safeExternalUrl(value:string){try{const url=new URL(value);return url.protocol==="https:"&&!url.username&&!url.password?url.toString():"#";}catch{return "#";}}\n\nexport default function SearchPage(){
+function safeExternalUrl(value:string){try{const url=new URL(value);return url.protocol==="https:"&&!url.username&&!url.password?url.toString():"#";}catch{return "#";}}
+
+export default function SearchPage(){
  const [params,setParams]=useSearchParams();const [term,setTerm]=useState(params.get("q")||"");const [people,setPeople]=useState<Person[]>([]);const [posts,setPosts]=useState<Post[]>([]);const [news,setNews]=useState<News[]>([]);const [loading,setLoading]=useState(false);const [error,setError]=useState("");
  const query=params.get("q")||"";
  useEffect(()=>{setTerm(query);if(!query.trim()){setPeople([]);setPosts([]);setNews([]);return;}let alive=true;(async()=>{
