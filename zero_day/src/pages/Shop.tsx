@@ -8,7 +8,7 @@ type Member={id:string;username:string;display_name:string;status:string;rank_id
 type Purchase={id:string;item_id:string;price_paid:number;purchased_at:string};
 type Cosmetics={equipped_name_color:string;equipped_avatar_frame:string;equipped_profile_effect:string;equipped_profile_background:string};
 
-const kindNames={all:"الكل",color:"ألوان الاسم",frame:"إطارات الصور",background:"الخلفيات",effect:"التأثيرات"} as const;
+const kindNames={all:"الكل",color:"ألوان الاسم",frame:"إطارات الصور"} as const;
 const rarityNames={common:"عادي",rare:"نادر",epic:"ملحمي",legendary:"أسطوري",exclusive:"حصري"};
 const frameClass=(slug:string)=>"cosmetic-frame-"+slug.replace(/^frame-/,"");
 
@@ -110,7 +110,7 @@ export default function Shop(){
    <div><span className="eyebrow">رصيدك الحالي</span><strong className="store-balance">{balance.toLocaleString("ar")} <small>نقطة</small></strong><p className="muted tiny">تظهر مشترياتك في مقتنياتي ويمكنك تفعيلها في أي وقت.</p></div>
    <div className="store-preview"><CosmeticAvatar src={avatar} fallback={displayName} cosmetics={cosmetics} size={76}/><strong style={{color:currentColor}}>{displayName}</strong><span className="muted tiny">معاينة ملفك</span></div>
   </section>
-  <nav className="store-tabs" aria-label="تصنيفات المتجر">{(Object.keys(kindNames) as Array<keyof typeof kindNames>).map(key=><button type="button" key={key} className={tab===key?"category-chip active":"category-chip"} onClick={()=>setTab(key)}>{kindNames[key]}</button>)}</nav>
+  <section className="panel store-earn-note"><strong>كيف تجمع النقاط؟</strong><p className="muted tiny">+10 نقاط لكل منشور عام منشور، حتى 3 منشورات يومياً. +2 نقطة لكل تعليق، حتى 5 تعليقات يومياً.</p></section>\n  <nav className="store-tabs" aria-label="تصنيفات المتجر">{(Object.keys(kindNames) as Array<keyof typeof kindNames>).map(key=><button type="button" key={key} className={tab===key?"category-chip active":"category-chip"} onClick={()=>setTab(key)}>{kindNames[key]}</button>)}</nav>
   <section className="store-grid">
    {visibleItems.map(item=>{
     const owned=ownedIds.has(item.id);
@@ -137,7 +137,7 @@ export default function Shop(){
    <form className="admin-form" onSubmit={createItem}>
     <div className="admin-form-row"><label>المعرّف التقني<input required value={draft.slug} onChange={e=>setDraft(v=>({...v,slug:e.target.value}))} placeholder="color-cyan"/></label><label>اسم المنتج<input required value={draft.name_ar} onChange={e=>setDraft(v=>({...v,name_ar:e.target.value}))}/></label></div>
     <label>الوصف<input value={draft.description} onChange={e=>setDraft(v=>({...v,description:e.target.value}))}/></label>
-    <div className="admin-form-row"><label>القسم<select value={draft.kind} onChange={e=>setDraft(v=>({...v,kind:e.target.value as Item["kind"]}))}><option value="color">لون الاسم</option><option value="frame">إطار صورة</option><option value="background">خلفية</option><option value="effect">تأثير</option></select></label><label>الندرة<select value={draft.rarity} onChange={e=>setDraft(v=>({...v,rarity:e.target.value as Item["rarity"]}))}><option value="common">عادي</option><option value="rare">نادر</option><option value="epic">ملحمي</option><option value="legendary">أسطوري</option><option value="exclusive">حصري</option></select></label></div>
+    <div className="admin-form-row"><label>القسم<select value={draft.kind} onChange={e=>setDraft(v=>({...v,kind:e.target.value as Item["kind"]}))}><option value="color">لون الاسم</option><option value="frame">إطار صورة</option></select></label><label>الندرة<select value={draft.rarity} onChange={e=>setDraft(v=>({...v,rarity:e.target.value as Item["rarity"]}))}><option value="common">عادي</option><option value="rare">نادر</option><option value="epic">ملحمي</option><option value="legendary">أسطوري</option><option value="exclusive">حصري</option></select></label></div>
     {draft.kind==="color"&&<label>لون الاسم<input type="color" value={draft.color} onChange={e=>setDraft(v=>({...v,color:e.target.value}))}/></label>}
     <label>السعر بالنقاط<input type="number" min="1" max="1000000" required value={draft.price_points} onChange={e=>setDraft(v=>({...v,price_points:Number(e.target.value)}))}/></label>
     <button className="primary-btn small" disabled={busy}>إضافة المنتج</button>
