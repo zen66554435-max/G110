@@ -12,6 +12,7 @@ type Reaction = { id:string; post_id:string|null; comment_id:string|null; user_i
 type News = { id:string; title:string; summary:string; source_name:string; original_url:string; published_at:string|null; image_url:string|null };
 type Notification = { id:string; kind:string; entity_type:string|null; entity_id:string|null; payload:Record<string,unknown>; read_at:string|null; created_at:string };
 type Category = { id:string; slug:string; name_ar:string; name_en:string; icon:string; sort_order:number };
+type PostMedia = { id:string; post_id:string; storage_path:string; media_type:"image"|"video"|"file"; mime_type:string; byte_size:number; sort_order:number };
 
 
 const EMOJIS = ["❤️","👍","😂","😮","😢","🔥","👏"];
@@ -31,6 +32,8 @@ export default function Home() {
   const [profile,setProfile] = useState<Profile|null>(null);
   const [posts,setPosts] = useState<Post[]>([]);
   const [comments,setComments] = useState<Comment[]>([]);
+  const [postMedia,setPostMedia] = useState<PostMedia[]>([]);
+  const [selectedMedia,setSelectedMedia] = useState<File[]>([]);
   const [reactions,setReactions] = useState<Reaction[]>([]);
   const [news,setNews] = useState<News[]>([]);
   const [categories,setCategories] = useState<Category[]>([]);
@@ -78,13 +81,15 @@ export default function Home() {
       const loaded=(f.data??[]) as unknown as Post[];setPosts(loaded);
       const ids=loaded.map(x=>x.id);
       if(ids.length){
-        const [c,r]=await Promise.all([
+        const [c,r,m]=await Promise.all([
           db.from("comments").select(`id,post_id,author_id,body,created_at,profiles(${PROFILE_SELECT})`).in("post_id",ids).eq("status","published").order("created_at",{ascending:true}).limit(200),
-          db.from("reactions").select("id,post_id,comment_id,user_id,reaction").in("post_id",ids)
+          db.from("reactions").select("id,post_id,comment_id,user_id,reaction").in("post_id",ids),
+          db.from("post_media").select("id,post_id,storage_path,media_type,mime_type,byte_size,sort_order").in("post_id",ids).order("sort_order")
         ]);
         if(!c.error)setComments((c.data??[]) as unknown as Comment[]);
         if(!r.error)setReactions((r.data??[]) as Reaction[]);
-      } else {setComments([]);setReactions([]);}
+        if(!m.error)setPostMedia((m.data??[]) as PostMedia[]);
+      } else {setComments([]);setReactions([]);setPostMedia([]);}
     }
     if(!n.error)setNews((n.data??[]) as News[]);
     if(!cats.error)setCategories((cats.data??[]) as Category[]);
@@ -112,8 +117,37 @@ export default function Home() {
   async function publish(e:FormEvent){
     e.preventDefault();if(!body.trim()||!user)return;
     setBusy(true);setError("");setNotice("");
-    const {error:err}=await getSupabase().from("posts").insert({author_id:user.id,category_id:selectedCategory||null,body:body.trim(),visibility:"public"});
-    if(err)setError(err.message);else{setBody("");setNotice("تم نشر المنشور.");await load();}
+    const db=getSupabase();
+    const {data:created,error:postError}=await db.from("posts").insert({author_id:user.id,category_id:selectedCategory||null,body:body.trim(),visibility:"public"}).select("id").single();
+    if(postError||!created){setError(postError?.message||"تعذر إنشاء المنشور.");setBusy(false);return;}
+    const uploadedPaths:string[]=[];
+    for(let i=0;i<selectedMedia.length;i++){
+      const file=selectedMedia[i];
+      const allowed=["image/jpeg","image/png","image/webp","video/mp4","application/pdf"];
+      if(!allowed.includes(file.type)||file.size>15*1024*1024){
+        setError("المرفقات المسموحة: JPG/PNG/WebP/MP4/PDF، بحد أقصى 15MB لكل ملف.");
+        await db.from("posts").delete().eq("id",created.id);setBusy(false);return;
+      }
+      const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":file.type==="image/webp"?"webp":file.type==="video/mp4"?"mp4":"pdf";
+      const path=`${user.id}/${created.id}/${crypto.randomUUID()}.${ext}`;
+      const {error:uploadError}=await db.storage.from("post-media").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+      if(uploadError){
+        if(uploadedPaths.length)await db.storage.from("post-media").remove(uploadedPaths);
+        await db.from("post_media").delete().eq("post_id",created.id);
+        await db.from("posts").delete().eq("id",created.id);
+        setError(uploadError.message);setBusy(false);return;
+      }
+      uploadedPaths.push(path);
+      const media_type=file.type.startsWith("image/")?"image":file.type.startsWith("video/")?"video":"file";
+      const {error:metaError}=await db.from("post_media").insert({post_id:created.id,owner_id:user.id,storage_path:path,media_type,mime_type:file.type,byte_size:file.size,sort_order:i});
+      if(metaError){
+        await db.storage.from("post-media").remove(uploadedPaths);
+        await db.from("post_media").delete().eq("post_id",created.id);
+        await db.from("posts").delete().eq("id",created.id);
+        setError(metaError.message);setBusy(false);return;
+      }
+    }
+    setBody("");setSelectedMedia([]);setNotice("تم نشر المنشور ومرفقاته.");await load();
     setBusy(false);
   }
 
@@ -222,7 +256,7 @@ export default function Home() {
           <div className="background-actions"><button className="ghost-btn small" type="button" onClick={()=>setShowBackgrounds(v=>!v)}>اختيار خلفية الملف</button>{currentBackground&&<button className="link-button" type="button" disabled={busy} onClick={()=>void chooseBackground(null)}>إعادة الافتراضية</button>}</div>
           {showBackgrounds&&<div className="background-picker"><h4>مكتبة الخلفيات</h4><div className="background-grid">{backgrounds.map(bg=><button type="button" className={bg.id===profile?.profile_background_id?"background-option selected":"background-option"} key={bg.id} onClick={()=>void chooseBackground(bg.id)} disabled={busy} style={{backgroundImage:`linear-gradient(0deg,#020812dd,#02081222),url("${bg.image_url}")`}}><span>{bg.name_ar}</span></button>)}</div></div>}
         </section>
-        <form className="composer panel" onSubmit={publish}><div className="composer-head"><strong>أنشئ منشوراً</strong><span className="muted tiny">{profile?.username??"عضو المنتدى"}</span></div><label className="composer-category">تصنيف المنشور<select value={selectedCategory} onChange={e=>setSelectedCategory(e.target.value)}><option value="">بدون تصنيف</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name_ar}</option>)}</select></label><textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={20000} placeholder="ما الذي تعمل عليه اليوم؟ شارك معرفة أو سؤالاً تقنياً…" rows={4}/><div className="composer-foot"><span className="muted tiny">{body.length}/20000</span><button className="primary-btn small" disabled={busy||!body.trim()}>{busy?"جارٍ النشر…":"نشر المنشور"}</button></div></form>
+        <form className="composer panel" onSubmit={publish}><div className="composer-head"><strong>أنشئ منشوراً</strong><span className="muted tiny">{profile?.username??"عضو المنتدى"}</span></div><label className="composer-category">تصنيف المنشور<select value={selectedCategory} onChange={e=>setSelectedCategory(e.target.value)}><option value="">بدون تصنيف</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name_ar}</option>)}</select></label><textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={20000} placeholder="ما الذي تعمل عليه اليوم؟ شارك معرفة أو سؤالاً تقنياً…" rows={4}/><div className="composer-attachments"><label>إرفاق صور أو فيديو أو PDF<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" multiple onChange={e=>setSelectedMedia(Array.from(e.target.files||[]).slice(0,4))}/></label><span className="muted tiny">{selectedMedia.length}/4 ملفات · 15MB لكل ملف</span>{selectedMedia.map((file,i)=><span className="attachment-chip" key={`${file.name}-${i}`}>{file.name}</span>)}</div><div className="composer-foot"><span className="muted tiny">{body.length}/20000</span><button className="primary-btn small" disabled={busy||!body.trim()}>{busy?"جارٍ النشر…":"نشر المنشور"}</button></div></form>
         <div className="category-filter panel"><button className={!selectedCategory?"category-chip active":"category-chip"} onClick={()=>setSelectedCategory("")} type="button">الكل</button>{categories.map(category=><button key={category.id} type="button" className={selectedCategory===category.id?"category-chip active":"category-chip"} onClick={()=>setSelectedCategory(category.id)}>{category.name_ar}</button>)}</div>
         <div className="search-bar panel"><input aria-label="البحث في المنشورات" value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث في المنشورات والأعضاء…"/></div>
         {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}
@@ -237,6 +271,7 @@ export default function Home() {
             </div>
             {post.category_id&&<span className="post-category">{categories.find(category=>category.id===post.category_id)?.name_ar||"تصنيف"}</span>}
             <p className="post-body">{post.body}</p>
+            {!!postMedia.filter(media=>media.post_id===post.id).length&&<div className="post-media-grid">{postMedia.filter(media=>media.post_id===post.id).map(media=>{const url=getSupabase().storage.from("post-media").getPublicUrl(media.storage_path).data.publicUrl;return media.media_type==="image"?<a key={media.id} href={url} target="_blank" rel="noreferrer"><img src={url} alt="مرفق المنشور" loading="lazy"/></a>:media.media_type==="video"?<video key={media.id} src={url} controls preload="metadata"/>:<a key={media.id} className="file-attachment" href={url} target="_blank" rel="noreferrer">فتح ملف PDF</a>;})}</div>}
             <div className="reaction-row">{EMOJIS.map(emoji=>{const count=postReactions.filter(r=>r.reaction===emoji).length;const mine=postReactions.some(r=>r.user_id===user?.id&&r.reaction===emoji);return <button key={emoji} className={mine?"reaction active":"reaction"} disabled={busy} onClick={()=>void toggleReaction(post.id,emoji)}>{emoji} <span>{count}</span></button>;})}</div>
             {reportingPost===post.id&&<form className="report-form" onSubmit={e=>{e.preventDefault();void submitReport(post.id);}}><label>سبب البلاغ<select value={reportReason} onChange={e=>setReportReason(e.target.value)}><option>محتوى غير مناسب</option><option>تحرش أو إساءة</option><option>معلومات مضللة</option><option>انتهاك خصوصية</option><option>رسائل مزعجة أو احتيال</option><option>محتوى ضار أو مخالف</option></select></label><label>تفاصيل إضافية<textarea value={reportDetails} onChange={e=>setReportDetails(e.target.value)} rows={2} maxLength={4000} placeholder="اشرح سبب البلاغ (اختياري)…"/></label><div><button className="primary-btn small" disabled={busy}>إرسال البلاغ</button><button className="ghost-btn small" type="button" onClick={()=>setReportingPost(null)}>إلغاء</button></div></form>}
             <div className="comment-list">{postComments.map(c=><div className="comment" key={c.id}><strong>{c.profiles?.display_name||c.profiles?.username||"عضو"}</strong><RankBadge rank={c.profiles?.ranks}/><span>{c.body}</span><time>{new Date(c.created_at).toLocaleTimeString()}</time></div>)}</div>
