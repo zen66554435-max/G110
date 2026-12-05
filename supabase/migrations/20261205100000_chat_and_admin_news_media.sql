@@ -46,3 +46,16 @@ begin
    alter publication supabase_realtime add table public.messages;
  end if;
 end $$;
+
+-- Keep direct conversation activity timestamps in sync without granting members broad conversation updates.
+create or replace function private.touch_conversation_after_message()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+  update public.conversations set updated_at=now() where id=new.conversation_id;
+  return new;
+end;
+$$;
+drop trigger if exists messages_touch_conversation on public.messages;
+create trigger messages_touch_conversation after insert on public.messages
+for each row execute function private.touch_conversation_after_message();
