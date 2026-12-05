@@ -264,7 +264,7 @@ export default function Home() {
   return <main className="forum-shell">
     <header className="topbar">
       <a className="brand" href="/home">ZERO DAY</a>
-      <nav><a href="#feed">المنشورات</a><a href="/members">الأعضاء</a><a href="#news">الأخبار</a><a href="/chat/public">Zero Day Chat</a><a href="/chat">الخاص</a><a href="/lab">مختبر المطورين</a><a href="/security">الأمن الدفاعي</a>{isAdmin&&<a href="/admin">الإدارة</a>}</nav>
+      <nav><a href="#feed">المنشورات</a><a href="/members">الأعضاء</a><a href="#news">الأخبار</a><a href="/chat/public">Zero Day Chat</a><a href="/chat">الخاص</a><a href="/lab">مختبر المطورين</a><a href="/security">الأمن الدفاعي</a><a href="/policies">السياسات</a>{isAdmin&&<a href="/admin">الإدارة</a>}</nav>
       <div className="top-actions"><button className="icon-btn publish-icon-button" aria-label="إنشاء منشور" title="إنشاء منشور" onClick={()=>{setShowComposer(v=>!v);setShowAccountMenu(false);setShowNotifications(false);}}>＋</button><button className="icon-btn account-avatar-button" aria-label="الحساب والملف الشخصي" aria-expanded={showAccountMenu} onClick={()=>{setShowAccountMenu(v=>!v);setShowNotifications(false);}}>{profile?.avatar_url?<img src={profile.avatar_url} alt=""/>:(profile?.display_name||profile?.username||"Z").slice(0,1).toUpperCase()}</button><button className="ghost-btn small" onClick={()=>{setShowNotifications(v=>!v);setShowAccountMenu(false);}}>الإشعارات ({notifications.filter(n=>!n.read_at).length})</button></div>
     </header>
     {showAccountMenu&&<section className="account-menu panel">
