@@ -6,6 +6,7 @@ type Rank={id:string;slug:string;name_ar:string;name_en:string;color:string;fram
 type Background={id:string;name_ar:string;name_en:string;image_url:string;active:boolean;sort_order:number};
 type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
 type Audit={id:string;action:string;target_type:string|null;target_id:string|null;created_at:string;metadata:Record<string,unknown>};
+type Report={id:string;reporter_id:string;target_type:string;target_id:string;reason:string;details:string;status:"open"|"reviewing"|"resolved"|"dismissed";created_at:string};
 
 export default function Admin(){
  const navigate=useNavigate();
@@ -18,6 +19,8 @@ export default function Admin(){
  const [ranks,setRanks]=useState<Rank[]>([]);
  const [backgrounds,setBackgrounds]=useState<Background[]>([]);
  const [audit,setAudit]=useState<Audit[]>([]);
+ const [reports,setReports]=useState<Report[]>([]);
+ const [adminId,setAdminId]=useState("");
  const [memberSearch,setMemberSearch]=useState("");
  const [rankDraft,setRankDraft]=useState({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10});
  const [backgroundDraft,setBackgroundDraft]=useState({name_ar:"",name_en:"",image_url:""});
@@ -27,19 +30,22 @@ export default function Admin(){
   const db=getSupabase();
   const {data:{user},error:authError}=await db.auth.getUser();
   if(authError||!user){navigate("/login",{replace:true});return;}
+  setAdminId(user.id);
   const {data:role,error:roleError}=await db.rpc("has_role",{_user_id:user.id,_role:"admin"});
   if(roleError||role!==true){setAuthorized(false);setChecking(false);return;}
   setAuthorized(true);
-  const [m,r,b,a]=await Promise.all([
+  const [m,r,b,a,rep]=await Promise.all([
    db.rpc("admin_list_members"),
    db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,active,is_system").order("priority",{ascending:true}),
    db.from("backgrounds").select("id,name_ar,name_en,image_url,active,sort_order").eq("section","profile").order("sort_order"),
-   db.from("admin_audit_logs").select("id,action,target_type,target_id,created_at,metadata").order("created_at",{ascending:false}).limit(12)
+   db.from("admin_audit_logs").select("id,action,target_type,target_id,created_at,metadata").order("created_at",{ascending:false}).limit(12),
+   db.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100)
   ]);
   if(m.error)setError(m.error.message);else setMembers((m.data??[]) as Member[]);
   if(r.error)setError(r.error.message);else setRanks((r.data??[]) as Rank[]);
   if(b.error)setError(b.error.message);else setBackgrounds((b.data??[]) as Background[]);
   if(a.error)setError(a.error.message);else setAudit((a.data??[]) as Audit[]);
+  if(rep.error)setError(rep.error.message);else setReports((rep.data??[]) as Report[]);
   setChecking(false);
  },[navigate]);
 
@@ -85,6 +91,18 @@ export default function Admin(){
   if(err)setError(err.message);else{setNotice("تم تعيين الشارة وتسجيل العملية.");await load();}setBusy(false);
  }
 
+ async function reviewReport(report:Report,status:Report["status"]){
+  setBusy(true);setError("");setNotice("");
+  const db=getSupabase();
+  const {error:err}=await db.from("reports").update({status,reviewed_by:adminId,reviewed_at:new Date().toISOString()}).eq("id",report.id);
+  if(err)setError(err.message);
+  else{
+   await db.from("admin_audit_logs").insert({actor_id:adminId,action:"review_report",target_type:report.target_type,target_id:report.target_id,metadata:{report_id:report.id,status}});
+   setNotice("تم تحديث البلاغ وتسجيل مراجعته.");await load();
+  }
+  setBusy(false);
+ }
+
  const visibleMembers=members.filter(m=>[m.username,m.display_name,m.role].join(" ").toLowerCase().includes(memberSearch.toLowerCase()));
 
  if(checking)return <main className="admin-shell"><div className="panel empty">جارٍ التحقق من صلاحيات الإدارة…</div></main>;
@@ -99,6 +117,9 @@ export default function Admin(){
     {visibleMembers.map(member=><tr key={member.id}><td><strong>{member.display_name||member.username}</strong><small>@{member.username}</small></td><td>{member.role==="admin"?"ADMIN":<select aria-label={`دور ${member.username}`} value={member.role} disabled={busy} onChange={e=>void changeRole(member,e.target.value as "member"|"moderator")}><option value="member">MEMBER</option><option value="moderator">MODERATOR</option></select>}</td><td><select aria-label={`حالة ${member.username}`} value={member.status} disabled={busy||member.role==="admin"} onChange={e=>void changeStatus(member,e.target.value)}><option value="active">نشط</option><option value="suspended">معلّق</option><option value="banned">محظور</option></select></td><td><select aria-label={`شارة ${member.username}`} value={member.rank_id||""} disabled={busy} onChange={e=>void assignRank(member,e.target.value)}><option value="" disabled>اختر شارة</option>{ranks.filter(x=>x.active).map(rank=><option key={rank.id} value={rank.id}>{rank.name_ar}</option>)}</select></td></tr>)}
     {!visibleMembers.length&&<tr><td colSpan={4}>لا توجد نتائج.</td></tr>}
    </tbody></table></div>
+  </section>
+  <section className="panel admin-section"><div className="admin-section-head"><div><h2>بلاغات المجتمع</h2><p className="muted tiny">مراجعة البلاغات وتحديث حالتها مع تسجيل أثر المراجعة.</p></div><span className="admin-count">{reports.filter(x=>x.status==="open"||x.status==="reviewing").length}</span></div>
+   {reports.length?reports.map(report=><article className="audit-row" key={report.id}><div><strong>{report.reason}</strong><p className="muted tiny">{report.target_type} · {report.target_id} · {new Date(report.created_at).toLocaleString()}</p>{report.details&&<p className="muted">{report.details}</p>}</div><select aria-label="حالة البلاغ" value={report.status} disabled={busy} onChange={e=>void reviewReport(report,e.target.value as Report["status"])}><option value="open">مفتوح</option><option value="reviewing">قيد المراجعة</option><option value="resolved">تم الحل</option><option value="dismissed">مرفوض</option></select></article>):<p className="muted">لا توجد بلاغات مسجلة.</p>}
   </section>
   <div className="admin-two-col">
    <section className="panel admin-section"><h2>إدارة الشارات</h2><form className="admin-form" onSubmit={createRank}>
