@@ -1,1 +1,0 @@
-grant execute on function public.verify_news_cron_secret(text) to anon;
