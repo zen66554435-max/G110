@@ -1,4 +1,4 @@
-import { useCallback,useEffect,useMemo,useState,type FormEvent } from "react";
+import { useCallback,useEffect,useMemo,useRef,useState,type FormEvent } from "react";
 import { Link,useNavigate,useSearchParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import RankBadge from "../components/RankBadge";
@@ -33,6 +33,7 @@ export default function Chat(){
  const [sending,setSending]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
+ const messagesEndRef=useRef<HTMLDivElement|null>(null);
 
  const loadPeople=useCallback(async(currentId:string)=>{
   const {data,error:err}=await getSupabase().from("profiles").select("id,username,display_name,avatar_url,status,ranks(slug,name_ar,color,frame_style,icon,animated)").eq("status","active").neq("id",currentId).order("username").limit(100);
@@ -61,7 +62,7 @@ export default function Chat(){
   if(err){setError(err.message);return;}
   const rows=((data??[]) as StoredMessage[]).reverse();
   const decrypted=await Promise.all(rows.map(item=>decryptStoredMessage(item,currentId,privateKey)));
-  setMessages(decrypted);
+  setMessages(current=>{const merged=new Map(current.map(item=>[item.id,item]));decrypted.forEach(item=>merged.set(item.id,item));return [...merged.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)).slice(-150);});
  },[]);
 
  useEffect(()=>{
@@ -115,6 +116,8 @@ export default function Chat(){
    .subscribe();
   return ()=>{void getSupabase().removeChannel(channel);};
  },[active,identity,userId,loadMessages]);
+
+ useEffect(()=>{messagesEndRef.current?.scrollIntoView({behavior:"auto",block:"end"});},[messages]);
 
  const filteredPeople=useMemo(()=>people.filter(p=>(p.display_name+" "+p.username).toLocaleLowerCase().includes(search.toLocaleLowerCase())),[people,search]);
 
