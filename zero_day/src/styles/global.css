@@ -115,3 +115,23 @@
 .public-room-messages{scrollbar-color:#245a82 #071321;scrollbar-width:thin}
 .public-message{box-shadow:0 6px 18px #0003}
 .public-message.mine{box-shadow:0 0 18px #008cff18}
+
+/* Local developer workspace and defensive security center */
+.lab-shell,.security-shell{max-width:1180px;min-height:100vh;margin:0 auto;padding:26px 18px;display:grid;align-content:start;gap:18px}
+.lab-workspace{padding:18px;display:grid;gap:12px}
+.lab-toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lab-toolbar label{display:grid;gap:6px;color:#b8d7f0;font-size:.85rem}
+.lab-toolbar select{min-width:190px;border:1px solid #24415f;border-radius:9px;background:#071321;color:#fff;padding:10px}
+.lab-toolbar>div{display:flex;gap:8px;flex-wrap:wrap}
+.lab-editor{width:100%;min-height:440px;resize:vertical;direction:ltr;text-align:left;tab-size:2;border:1px solid #1d5c8d;border-radius:13px;background:#020812;color:#d9edff;padding:18px;font: .92rem/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;box-shadow:inset 0 0 30px #008cff0c}
+.lab-editor:focus{outline:2px solid #1685d0;outline-offset:2px}
+.lab-status{display:flex;gap:16px;flex-wrap:wrap;color:#86b6d8;font-size:.75rem}
+.lab-results{border:1px solid #245276;border-radius:12px;padding:14px;background:#06182a}
+.lab-results h2{margin:0 0 8px;font-size:1rem}.lab-results ul{margin:0;padding-inline-start:22px;line-height:1.9}
+.security-intro{padding:18px;display:grid;gap:9px}.security-intro h2{margin:0}.security-progress{height:8px;overflow:hidden;border-radius:99px;background:#102b42}.security-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0877c9,#36d9c0);transition:width .2s}
+.security-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.security-topic{padding:18px;display:grid;align-content:start;gap:10px}.security-topic h2{margin:0;font-size:1.05rem}.security-topic>p{margin:0;color:#a8c9e6;line-height:1.75;font-size:.88rem}
+.security-checks{display:grid;gap:9px;padding-top:10px;border-top:1px solid var(--line)}
+.security-checks label{display:flex;align-items:flex-start;gap:9px;color:#d6e8f7;font-size:.84rem;line-height:1.6}
+.security-checks input{margin-top:4px;accent-color:#008cff}
+@media(max-width:680px){.security-grid{grid-template-columns:1fr}.lab-shell,.security-shell{padding:16px 12px}.lab-editor{min-height:340px}.lab-toolbar{align-items:stretch;flex-direction:column}.lab-toolbar>div{display:grid;grid-template-columns:1fr 1fr}.lab-toolbar>div button:last-child{grid-column:1/-1}}
