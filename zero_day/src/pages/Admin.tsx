@@ -2,7 +2,7 @@ import { useCallback,useEffect,useState,type FormEvent } from "react";
 import { Link,useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 
-type Rank={id:string;slug:string;name_ar:string;name_en:string;color:string;frame_style:string;icon:string;priority:number;active:boolean;is_system:boolean};
+type Rank={id:string;slug:string;name_ar:string;name_en:string;color:string;frame_style:string;icon:string;priority:number;active:boolean;is_system:boolean;html_template:string};
 type Background={id:string;name_ar:string;name_en:string;image_url:string;storage_path?:string|null;active:boolean;sort_order:number};
 type NewsItem={id:string;title:string;summary:string;image_url:string|null;original_url:string;source_name:string;published_at:string|null;status:string;pinned:boolean};
 type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
@@ -33,7 +33,7 @@ export default function Admin(){
  const [syncingNews,setSyncingNews]=useState(false);
  const [adminId,setAdminId]=useState("");
  const [memberSearch,setMemberSearch]=useState("");
- const [rankDraft,setRankDraft]=useState({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10});
+ const [rankDraft,setRankDraft]=useState({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10,html_template:""});
  const [backgroundDraft,setBackgroundDraft]=useState({name_ar:"",name_en:"",imageFile:null as File|null});
 
  const load=useCallback(async()=>{
@@ -47,7 +47,7 @@ export default function Admin(){
   setAuthorized(true);
   const [m,r,b,a,rep,ns,cats,news]=await Promise.all([
    db.rpc("admin_list_members"),
-   db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,active,is_system").order("priority",{ascending:true}),
+   db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,active,is_system,html_template").order("priority",{ascending:true}),
    db.from("backgrounds").select("id,name_ar,name_en,image_url,active,sort_order").eq("section","profile").order("sort_order"),
    db.from("admin_audit_logs").select("id,action,target_type,target_id,created_at,metadata").order("created_at",{ascending:false}).limit(12),
    db.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100),
@@ -72,7 +72,7 @@ export default function Admin(){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   const slug=rankDraft.slug.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
   const {error:err}=await getSupabase().from("ranks").insert({...rankDraft,slug});
-  if(err)setError(err.message);else{setNotice("تم إنشاء الشارة.");setRankDraft({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10});await load();}
+  if(err)setError(err.message);else{setNotice("تم إنشاء الشارة.");setRankDraft({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10,html_template:""});await load();}
   setBusy(false);
  }
 
@@ -254,6 +254,7 @@ export default function Admin(){
     <div className="admin-form-row"><label>اللون<input type="color" value={rankDraft.color} onChange={e=>setRankDraft(v=>({...v,color:e.target.value}))}/></label><label>الأيقونة<input value={rankDraft.icon} onChange={e=>setRankDraft(v=>({...v,icon:e.target.value}))}/></label></div>
     <label>نمط الإطار<select value={rankDraft.frame_style} onChange={e=>setRankDraft(v=>({...v,frame_style:e.target.value}))}><option value="circle">دائري</option><option value="hexagon">سداسي</option><option value="architectural">هندسي</option><option value="royal-double">ملكي مزدوج</option><option value="imperial">إمبراطوري</option></select></label>
     <label>الأولوية<input type="number" value={rankDraft.priority} onChange={e=>setRankDraft(v=>({...v,priority:Number(e.target.value)}))}/></label>
+    <label>قالب HTML آمن للرتبة<textarea rows={5} maxLength={1200} value={rankDraft.html_template} onChange={e=>setRankDraft(v=>({...v,html_template:e.target.value}))} placeholder={'<span class="vip"><b>VIP</b> ✦</span>'}/><small className="muted">يسمح بعناصر تنسيق محددة فقط. يتم حذف script وJavaScript والروابط وأي عناصر غير آمنة. الحد 1200 حرف.</small></label>
     <div className="rank-preview"><span style={{color:rankDraft.color,borderColor:rankDraft.color}}>{rankDraft.icon} · {rankDraft.name_ar||"معاينة الشارة"}</span></div>
     <button className="primary-btn small" disabled={busy}>إنشاء الشارة</button>
    </form><div className="admin-item-list">{ranks.map(rank=><div className="admin-item" key={rank.id}><span style={{color:rank.color}}>◆ {rank.name_ar} <small>({rank.slug})</small></span><button className="ghost-btn small" disabled={busy||rank.is_system===true} onClick={()=>void toggleRank(rank)}>{rank.active?"تعطيل":"تفعيل"}</button></div>)}</div></section>
