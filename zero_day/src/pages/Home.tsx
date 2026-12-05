@@ -37,6 +37,7 @@ export default function Home() {
   const [search,setSearch] = useState("");
   const [displayName,setDisplayName] = useState("");
   const [bio,setBio] = useState("");
+  const [avatarFile,setAvatarFile] = useState<File|null>(null);
   const [editingProfile,setEditingProfile] = useState(false);
   const [showBackgrounds,setShowBackgrounds] = useState(false);
   const [loading,setLoading] = useState(true);
@@ -132,9 +133,22 @@ export default function Home() {
   }
 
   async function saveProfile(e:FormEvent){
-    e.preventDefault();if(!user)return;setBusy(true);
-    const {error:err}=await getSupabase().from("profiles").update({display_name:displayName.trim(),bio:bio.trim(),updated_at:new Date().toISOString()}).eq("id",user.id);
-    if(err)setError(err.message);else{setNotice("تم تحديث الملف الشخصي.");setEditingProfile(false);await load();}
+    e.preventDefault();if(!user)return;setBusy(true);setError("");
+    const db=getSupabase();
+    let avatarUrl=profile?.avatar_url??null;
+    if(avatarFile){
+      const allowed=["image/jpeg","image/png","image/webp"];
+      if(!allowed.includes(avatarFile.type)||avatarFile.size>5*1024*1024){
+        setError("الصورة يجب أن تكون JPG أو PNG أو WebP وبحجم لا يتجاوز 5MB.");setBusy(false);return;
+      }
+      const extension=avatarFile.type==="image/png"?"png":avatarFile.type==="image/webp"?"webp":"jpg";
+      const path=`${user.id}/${crypto.randomUUID()}.${extension}`;
+      const {error:uploadError}=await db.storage.from("avatars").upload(path,avatarFile,{contentType:avatarFile.type,cacheControl:"3600",upsert:false});
+      if(uploadError){setError(uploadError.message);setBusy(false);return;}
+      avatarUrl=db.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+    }
+    const {error:err}=await db.from("profiles").update({display_name:displayName.trim(),bio:bio.trim(),avatar_url:avatarUrl,updated_at:new Date().toISOString()}).eq("id",user.id);
+    if(err)setError(err.message);else{setAvatarFile(null);setNotice("تم تحديث الملف الشخصي.");setEditingProfile(false);await load();}
     setBusy(false);
   }
 
@@ -166,8 +180,8 @@ export default function Home() {
       <section className="feed-column" id="feed">
         <div className="welcome panel"><span className="eyebrow">COMMUNITY NETWORK</span><h1>مرحباً بك في ZERO DAY</h1><p className="muted">مجتمع تقني لمشاركة المعرفة وبناء البرمجيات بأمان.</p></div>
         <section className="panel profile-card profile-cover" style={currentBackground?{backgroundImage:`linear-gradient(90deg,rgba(3,8,17,.94),rgba(3,8,17,.72)),url("${currentBackground.image_url}")`}:undefined}>
-          <div className="post-author"><div className="avatar">{(profile?.display_name||profile?.username||"Z").slice(0,1).toUpperCase()}</div><div><strong>{profile?.display_name||profile?.username||"عضو جديد"}</strong><p className="muted tiny">@{profile?.username||"member"}</p><RankBadge rank={profile?.ranks}/></div><button className="ghost-btn small" onClick={()=>setEditingProfile(v=>!v)}>{editingProfile?"إغلاق":"تعديل الملف"}</button></div>
-          {editingProfile?<form className="profile-edit" onSubmit={saveProfile}><label>الاسم الظاهر<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60}/></label><label>النبذة<textarea value={bio} onChange={e=>setBio(e.target.value)} maxLength={500} rows={2}/></label><button className="primary-btn small" disabled={busy}>حفظ التعديلات</button></form>:<p className="muted tiny">{profile?.bio||"أضف نبذة تعريفية قصيرة عنك."}</p>}
+          <div className="post-author"><div className="avatar">{profile?.avatar_url?<img src={profile.avatar_url} alt="" />:(profile?.display_name||profile?.username||"Z").slice(0,1).toUpperCase()}</div><div><strong>{profile?.display_name||profile?.username||"عضو جديد"}</strong><p className="muted tiny">@{profile?.username||"member"}</p><RankBadge rank={profile?.ranks}/></div><button className="ghost-btn small" onClick={()=>setEditingProfile(v=>!v)}>{editingProfile?"إغلاق":"تعديل الملف"}</button></div>
+          {editingProfile?<form className="profile-edit" onSubmit={saveProfile}><label>الاسم الظاهر<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60}/></label><label>النبذة<textarea value={bio} onChange={e=>setBio(e.target.value)} maxLength={500} rows={2}/></label><label>الصورة الشخصية<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setAvatarFile(e.target.files?.[0]??null)}/><small className="muted">JPG / PNG / WebP · حتى 5MB</small></label><button className="primary-btn small" disabled={busy}>حفظ التعديلات</button></form>:<p className="muted tiny">{profile?.bio||"أضف نبذة تعريفية قصيرة عنك."}</p>}
           <div className="background-actions"><button className="ghost-btn small" type="button" onClick={()=>setShowBackgrounds(v=>!v)}>اختيار خلفية الملف</button>{currentBackground&&<button className="link-button" type="button" disabled={busy} onClick={()=>void chooseBackground(null)}>إعادة الافتراضية</button>}</div>
           {showBackgrounds&&<div className="background-picker"><h4>مكتبة الخلفيات</h4><div className="background-grid">{backgrounds.map(bg=><button type="button" className={bg.id===profile?.profile_background_id?"background-option selected":"background-option"} key={bg.id} onClick={()=>void chooseBackground(bg.id)} disabled={busy} style={{backgroundImage:`linear-gradient(0deg,#020812dd,#02081222),url("${bg.image_url}")`}}><span>{bg.name_ar}</span></button>)}</div></div>}
         </section>
@@ -178,7 +192,7 @@ export default function Home() {
           const postComments=comments.filter(c=>c.post_id===post.id);
           const postReactions=reactions.filter(r=>r.post_id===post.id);
           return <article className="post panel" key={post.id}>
-            <div className="post-author"><div className="avatar">{(post.profiles?.display_name||post.profiles?.username||"Z").slice(0,1).toUpperCase()}</div><div className="author-meta"><strong>{post.profiles?.display_name||post.profiles?.username||"عضو"}</strong><p className="muted tiny">@{post.profiles?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p><RankBadge rank={post.profiles?.ranks}/></div>
+            <div className="post-author"><div className="avatar">{post.profiles?.avatar_url?<img src={post.profiles.avatar_url} alt="" />:(post.profiles?.display_name||post.profiles?.username||"Z").slice(0,1).toUpperCase()}</div><div className="author-meta"><strong>{post.profiles?.display_name||post.profiles?.username||"عضو"}</strong><p className="muted tiny">@{post.profiles?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p><RankBadge rank={post.profiles?.ranks}/></div>
               {user&&post.author_id!==user.id&&<button className="ghost-btn small" disabled={busy} onClick={()=>void toggleFollow(post.author_id)}>{followed.includes(post.author_id)?"إلغاء المتابعة":"متابعة"}</button>}
               <button className="icon-btn" title="حفظ المنشور" onClick={()=>void savePost(post.id)}>☆</button>
             </div>
