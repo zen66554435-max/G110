@@ -1,0 +1,9 @@
+import { FormEvent,useState } from "react";
+import { Link,useNavigate } from "react-router-dom";
+import { getSupabase } from "../lib/supabase";
+export default function Login() {
+ const navigate=useNavigate(); const [email,setEmail]=useState(""); const [password,setPassword]=useState(""); const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
+ async function submit(e:FormEvent){e.preventDefault();setBusy(true);setMessage("");try{const {error}=await getSupabase().auth.signInWithPassword({email:email.trim(),password});if(error)throw error;navigate("/home",{replace:true});}catch(err){setMessage(err instanceof Error?err.message:"تعذر تسجيل الدخول");}finally{setBusy(false);}}
+ async function reset(){if(!email.trim()){setMessage("أدخل بريدك الإلكتروني أولاً");return;}setBusy(true);try{const {error}=await getSupabase().auth.resetPasswordForEmail(email.trim(),{redirectTo:location.origin+"/login"});if(error)throw error;setMessage("إذا كان البريد مسجلاً فسيصلك رابط الاستعادة.");}catch(err){setMessage(err instanceof Error?err.message:"تعذر إرسال رابط الاستعادة");}finally{setBusy(false);}}
+ return <main className="auth-page"><form className="auth-card" onSubmit={submit}><a className="auth-brand" href="/">ZERO DAY</a><p className="muted">مرحباً بعودتك إلى مجتمع المطورين</p><label>البريد الإلكتروني<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>كلمة المرور<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>{message&&<p role="status" className="notice">{message}</p>}<button className="primary-btn" disabled={busy}>{busy?"جارٍ التحقق…":"تسجيل الدخول"}</button><button type="button" className="link-button" disabled={busy} onClick={reset}>نسيت كلمة المرور؟</button><p className="muted center">ليس لديك حساب؟ <Link to="/register">إنشاء حساب</Link></p></form></main>;
+}
