@@ -2,3 +2,4 @@ Cloudflare Pages production redeploy trigger.
 GitHub push retry after Pages initialize failure.
 Queue refresh after clearing stale deployment records.
 Fresh deployment attempt 2026-12-05.
+Retry after removing stale queued deployment and purging Pages build cache.
