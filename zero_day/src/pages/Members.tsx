@@ -3,8 +3,8 @@ import { Link,useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import RankBadge from "../components/RankBadge";
 
-type Rank={name_ar:string;color:string;frame_style:string;icon:string;animated:boolean}|null;
-type Member={id:string;username:string;display_name:string;avatar_url:string|null;bio:string|null;rank_id:string|null;ranks:Rank};
+type Rank={name_ar:string;color:string;frame_style:string;icon:string;animated:boolean};
+type Member={id:string;username:string;display_name:string;avatar_url:string|null;bio:string|null;rank_id:string|null;ranks:Rank|Rank[]|null};
 
 export default function Members(){
  const navigate=useNavigate();
