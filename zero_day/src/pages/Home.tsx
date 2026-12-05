@@ -95,7 +95,19 @@ export default function Home() {
         if(!m.error)setPostMedia((m.data??[]) as PostMedia[]);
       } else {setComments([]);setReactions([]);setPostMedia([]);}
     }
-    if(!n.error)setNews((n.data??[]) as News[]);
+    if(!n.error){
+      const loadedNews=(n.data??[]) as News[];setNews(loadedNews);
+      if(adminRole===true&&loadedNews.length===0){
+        const {data:sourceRows}=await db.from("news_sources").select("id,last_fetched_at").eq("enabled",true);
+        if(sourceRows?.length&&sourceRows.every(source=>!source.last_fetched_at)){
+          const {error:syncError}=await db.functions.invoke("sync-news",{body:{}});
+          if(!syncError){
+            const {data:refreshedNews}=await db.from("news").select("id,title,summary,source_name,original_url,published_at,image_url").eq("status","published").order("published_at",{ascending:false}).limit(5);
+            setNews((refreshedNews??[]) as News[]);
+          }else setError("تعذر جلب الأخبار تلقائياً. يمكنك إعادة المحاولة من لوحة الإدارة.");
+        }
+      }
+    }
     if(!cats.error)setCategories((cats.data??[]) as Category[]);
     if(!saved.error)setSavedPostIds((saved.data??[]).map((item:{post_id:string})=>item.post_id));
     if(!bg.error)setBackgrounds((bg.data??[]) as Background[]);
