@@ -109,3 +109,9 @@
 
 .rank-admin-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.rank-animation-toggle{display:flex;align-items:center;gap:8px;color:#b8d7f0;font-size:.84rem}.rank-animation-toggle input{width:auto;accent-color:#008cff}
 @media(max-width:620px){.rank-admin-actions{justify-content:flex-start}.rank-admin-item{align-items:flex-start;flex-direction:column}}
+
+/* Default ZERO DAY Chat room atmosphere */
+.public-room{background-color:#030b16;background-image:radial-gradient(ellipse at 12% 0%,#0757a833,transparent 42%),radial-gradient(ellipse at 92% 92%,#063b6c33,transparent 40%),linear-gradient(135deg,#061426f5,#020812f8),linear-gradient(#1b5b8b18 1px,transparent 1px),linear-gradient(90deg,#1b5b8b18 1px,transparent 1px);background-size:auto,auto,auto,34px 34px,34px 34px;background-position:center}
+.public-room-messages{scrollbar-color:#245a82 #071321;scrollbar-width:thin}
+.public-message{box-shadow:0 6px 18px #0003}
+.public-message.mine{box-shadow:0 0 18px #008cff18}
