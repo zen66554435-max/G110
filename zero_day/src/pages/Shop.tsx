@@ -119,7 +119,7 @@ export default function Shop(){
     const isEquipped=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:currentEffect===item.slug;
     return <article className="panel store-item" key={item.id}>
      <div className="store-item-visual">
-      {item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:<strong className={"store-name-frame zd-name-frame zd-name-frame-"+item.slug.replace(/^name-frame-/,"")}>ZERO DAY</strong>}
+      {item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:<strong className={"store-name-frame-preview zd-name-frame zd-name-frame-"+item.slug.replace(/^name-frame-/,"")}>ZERO DAY</strong>}
      </div>
      <div className="store-item-meta"><span className={"rarity rarity-"+item.rarity}>{rarityNames[item.rarity]}</span><span className="muted tiny">{kindNames[item.kind]}</span></div>
      <h3>{item.name_ar}</h3><p className="muted tiny">{item.description}</p>
