@@ -154,7 +154,7 @@ Working branch: `zero-day/community-v2`. These changes are intentionally isolate
 - Stored the project URL, publishable key, and a generated 256-bit cron token in Supabase Vault; no cron secret is committed to Git.
 - Scheduled `zero-day-news-sync` every four hours.
 - Deployed `sync-news` version 4 with JWT gateway verification disabled but explicit handler-side authorization: either a valid admin user session or the Vault-backed cron token.
-- A manual request through the same Vault-backed path returned HTTP 200. The latest verified sync processed 125 items from 8 enabled sources (6 English, 2 Arabic) with 0 failures. The two Arabic sources that returned HTTP 403/410 were disabled after testing and replaced with working feeds.
+- A manual request through the same Vault-backed path returned HTTP 200. The latest verified sync processed 125 items from 8 enabled sources (6 English, 2 Arabic) with 0 failures. The two Arabic sources that returned HTTP 403/410 were disabled after testing and replaced with working feeds. RSS redirects are restricted to an explicit HTTPS host allowlist, including the approved GitHub redirect host.
 - Sources: the official Al-Ikhbariya technology feed and Tech-WD's Arabic feed, in addition to the six existing English feeds.
 
 ### Verification and remaining limitations
