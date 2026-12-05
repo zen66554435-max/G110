@@ -149,7 +149,7 @@ export default function Chat(){
   const db=getSupabase();
   const {data:keys,error:keyError}=await db.rpc("get_active_device_keys",{_user_id:active.other.id});
   const compatibleKey=(keys??[]).find((key:{protocol_version:string})=>key.protocol_version===getProtocolVersion());
-  if(keyError||!compatibleKey){setError(keyError?.message||"لا يوجد جهاز مستلم متوافق. اطلب من العضو فتح صفحة الدردشة وتحديث جهازه.");setSending(false);return;}
+  if(keyError||!compatibleKey){setError(keyError?.message||"لم يُسجّل هذا الحساب مفتاح التشفير بعد. يكفي أن يسجّل العضو دخوله إلى المنتدى مرة واحدة؛ لا يحتاج إلى فتح الدردشة أو تفعيلها يدوياً.");setSending(false);return;}
   const recipientPublicKey=compatibleKey.identity_public_key as string;
   try{
    const plainText=draft.trim();
