@@ -10,20 +10,20 @@ export default function Profile(){
  const {username=""}=useParams();const navigate=useNavigate();
  const [profile,setProfile]=useState<ProfileData|null>(null);const [posts,setPosts]=useState<Post[]>([]);
  const [background,setBackground]=useState<Background|null>(null);const [userId,setUserId]=useState("");
- const [followers,setFollowers]=useState(0);const [followingCount,setFollowingCount]=useState(0);const [isFollowing,setIsFollowing]=useState(false);
+ const [followers,setFollowers]=useState(0);const [followingCount,setFollowingCount]=useState(0);const [postCount,setPostCount]=useState(0);const [isFollowing,setIsFollowing]=useState(false);
  const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  useEffect(()=>{let alive=true;(async()=>{
   const db=getSupabase();const {data:{user}}=await db.auth.getUser();if(!user){navigate("/login",{replace:true});return;}setUserId(user.id);
   const {data:p,error:pError}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,created_at,profile_background_id,ranks(id,slug,name_ar,color,frame_style,icon,animated,priority)").eq("username",username).eq("status","active").maybeSingle();
   if(!alive)return;if(pError){setError(pError.message);setLoading(false);return;}if(!p){setLoading(false);return;}
   const [postsResult,followersResult,followingResult,mineResult,bgResult]=await Promise.all([
-   db.from("posts").select("id,body,created_at,category_id").eq("author_id",p.id).eq("status","published").eq("visibility","public").order("created_at",{ascending:false}).limit(50),
+   db.from("posts").select("id,body,created_at,category_id",{count:"exact"}).eq("author_id",p.id).eq("status","published").eq("visibility","public").order("created_at",{ascending:false}).limit(50),
    db.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",p.id),
    db.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",p.id),
    db.from("follows").select("follower_id").eq("follower_id",user.id).eq("following_id",p.id).maybeSingle(),
    p.profile_background_id?db.from("backgrounds").select("id,image_url,name_ar").eq("id",p.profile_background_id).maybeSingle():Promise.resolve({data:null,error:null})
   ]);
-  if(!alive)return;setProfile(p as unknown as ProfileData);setPosts((postsResult.data??[]) as Post[]);setFollowers(followersResult.count??0);setFollowingCount(followingResult.count??0);setIsFollowing(Boolean(mineResult.data));setBackground(bgResult.data as Background|null);
+  if(!alive)return;setProfile(p as unknown as ProfileData);setPosts((postsResult.data??[]) as Post[]);setPostCount(postsResult.count??0);setFollowers(followersResult.count??0);setFollowingCount(followingResult.count??0);setIsFollowing(Boolean(mineResult.data));setBackground(bgResult.data as Background|null);
   if(postsResult.error)setError(postsResult.error.message);setLoading(false);
  })();return()=>{alive=false;};},[username,navigate]);
  async function toggleFollow(){if(!profile||!userId||profile.id===userId)return;setBusy(true);setError("");const result=isFollowing?await getSupabase().from("follows").delete().eq("follower_id",userId).eq("following_id",profile.id):await getSupabase().from("follows").insert({follower_id:userId,following_id:profile.id});if(result.error)setError(result.error.message);else{setIsFollowing(!isFollowing);setFollowers(n=>n+(isFollowing?-1:1));}setBusy(false);}
@@ -35,8 +35,8 @@ export default function Profile(){
   <section className="panel public-profile">
    <div className="public-profile-cover" style={background?{backgroundImage:"linear-gradient(90deg,#030914dd,#03091477),url("+JSON.stringify(background.image_url)+")"}:undefined}/>
    <div className="public-profile-main"><span className="avatar public-profile-avatar">{profile.avatar_url?<img src={profile.avatar_url} alt=""/>:(profile.display_name||profile.username).slice(0,1).toUpperCase()}</span><div className="public-profile-meta"><h2>{profile.display_name||profile.username}</h2><p className="muted">@{profile.username}</p>{profile.ranks&&<span className={"rank-badge rank-"+profile.ranks.frame_style+(profile.ranks.animated?" rank-animated":"")} style={{"--rank-color":profile.ranks.color} as React.CSSProperties}><span className="rank-emblem">{profile.ranks.icon==="crown"?"♛":profile.ranks.icon==="star"?"✦":profile.ranks.icon==="activity"?"⌁":"◈"}</span>{profile.ranks.name_ar}</span>}<p>{profile.bio||"لم يضف العضو نبذة تعريفية بعد."}</p><small className="muted">انضم في {new Date(profile.created_at).toLocaleDateString()}</small></div>
-   <div className="profile-actions">{profile.id!==userId&&<><button className="primary-btn small" disabled={busy} onClick={()=>void toggleFollow()}>{isFollowing?"إلغاء المتابعة":"متابعة"}</button><Link className="ghost-btn small" to="/chat">مراسلة</Link></>}</div></div>
-   <div className="profile-stats"><div><strong>{posts.length}</strong><small>منشوراً</small></div><div><strong>{followers}</strong><small>متابعاً</small></div><div><strong>{followingCount}</strong><small>يتابع</small></div></div>
+   <div className="profile-actions">{profile.id!==userId&&<><button className="primary-btn small" disabled={busy} onClick={()=>void toggleFollow()}>{isFollowing?"إلغاء المتابعة":"متابعة"}</button><Link className="ghost-btn small" to={"/chat?user="+encodeURIComponent(profile.username)}>مراسلة</Link></>}</div></div>
+   <div className="profile-stats"><div><strong>{postCount}</strong><small>منشوراً</small></div><div><strong>{followers}</strong><small>متابعاً</small></div><div><strong>{followingCount}</strong><small>يتابع</small></div></div>
   </section>
   <section className="profile-posts"><h2>منشورات {profile.display_name||profile.username}</h2>{posts.length?posts.map(post=><article className="panel post" key={post.id}><p className="post-body">{post.body}</p><time className="muted tiny">{new Date(post.created_at).toLocaleString()}</time></article>):<div className="panel empty">لا توجد منشورات عامة بعد.</div>}</section>
  </main>;
