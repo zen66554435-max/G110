@@ -1,0 +1,120 @@
+import { useCallback,useEffect,useState,type FormEvent } from "react";
+import { Link,useNavigate } from "react-router-dom";
+import { getSupabase } from "../lib/supabase";
+
+type Rank={id:string;slug:string;name_ar:string;name_en:string;color:string;frame_style:string;icon:string;priority:number;active:boolean};
+type Background={id:string;name_ar:string;name_en:string;image_url:string;active:boolean;sort_order:number};
+type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
+type Audit={id:string;action:string;target_type:string|null;target_id:string|null;created_at:string;metadata:Record<string,unknown>};
+
+export default function Admin(){
+ const navigate=useNavigate();
+ const [authorized,setAuthorized]=useState(false);
+ const [checking,setChecking]=useState(true);
+ const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [members,setMembers]=useState<Member[]>([]);
+ const [ranks,setRanks]=useState<Rank[]>([]);
+ const [backgrounds,setBackgrounds]=useState<Background[]>([]);
+ const [audit,setAudit]=useState<Audit[]>([]);
+ const [memberSearch,setMemberSearch]=useState("");
+ const [rankDraft,setRankDraft]=useState({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10});
+ const [backgroundDraft,setBackgroundDraft]=useState({name_ar:"",name_en:"",image_url:""});
+
+ const load=useCallback(async()=>{
+  setChecking(true);setError("");
+  const db=getSupabase();
+  const {data:{user},error:authError}=await db.auth.getUser();
+  if(authError||!user){navigate("/login",{replace:true});return;}
+  const {data:role,error:roleError}=await db.rpc("has_role",{_user_id:user.id,_role:"admin"});
+  if(roleError||role!==true){setAuthorized(false);setChecking(false);return;}
+  setAuthorized(true);
+  const [m,r,b,a]=await Promise.all([
+   db.rpc("admin_list_members"),
+   db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,active").order("priority",{ascending:true}),
+   db.from("backgrounds").select("id,name_ar,name_en,image_url,active,sort_order").eq("section","profile").order("sort_order"),
+   db.from("admin_audit_logs").select("id,action,target_type,target_id,created_at,metadata").order("created_at",{ascending:false}).limit(12)
+  ]);
+  if(m.error)setError(m.error.message);else setMembers((m.data??[]) as Member[]);
+  if(r.error)setError(r.error.message);else setRanks((r.data??[]) as Rank[]);
+  if(b.error)setError(b.error.message);else setBackgrounds((b.data??[]) as Background[]);
+  if(a.error)setError(a.error.message);else setAudit((a.data??[]) as Audit[]);
+  setChecking(false);
+ },[navigate]);
+
+ useEffect(()=>{void load();},[load]);
+
+ async function createRank(e:FormEvent){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  const slug=rankDraft.slug.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
+  const {error:err}=await getSupabase().from("ranks").insert({...rankDraft,slug});
+  if(err)setError(err.message);else{setNotice("تم إنشاء الشارة.");setRankDraft({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10});await load();}
+  setBusy(false);
+ }
+
+ async function toggleRank(rank:Rank){
+  setBusy(true);const {error:err}=await getSupabase().from("ranks").update({active:!rank.active}).eq("id",rank.id);
+  if(err)setError(err.message);else{setNotice("تم تحديث حالة الشارة.");await load();}setBusy(false);
+ }
+
+ async function createBackground(e:FormEvent){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  const {error:err}=await getSupabase().from("backgrounds").insert({...backgroundDraft,section:"profile",active:true,sort_order:backgrounds.length*10});
+  if(err)setError(err.message);else{setNotice("تمت إضافة الخلفية إلى المكتبة.");setBackgroundDraft({name_ar:"",name_en:"",image_url:""});await load();}
+  setBusy(false);
+ }
+
+ async function toggleBackground(bg:Background){
+  setBusy(true);const {error:err}=await getSupabase().from("backgrounds").update({active:!bg.active}).eq("id",bg.id);
+  if(err)setError(err.message);else{setNotice("تم تحديث حالة الخلفية.");await load();}setBusy(false);
+ }
+
+ async function changeStatus(member:Member,status:string){
+  setBusy(true);const {error:err}=await getSupabase().rpc("admin_set_member_status",{_target_user:member.id,_status:status});
+  if(err)setError(err.message);else{setNotice("تم تحديث حالة العضو وتسجيل العملية.");await load();}setBusy(false);
+ }
+
+ async function changeRole(member:Member,role:"member"|"moderator"){
+  setBusy(true);const {error:err}=await getSupabase().rpc("admin_set_member_role",{_target_user:member.id,_role:role});
+  if(err)setError(err.message);else{setNotice("تم تحديث رتبة الصلاحية وتسجيل العملية.");await load();}setBusy(false);
+ }
+
+ async function assignRank(member:Member,rankId:string){
+  setBusy(true);const {error:err}=await getSupabase().rpc("admin_assign_rank",{_target_user:member.id,_rank_id:rankId});
+  if(err)setError(err.message);else{setNotice("تم تعيين الشارة وتسجيل العملية.");await load();}setBusy(false);
+ }
+
+ const visibleMembers=members.filter(m=>[m.username,m.display_name,m.role].join(" ").toLowerCase().includes(memberSearch.toLowerCase()));
+
+ if(checking)return <main className="admin-shell"><div className="panel empty">جارٍ التحقق من صلاحيات الإدارة…</div></main>;
+ if(!authorized)return <main className="admin-shell"><section className="panel admin-denied"><h1>وصول مقيّد</h1><p className="muted">هذه الصفحة متاحة لحسابات ADMIN فقط. لم يتم منح صلاحيات إضافية لحسابك.</p><Link to="/home">العودة إلى المنتدى</Link></section></main>;
+
+ return <main className="admin-shell">
+  <header className="admin-header"><div><span className="eyebrow">ZERO DAY CONTROL</span><h1>لوحة الإدارة</h1><p className="muted">إدارة الأعضاء والرتب والخلفيات مع تسجيل العمليات الحساسة.</p></div><Link className="ghost-btn small" to="/home">العودة للمنتدى</Link></header>
+  {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}
+  <section className="panel admin-section"><div className="admin-section-head"><div><h2>إدارة الأعضاء</h2><p className="muted tiny">حتى 200 عضو، مع أدوار وصلاحيات مسترجعة من قاعدة البيانات.</p></div><span className="admin-count">{members.length}</span></div>
+   <input className="admin-search" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)} placeholder="ابحث باسم المستخدم أو الدور…"/>
+   <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>العضو</th><th>الدور</th><th>الحالة</th><th>شارة المنتدى</th></tr></thead><tbody>
+    {visibleMembers.map(member=><tr key={member.id}><td><strong>{member.display_name||member.username}</strong><small>@{member.username}</small></td><td>{member.role==="admin"?"ADMIN":<select aria-label={`دور ${member.username}`} value={member.role} disabled={busy} onChange={e=>void changeRole(member,e.target.value as "member"|"moderator")}><option value="member">MEMBER</option><option value="moderator">MODERATOR</option></select>}</td><td><select aria-label={`حالة ${member.username}`} value={member.status} disabled={busy||member.role==="admin"} onChange={e=>void changeStatus(member,e.target.value)}><option value="active">نشط</option><option value="suspended">معلّق</option><option value="banned">محظور</option></select></td><td><select aria-label={`شارة ${member.username}`} value={member.rank_id||""} disabled={busy} onChange={e=>void assignRank(member,e.target.value)}><option value="" disabled>اختر شارة</option>{ranks.filter(x=>x.active).map(rank=><option key={rank.id} value={rank.id}>{rank.name_ar}</option>)}</select></td></tr>)}
+    {!visibleMembers.length&&<tr><td colSpan={4}>لا توجد نتائج.</td></tr>}
+   </tbody></table></div>
+  </section>
+  <div className="admin-two-col">
+   <section className="panel admin-section"><h2>إدارة الشارات</h2><form className="admin-form" onSubmit={createRank}>
+    <label>المعرّف التقني<input required value={rankDraft.slug} onChange={e=>setRankDraft(v=>({...v,slug:e.target.value}))} placeholder="senior-developer"/></label>
+    <div className="admin-form-row"><label>الاسم العربي<input required value={rankDraft.name_ar} onChange={e=>setRankDraft(v=>({...v,name_ar:e.target.value}))}/></label><label>الاسم الإنجليزي<input required value={rankDraft.name_en} onChange={e=>setRankDraft(v=>({...v,name_en:e.target.value}))}/></label></div>
+    <div className="admin-form-row"><label>اللون<input type="color" value={rankDraft.color} onChange={e=>setRankDraft(v=>({...v,color:e.target.value}))}/></label><label>الأيقونة<input value={rankDraft.icon} onChange={e=>setRankDraft(v=>({...v,icon:e.target.value}))}/></label></div>
+    <label>نمط الإطار<select value={rankDraft.frame_style} onChange={e=>setRankDraft(v=>({...v,frame_style:e.target.value}))}><option value="circle">دائري</option><option value="hexagon">سداسي</option><option value="architectural">هندسي</option><option value="royal-double">ملكي مزدوج</option><option value="imperial">إمبراطوري</option></select></label>
+    <label>الأولوية<input type="number" value={rankDraft.priority} onChange={e=>setRankDraft(v=>({...v,priority:Number(e.target.value)}))}/></label>
+    <div className="rank-preview"><span style={{color:rankDraft.color,borderColor:rankDraft.color}}>{rankDraft.icon} · {rankDraft.name_ar||"معاينة الشارة"}</span></div>
+    <button className="primary-btn small" disabled={busy}>إنشاء الشارة</button>
+   </form><div className="admin-item-list">{ranks.map(rank=><div className="admin-item" key={rank.id}><span style={{color:rank.color}}>◆ {rank.name_ar} <small>({rank.slug})</small></span><button className="ghost-btn small" disabled={busy||rank.is_system===true} onClick={()=>void toggleRank(rank)}>{rank.active?"تعطيل":"تفعيل"}</button></div>)}</div></section>
+   <section className="panel admin-section"><h2>مكتبة الخلفيات</h2><form className="admin-form" onSubmit={createBackground}><label>الاسم العربي<input required value={backgroundDraft.name_ar} onChange={e=>setBackgroundDraft(v=>({...v,name_ar:e.target.value}))}/></label><label>الاسم الإنجليزي<input required value={backgroundDraft.name_en} onChange={e=>setBackgroundDraft(v=>({...v,name_en:e.target.value}))}/></label><label>رابط الصورة<input type="url" required value={backgroundDraft.image_url} onChange={e=>setBackgroundDraft(v=>({...v,image_url:e.target.value}))} placeholder="https://…"/></label><button className="primary-btn small" disabled={busy}>إضافة خلفية</button></form>
+    <div className="admin-background-list">{backgrounds.map(bg=><div className="admin-background" key={bg.id} style={{backgroundImage:`linear-gradient(90deg,#020812ee,#02081266),url("${bg.image_url}")`}}><strong>{bg.name_ar}</strong><button className="ghost-btn small" disabled={busy} onClick={()=>void toggleBackground(bg)}>{bg.active?"تعطيل":"تفعيل"}</button></div>)}</div>
+    <p className="muted tiny">إضافة الخلفيات هنا تتم عبر رابط HTTPS؛ رفع الملفات المباشر إلى Storage سيُضاف ضمن خطوة إدارة الوسائط.</p>
+   </section>
+  </div>
+  <section className="panel admin-section"><h2>سجل العمليات الإدارية</h2>{audit.length?audit.map(item=><div className="audit-row" key={item.id}><strong>{item.action}</strong><span className="muted tiny">{item.target_type||"—"} · {item.created_at?new Date(item.created_at).toLocaleString():""}</span></div>):<p className="muted">لا توجد عمليات مسجلة حتى الآن.</p>}</section>
+ </main>;
+}
