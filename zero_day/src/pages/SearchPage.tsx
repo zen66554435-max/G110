@@ -11,7 +11,7 @@ function safeExternalUrl(value:string){try{const url=new URL(value);return url.p
 export default function SearchPage(){
  const [params,setParams]=useSearchParams();const [term,setTerm]=useState(params.get("q")||"");const [people,setPeople]=useState<Person[]>([]);const [posts,setPosts]=useState<Post[]>([]);const [news,setNews]=useState<News[]>([]);const [loading,setLoading]=useState(false);const [error,setError]=useState("");
  const query=params.get("q")||"";
- useEffect(()=>{setTerm(query);if(!query.trim()){setPeople([]);setPosts([]);setNews([]);return;}let alive=true;(async()=>{
+ useEffect(()=>{setTerm(query);if(!query.trim()){setPeople([]);setPosts([]);setNews([]);setError("");setLoading(false);return;}let alive=true;(async()=>{
   setLoading(true);setError("");const db=getSupabase();const pattern="%"+query.trim().replace(/[%_]/g,"\\$&")+"%";
   const [p1,p2,po,n1,n2]=await Promise.all([
    db.from("profiles").select("id,username,display_name,avatar_url,ranks(slug,name_ar,color,frame_style,icon,animated)").eq("status","active").ilike("username",pattern).limit(30),
