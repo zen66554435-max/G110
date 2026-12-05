@@ -189,7 +189,7 @@ export default function Chat(){
    </aside>
    <section className="panel chat-window">
     {active?<><div className="chat-window-head"><div className="avatar">{active.other?.avatar_url?<img src={active.other.avatar_url} alt=""/>:(active.other?.display_name||"Z").slice(0,1)}</div><div><strong>{active.other?.display_name||active.other?.username}</strong><RankBadge rank={active.other?.ranks}/><p className="muted tiny">محادثة خاصة مشفّرة على هذا الجهاز</p></div></div>
-     <div className="chat-messages">{messages.map(message=><article key={message.id} className={message.sender_id===userId?"chat-bubble mine":"chat-bubble"}><p>{message.plain}</p><time>{new Date(message.created_at).toLocaleTimeString()}</time></article>)}</div>
+     <div className="chat-messages">{messages.map(message=><article key={message.id} className={message.sender_id===userId?"chat-bubble mine":"chat-bubble"}><p>{message.plain}</p><time>{new Date(message.created_at).toLocaleTimeString()}</time></article>)}<div ref={messagesEndRef}/></div>
      <form className="chat-compose" onSubmit={sendMessage}><textarea value={draft} onChange={e=>setDraft(e.target.value)} rows={2} maxLength={8000} placeholder="اكتب رسالة خاصة…"/><button className="primary-btn" disabled={sending||!draft.trim()}>{sending?"إرسال…":"إرسال"}</button></form>
     </>:<div className="empty"><h3>اختر محادثة</h3><p className="muted">ابدأ محادثة خاصة مع أحد أعضاء ZERO DAY.</p></div>}
    </section>
