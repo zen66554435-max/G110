@@ -1,7 +1,7 @@
 name: ZERO DAY CI
 on:
   push:
-    branches: [zero-day/platform-foundation]
+    branches: [zero-day/platform-foundation, zero-day/community-v2]
     paths:
       - "zero_day/**"
       - "supabase/**"
