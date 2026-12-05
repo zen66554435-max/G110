@@ -12,6 +12,7 @@ import PublicChat from "./pages/PublicChat";
 import CodeLab from "./pages/CodeLab";
 import SecurityCenter from "./pages/SecurityCenter";
 import Policies from "./pages/Policies";
+import SearchPage from "./pages/SearchPage";
 
 export default function App() {
   return <Routes>
@@ -28,6 +29,7 @@ export default function App() {
       <Route path="/lab" element={<CodeLab />} />
       <Route path="/security" element={<SecurityCenter />} />
       <Route path="/policies" element={<Policies />} />
+      <Route path="/search" element={<SearchPage />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
