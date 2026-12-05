@@ -1,0 +1,42 @@
+import { useCallback,useEffect,useRef,useState,type FormEvent } from "react";
+import { Link,useNavigate } from "react-router-dom";
+import { getSupabase } from "../lib/supabase";
+
+type Message={id:string;sender_id:string;body:string;created_at:string;deleted_at:string|null};
+type Person={id:string;username:string;display_name:string;avatar_url:string|null};
+export default function CommunityChat(){
+ const navigate=useNavigate();const bottom=useRef<HTMLDivElement|null>(null);
+ const [userId,setUserId]=useState("");const [messages,setMessages]=useState<Message[]>([]);const [people,setPeople]=useState<Record<string,Person>>({});
+ const [draft,setDraft]=useState("");const [loading,setLoading]=useState(true);const [sending,setSending]=useState(false);const [staff,setStaff]=useState(false);const [error,setError]=useState("");
+ const load=useCallback(async()=>{
+  const db=getSupabase();const {data,error:err}=await db.from("community_chat_messages").select("id,sender_id,body,created_at,deleted_at").is("deleted_at",null).order("created_at",{ascending:true}).limit(120);
+  if(err){setError(err.message);return;}const rows=(data??[]) as Message[];setMessages(rows);
+  const ids=[...new Set(rows.map(m=>m.sender_id))];if(ids.length){const {data:profiles}=await db.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);setPeople(Object.fromEntries((profiles??[]).map(p=>[p.id,p as Person])));}
+ },[]);
+ useEffect(()=>{let alive=true;let channel:ReturnType<ReturnType<typeof getSupabase>["channel"]>|null=null;(async()=>{
+  const db=getSupabase();const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){navigate("/login",{replace:true});return;}if(!alive)return;setUserId(user.id);
+  const [join,admin,moderator]=await Promise.all([
+   db.from("community_chat_members").insert({room_slug:"zero-day-chat",user_id:user.id}),
+   db.rpc("has_role",{_user_id:user.id,_role:"admin"}),
+   db.rpc("has_role",{_user_id:user.id,_role:"moderator"})
+  ]);
+  if(join.error&&join.error.code!=="23505")setError(join.error.message);
+  setStaff(admin.data===true||moderator.data===true);
+  await load();if(!alive)return;
+  channel=db.channel("zero-day-community-chat").on("postgres_changes",{event:"*",schema:"public",table:"community_chat_messages"},()=>void load()).subscribe();
+  setLoading(false);
+ })();return()=>{alive=false;if(channel)void getSupabase().removeChannel(channel);};},[navigate,load]);
+ useEffect(()=>{bottom.current?.scrollIntoView({behavior:"smooth",block:"end"});},[messages]);
+ async function send(e:FormEvent){e.preventDefault();const body=draft.trim();if(!body||!userId)return;setSending(true);setError("");const {error:err}=await getSupabase().from("community_chat_messages").insert({sender_id:userId,body});if(err)setError(err.message);else{setDraft("");await load();}setSending(false);}
+ async function remove(id:string){const {error:err}=await getSupabase().from("community_chat_messages").delete().eq("id",id);if(err)setError(err.message);else setMessages(rows=>rows.filter(m=>m.id!==id));}
+ return <main className="community-chat-shell">
+  <header className="chat-header"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">PUBLIC COMMUNITY ROOM</span><h1>Zero Day Chat</h1></div><div className="community-chat-header-actions"><Link className="ghost-btn small" to="/chat">الخاص المشفّر</Link><Link className="ghost-btn small" to="/members">الأعضاء</Link></div></header>
+  <section className="panel community-chat-info"><span className="community-chat-pulse"/><div><strong>غرفة عامة مفتوحة للأعضاء</strong><p className="muted tiny">دخول تلقائي عند فتح الغرفة · رسائل فورية · المدير والمشرفون يديرون الإساءة</p></div><span className="community-chat-room-name">ZERO DAY</span></section>
+  {error&&<p className="notice" role="alert">{error}</p>}
+  <section className="panel community-chat-window">
+   <div className="community-chat-messages">{loading?<div className="empty">جارٍ الاتصال بالغرفة…</div>:messages.length?messages.map(m=>{const p=people[m.sender_id];return <article className={m.sender_id===userId?"community-message mine":"community-message"} key={m.id}><div className="community-message-avatar">{p?.avatar_url?<img src={p.avatar_url} alt=""/>:(p?.display_name||p?.username||"Z").slice(0,1).toUpperCase()}</div><div className="community-message-content"><div className="community-message-meta"><strong>{m.sender_id===userId?"أنت":p?.display_name||p?.username||"عضو"}</strong><time>{new Date(m.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time>{(staff||m.sender_id===userId)&&<button type="button" className="community-delete" onClick={()=>void remove(m.id)} aria-label="حذف الرسالة">حذف</button>}</div><p>{m.body}</p></div></article>;}):<div className="empty"><h3>مرحباً بك في Zero Day Chat</h3><p>ابدأ أول محادثة في غرفة المجتمع.</p></div>}<div ref={bottom}/></div>
+   <form className="community-chat-compose" onSubmit={send}><textarea value={draft} onChange={e=>setDraft(e.target.value)} rows={2} maxLength={2000} placeholder="اكتب رسالة للمجتمع…"/><div><small className="muted">حتى 2000 حرف · حد إرسال تلقائي لمنع الإزعاج</small><button className="primary-btn" disabled={sending||!draft.trim()}>{sending?"إرسال…":"إرسال"}</button></div></form>
+  </section>
+  <p className="community-chat-disclaimer">تنبيه: هذه غرفة عامة؛ الرسائل ليست مشفّرة من طرف إلى طرف ويمكن للمشرفين مراجعتها وإزالة المحتوى المخالف. المحادثات الخاصة المشفّرة تبقى في صفحة الدردشة الخاصة.</p>
+ </main>;
+}
