@@ -116,6 +116,10 @@ export default function Home() {
 
   async function publish(e:FormEvent){
     e.preventDefault();if(!body.trim()||!user)return;
+    const allowed=["image/jpeg","image/png","image/webp","video/mp4","application/pdf"];
+    if(selectedMedia.length>4||selectedMedia.some(file=>!allowed.includes(file.type)||file.size>15*1024*1024)){
+      setError("المرفقات المسموحة: حتى 4 ملفات من JPG/PNG/WebP/MP4/PDF، بحد أقصى 15MB لكل ملف.");return;
+    }
     setBusy(true);setError("");setNotice("");
     const db=getSupabase();
     const {data:created,error:postError}=await db.from("posts").insert({author_id:user.id,category_id:selectedCategory||null,body:body.trim(),visibility:"public"}).select("id").single();
@@ -123,11 +127,6 @@ export default function Home() {
     const uploadedPaths:string[]=[];
     for(let i=0;i<selectedMedia.length;i++){
       const file=selectedMedia[i];
-      const allowed=["image/jpeg","image/png","image/webp","video/mp4","application/pdf"];
-      if(!allowed.includes(file.type)||file.size>15*1024*1024){
-        setError("المرفقات المسموحة: JPG/PNG/WebP/MP4/PDF، بحد أقصى 15MB لكل ملف.");
-        await db.from("posts").delete().eq("id",created.id);setBusy(false);return;
-      }
       const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":file.type==="image/webp"?"webp":file.type==="video/mp4"?"mp4":"pdf";
       const path=`${user.id}/${created.id}/${crypto.randomUUID()}.${ext}`;
       const {error:uploadError}=await db.storage.from("post-media").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
