@@ -2,7 +2,7 @@ import { useEffect,useState } from "react";
 import { Link,useNavigate,useParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import RankBadge from "../components/RankBadge";
-import CosmeticAvatar, { type MemberCosmetics } from "../components/CosmeticAvatar";
+import CosmeticAvatar, { getMemberNameColor, type MemberCosmetics } from "../components/CosmeticAvatar";
 
 type Rank={id:string;slug:string;name_ar:string;color:string;frame_style:string;icon:string;animated:boolean;priority:number;html_template?:string};
 type ProfileData={id:string;username:string;display_name:string;avatar_url:string|null;bio:string;created_at:string;profile_background_id:string|null;ranks:Rank|null;member_cosmetics:MemberCosmetics};
@@ -36,7 +36,7 @@ export default function Profile(){
   {error&&<p className="notice">{error}</p>}
   <section className="panel public-profile">
    <div className="public-profile-cover" style={background?{backgroundImage:"linear-gradient(90deg,#030914dd,#03091477),url("+JSON.stringify(background.image_url)+")"}:undefined}/>
-   <div className="public-profile-main"><CosmeticAvatar size={84} src={profile.avatar_url} fallback={profile.display_name||profile.username} cosmetics={profile.member_cosmetics}/><div className="public-profile-meta"><h2>{profile.display_name||profile.username}</h2><p className="muted">@{profile.username}</p>{profile.ranks&&<RankBadge rank={profile.ranks}/>}<p>{profile.bio||"لم يضف العضو نبذة تعريفية بعد."}</p><small className="muted">انضم في {new Date(profile.created_at).toLocaleDateString()}</small></div>
+   <div className="public-profile-main"><CosmeticAvatar size={84} src={profile.avatar_url} fallback={profile.display_name||profile.username} cosmetics={profile.member_cosmetics}/><div className="public-profile-meta"><h2 style={{color:getMemberNameColor(profile.member_cosmetics)}}>{profile.display_name||profile.username}</h2><p className="muted">@{profile.username}</p>{profile.ranks&&<RankBadge rank={profile.ranks}/>}<p>{profile.bio||"لم يضف العضو نبذة تعريفية بعد."}</p><small className="muted">انضم في {new Date(profile.created_at).toLocaleDateString()}</small></div>
    <div className="profile-actions">{profile.id!==userId&&<><button className="primary-btn small" disabled={busy} onClick={()=>void toggleFollow()}>{isFollowing?"إلغاء المتابعة":"متابعة"}</button><Link className="ghost-btn small" to={"/chat?user="+encodeURIComponent(profile.username)}>مراسلة</Link></>}</div></div>
    <div className="profile-stats"><div><strong>{postCount}</strong><small>منشوراً</small></div><div><strong>{followers}</strong><small>متابعاً</small></div><div><strong>{followingCount}</strong><small>يتابع</small></div></div>
   </section>
