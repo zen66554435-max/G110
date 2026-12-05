@@ -48,7 +48,7 @@ function imageValue(item: Record<string, unknown>) {
   }
   return null;
 }
-function safeFeedUrl(raw: string) {
+const ALLOWED_FEED_HOSTS = [\n  "aws.amazon.com", "www.cisa.gov", "blog.cloudflare.com", "github.blog",\n  "www.microsoft.com", "alikhbariya.net", "www.tech-wd.com",\n];\n\nfunction safeFeedUrl(raw: string) {
   const url = new URL(raw);
   if (url.protocol !== "https:" || url.username || url.password) throw new Error("Feed URL must use HTTPS and cannot include credentials.");
   const host = url.hostname.toLowerCase();
