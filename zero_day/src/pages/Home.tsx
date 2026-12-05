@@ -21,8 +21,8 @@ const PROFILE_SELECT = "id,username,display_name,avatar_url,bio,rank_id,profile_
 
 function RankBadge({rank}:{rank:Rank|null|undefined}) {
   if(!rank)return null;
-  return <span className={`rank-badge rank-${rank.frame_style}`} style={{"--rank-color":rank.color} as React.CSSProperties} title={rank.name_ar}>
-    <span aria-hidden="true">{rank.icon==="crown"?"♛":rank.icon==="star"?"✦":rank.icon==="activity"?"⌁":rank.icon==="award"?"✧":"◈"}</span>{rank.name_ar}
+  return <span className={`rank-badge rank-${rank.frame_style}${rank.animated?" rank-animated":""}`} style={{"--rank-color":rank.color} as React.CSSProperties} title={rank.name_ar}>
+    <span className="rank-emblem" aria-hidden="true">{rank.icon==="crown"?"♛":rank.icon==="star"?"✦":rank.icon==="activity"?"⌁":rank.icon==="award"?"✧":"◈"}</span>{rank.name_ar}
   </span>;
 }
 
