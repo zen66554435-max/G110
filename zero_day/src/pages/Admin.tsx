@@ -2,7 +2,7 @@ import { useCallback,useEffect,useState,type FormEvent } from "react";
 import { Link,useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 
-type Rank={id:string;slug:string;name_ar:string;name_en:string;color:string;frame_style:string;icon:string;priority:number;active:boolean};
+type Rank={id:string;slug:string;name_ar:string;name_en:string;color:string;frame_style:string;icon:string;priority:number;active:boolean;is_system:boolean};
 type Background={id:string;name_ar:string;name_en:string;image_url:string;active:boolean;sort_order:number};
 type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
 type Audit={id:string;action:string;target_type:string|null;target_id:string|null;created_at:string;metadata:Record<string,unknown>};
@@ -32,7 +32,7 @@ export default function Admin(){
   setAuthorized(true);
   const [m,r,b,a]=await Promise.all([
    db.rpc("admin_list_members"),
-   db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,active").order("priority",{ascending:true}),
+   db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,active,is_system").order("priority",{ascending:true}),
    db.from("backgrounds").select("id,name_ar,name_en,image_url,active,sort_order").eq("section","profile").order("sort_order"),
    db.from("admin_audit_logs").select("id,action,target_type,target_id,created_at,metadata").order("created_at",{ascending:false}).limit(12)
   ]);
