@@ -24,7 +24,7 @@ export default function Chat(){
  const [notice,setNotice]=useState("");
 
  const loadPeople=useCallback(async(currentId:string)=>{
-  const {data,error:err}=await getSupabase().from("profiles").select("id,username,display_name,avatar_url,status").eq("status","active").neq("id",currentId).order("username").limit(100);
+  const {data,error:err}=await getSupabase().from("profiles").select("id,username,display_name,avatar_url,status").eq("status","active").neq("id",currentId).order("username").limit(500);
   if(err)setError(err.message);else setPeople((data??[]) as Person[]);
  },[]);
 
@@ -140,13 +140,13 @@ export default function Chat(){
  }
 
  return <main className="chat-shell">
-  <header className="chat-header"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">PRIVATE MESSAGES</span><h1>الدردشة الخاصة</h1></div><Link className="ghost-btn small" to="/home">المنتدى</Link></header>
+  <header className="chat-header"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">PRIVATE MESSAGES</span><h1>الدردشة الخاصة</h1></div><div className="community-chat-header-actions"><Link className="ghost-btn small" to="/chat/group">Zero Day Chat</Link><Link className="ghost-btn small" to="/members">الأعضاء</Link><Link className="ghost-btn small" to="/home">المنتدى</Link></div></header>
   {error&&<p className="notice chat-notice">{error}</p>}{notice&&<p className="success-note">{notice}</p>}
   {loading?<div className="panel empty">جارٍ تهيئة جهاز الدردشة…</div>:<section className="chat-layout">
    <aside className="panel chat-sidebar">
     <div className="chat-encryption-note"><strong>🔒 تشفير على الجهاز</strong><small>تُشفّر الرسائل قبل إرسالها باستخدام ECDH وAES‑GCM. لا يدعم هذا الإصدار Signal أو تعدد الأجهزة أو استعادة المفاتيح.</small></div>
     <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث عن عضو لبدء محادثة…"/>
-    {search&&<div className="chat-people">{filteredPeople.map(person=><button key={person.id} className="chat-person" onClick={()=>void openConversation(person)}><span className="avatar">{person.avatar_url?<img src={person.avatar_url} alt=""/>:(person.display_name||person.username).slice(0,1)}</span><span><strong>{person.display_name||person.username}</strong><small>@{person.username}</small></span></button>)}</div>}
+    <div className="chat-people">{filteredPeople.map(person=><button key={person.id} className="chat-person" onClick={()=>void openConversation(person)}><span className="avatar">{person.avatar_url?<img src={person.avatar_url} alt=""/>:(person.display_name||person.username).slice(0,1)}</span><span><strong>{person.display_name||person.username}</strong><small>@{person.username}</small></span></button>)}</div>
     <h3>محادثاتك</h3>
     {conversations.map(conversation=><button key={conversation.id} className={active?.id===conversation.id?"chat-person selected":"chat-person"} onClick={()=>setActive(conversation)}><span className="avatar">{conversation.other?.avatar_url?<img src={conversation.other.avatar_url} alt=""/>:(conversation.other?.display_name||conversation.other?.username||"Z").slice(0,1)}</span><span><strong>{conversation.other?.display_name||conversation.other?.username||"عضو"}</strong><small>@{conversation.other?.username||"member"}</small></span></button>)}
     {!conversations.length&&<p className="muted tiny">لا توجد محادثات بعد. ابحث عن عضو لبدء محادثة.</p>}
