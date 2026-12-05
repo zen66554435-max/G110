@@ -3,7 +3,7 @@ import { XMLParser } from "npm:fast-xml-parser@4.5.3";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-news-cron-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", textNodeName: "#text", processEntities: true, htmlEntities: true });
@@ -85,13 +85,24 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const authorization = req.headers.get("Authorization");
-  if (!authorization?.startsWith("Bearer ")) return json({ error: "Authentication required" }, 401);
+  const cronToken = req.headers.get("x-news-cron-secret");
+  let authorized = false;
 
-  const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
-  const { data: { user }, error: authError } = await userClient.auth.getUser();
-  if (authError || !user) return json({ error: "Invalid session" }, 401);
-  const { data: isAdmin, error: roleError } = await userClient.rpc("has_role", { _user_id: user.id, _role: "admin" });
-  if (roleError || isAdmin !== true) return json({ error: "Administrator access required" }, 403);
+  if (cronToken) {
+    const verifier = createClient(url, anonKey);
+    const { data: validCron, error: cronError } = await verifier.rpc("verify_news_cron_secret", { _token: cronToken });
+    authorized = !cronError && validCron === true;
+  }
+
+  if (!authorized) {
+    if (!authorization?.startsWith("Bearer ")) return json({ error: "Authentication required" }, 401);
+    const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+    if (authError || !user) return json({ error: "Invalid session" }, 401);
+    const { data: isAdmin, error: roleError } = await userClient.rpc("has_role", { _user_id: user.id, _role: "admin" });
+    if (roleError || isAdmin !== true) return json({ error: "Administrator access required" }, 403);
+    authorized = true;
+  }
 
   const admin = createClient(url, serviceKey);
   const { data: sources, error: sourceError } = await admin.from("news_sources").select("id,name,feed_url,language").eq("enabled", true).limit(30);
