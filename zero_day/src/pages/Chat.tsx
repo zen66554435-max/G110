@@ -1,9 +1,10 @@
 import { useCallback,useEffect,useMemo,useState,type FormEvent } from "react";
 import { Link,useNavigate,useSearchParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
+import RankBadge from "../components/RankBadge";
 import { decryptDirectMessage,encryptDirectMessage,getOrCreateIdentity,getProtocolVersion } from "../lib/chat-crypto";
 
-type Person={id:string;username:string;display_name:string;avatar_url:string|null;status:string};
+type Person={id:string;username:string;display_name:string;avatar_url:string|null;status:string;ranks:{name_ar:string;color:string;frame_style:string;icon:string;animated:boolean}|null};
 type Conversation={id:string;kind:string;title:string|null;updated_at:string;other:Person|null};
 type StoredMessage={id:string;conversation_id:string;sender_id:string;ciphertext:string;nonce:string;algorithm:string;protocol_version:string;metadata:Record<string,string>;created_at:string;deleted_at:string|null};
 type VisibleMessage=StoredMessage & {plain:string};
@@ -25,7 +26,7 @@ export default function Chat(){
  const [notice,setNotice]=useState("");
 
  const loadPeople=useCallback(async(currentId:string)=>{
-  const {data,error:err}=await getSupabase().from("profiles").select("id,username,display_name,avatar_url,status").eq("status","active").neq("id",currentId).order("username").limit(100);
+  const {data,error:err}=await getSupabase().from("profiles").select("id,username,display_name,avatar_url,status,ranks(name_ar,color,frame_style,icon,animated)").eq("status","active").neq("id",currentId).order("username").limit(100);
   if(err)setError(err.message);else setPeople((data??[]) as Person[]);
  },[]);
 
@@ -155,13 +156,13 @@ export default function Chat(){
     <div className="chat-encryption-note"><strong>🔒 تشفير على الجهاز</strong><small>تُشفّر الرسائل قبل إرسالها باستخدام ECDH وAES‑GCM. لا يدعم هذا الإصدار Signal أو تعدد الأجهزة أو استعادة المفاتيح.</small></div>
     <h3>الأعضاء · ابدأ محادثة</h3>
     <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="تصفية الأعضاء…"/>
-    <div className="chat-people">{filteredPeople.map(person=><button key={person.id} className="chat-person" onClick={()=>void openConversation(person)}><span className="avatar">{person.avatar_url?<img src={person.avatar_url} alt=""/>:(person.display_name||person.username).slice(0,1)}</span><span><strong>{person.display_name||person.username}</strong><small>@{person.username}</small></span></button>)}</div>
+    <div className="chat-people">{filteredPeople.map(person=><button key={person.id} className="chat-person" onClick={()=>void openConversation(person)}><span className="avatar">{person.avatar_url?<img src={person.avatar_url} alt=""/>:(person.display_name||person.username).slice(0,1)}</span><span><strong>{person.display_name||person.username}</strong><RankBadge rank={person.ranks}/><small>@{person.username}</small></span></button>)}</div>
     <h3>محادثاتك</h3>
-    {conversations.map(conversation=><button key={conversation.id} className={active?.id===conversation.id?"chat-person selected":"chat-person"} onClick={()=>setActive(conversation)}><span className="avatar">{conversation.other?.avatar_url?<img src={conversation.other.avatar_url} alt=""/>:(conversation.other?.display_name||conversation.other?.username||"Z").slice(0,1)}</span><span><strong>{conversation.other?.display_name||conversation.other?.username||"عضو"}</strong><small>@{conversation.other?.username||"member"}</small></span></button>)}
+    {conversations.map(conversation=><button key={conversation.id} className={active?.id===conversation.id?"chat-person selected":"chat-person"} onClick={()=>setActive(conversation)}><span className="avatar">{conversation.other?.avatar_url?<img src={conversation.other.avatar_url} alt=""/>:(conversation.other?.display_name||conversation.other?.username||"Z").slice(0,1)}</span><span><strong>{conversation.other?.display_name||conversation.other?.username||"عضو"}</strong><RankBadge rank={conversation.other?.ranks}/><small>@{conversation.other?.username||"member"}</small></span></button>)}
     {!conversations.length&&<p className="muted tiny">لا توجد محادثات بعد. ابحث عن عضو لبدء محادثة.</p>}
    </aside>
    <section className="panel chat-window">
-    {active?<><div className="chat-window-head"><div className="avatar">{active.other?.avatar_url?<img src={active.other.avatar_url} alt=""/>:(active.other?.display_name||"Z").slice(0,1)}</div><div><strong>{active.other?.display_name||active.other?.username}</strong><p className="muted tiny">محادثة خاصة مشفّرة على هذا الجهاز</p></div></div>
+    {active?<><div className="chat-window-head"><div className="avatar">{active.other?.avatar_url?<img src={active.other.avatar_url} alt=""/>:(active.other?.display_name||"Z").slice(0,1)}</div><div><strong>{active.other?.display_name||active.other?.username}</strong><RankBadge rank={active.other?.ranks}/><p className="muted tiny">محادثة خاصة مشفّرة على هذا الجهاز</p></div></div>
      <div className="chat-messages">{messages.map(message=><article key={message.id} className={message.sender_id===userId?"chat-bubble mine":"chat-bubble"}><p>{message.plain}</p><time>{new Date(message.created_at).toLocaleTimeString()}</time></article>)}</div>
      <form className="chat-compose" onSubmit={sendMessage}><textarea value={draft} onChange={e=>setDraft(e.target.value)} rows={2} maxLength={8000} placeholder="اكتب رسالة خاصة…"/><button className="primary-btn" disabled={sending||!draft.trim()}>{sending?"إرسال…":"إرسال"}</button></form>
     </>:<div className="empty"><h3>اختر محادثة</h3><p className="muted">ابدأ محادثة خاصة مع أحد أعضاء ZERO DAY.</p></div>}
