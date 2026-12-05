@@ -49,6 +49,7 @@ export async function getOrCreateIdentity(userId: string, db: SupabaseClient) {
   } else {
     await db.from("user_devices").update({ last_seen_at: new Date().toISOString() }).eq("id", deviceId);
   }
+  if (!deviceId) throw new Error("تعذر تسجيل جهاز التشفير.");
   return { privateKey, publicKey, deviceId };
 }
 
