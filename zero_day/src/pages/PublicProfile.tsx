@@ -3,7 +3,7 @@ import { Link,useNavigate,useParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import RankBadge from "../components/RankBadge";
 
-type Rank={name_ar:string;color:string;frame_style:string;icon:string;animated:boolean};
+type Rank={slug:string;name_ar:string;color:string;frame_style:string;icon:string;animated:boolean};
 type Profile={id:string;username:string;display_name:string;avatar_url:string|null;bio:string|null;created_at:string;profile_background_id:string|null;ranks:Rank|Rank[]|null};
 type Post={id:string;body:string;created_at:string;category_id:string|null};
 
@@ -13,7 +13,7 @@ export default function PublicProfile(){
  const [background,setBackground]=useState("");const [following,setFollowing]=useState(false);const [followers,setFollowers]=useState(0);const [followingCount,setFollowingCount]=useState(0);const [relationMode,setRelationMode]=useState<"followers"|"following"|null>(null);const [relationMembers,setRelationMembers]=useState<{id:string;username:string;display_name:string;avatar_url:string|null}[]>([]);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  useEffect(()=>{let alive=true;(async()=>{
   const db=getSupabase();const {data:{user}}=await db.auth.getUser();if(!user){navigate("/login",{replace:true});return;}setViewer(user.id);
-  const {data:p,error:pe}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,created_at,profile_background_id,ranks(name_ar,color,frame_style,icon,animated)").eq("username",username).eq("status","active").maybeSingle();
+  const {data:p,error:pe}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,created_at,profile_background_id,ranks(slug,name_ar,color,frame_style,icon,animated)").eq("username",username).eq("status","active").maybeSingle();
   if(!alive)return;if(pe||!p){setError(pe?.message||"هذا الملف الشخصي غير موجود أو غير متاح.");setLoading(false);return;}
   const person=p as unknown as Profile;setProfile(person);
   const [postsResult,backgroundResult,followersResult,followingResult,followResult]=await Promise.all([
