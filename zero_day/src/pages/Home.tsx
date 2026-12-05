@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link,useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "../lib/supabase";
 
@@ -288,7 +288,7 @@ export default function Home() {
             <form className="comment-form" onSubmit={e=>{e.preventDefault();void addComment(post.id);}}><input value={commentDrafts[post.id]||""} onChange={e=>setCommentDrafts(v=>({...v,[post.id]:e.target.value}))} maxLength={8000} placeholder="اكتب تعليقاً…" /><button className="ghost-btn small" disabled={busy||!(commentDrafts[post.id]||"").trim()}>تعليق</button></form>
           </article>;
         })}
-        <section className="panel feature-grid" id="news"><div><h3>الأخبار التقنية</h3>{news.length?news.map(item=><article className="news-item" key={item.id}>{item.image_url&&<img src={item.image_url} alt="" loading="lazy"/>}<div><a href={item.original_url} target="_blank" rel="noreferrer">{item.title}</a><p className="muted tiny">{item.source_name} · {item.published_at?new Date(item.published_at).toLocaleDateString():""}</p><p className="muted">{item.summary}</p></div></article>):<p className="muted">لا توجد أخبار منشورة بعد. تُعرض هنا الأخبار بعد تفعيل مصادر RSS المجدولة.</p>}</div><div id="lab"><h3>مختبر المطورين</h3><p className="muted">أدوات البرمجة والتحليل والتوثيق قيد ربط الخدمات.</p></div><div id="security"><h3>الأمن الدفاعي</h3><p className="muted">مراجعات أمنية للأنظمة المملوكة أو المصرح بها.</p></div></section>
+        <section className="panel feature-grid" id="news"><div><h3>الأخبار التقنية</h3>{news.length?news.map(item=><article className="news-item" key={item.id}>{item.image_url&&<img src={item.image_url} alt="" loading="lazy"/>}<div><a href={item.original_url} target="_blank" rel="noreferrer">{item.title}</a><p className="muted tiny">{item.source_name} · {item.published_at?new Date(item.published_at).toLocaleDateString():""}</p><p className="muted">{item.summary}</p></div></article>):<p className="muted">لا توجد أخبار منشورة حالياً. يستطيع المدير نشر خبر أو تشغيل مزامنة المصادر من لوحة الإدارة.</p>}</div><div id="lab"><h3>مختبر المطورين</h3><p className="muted">أدوات البرمجة والتحليل والتوثيق قيد ربط الخدمات.</p></div><div id="security"><h3>الأمن الدفاعي</h3><p className="muted">مراجعات أمنية للأنظمة المملوكة أو المصرح بها.</p></div></section>
       </section>
       <aside className="right-rail"><div className="panel"><h3>ملفك الشخصي</h3><p>{profile?.display_name||profile?.username||"عضو جديد"}</p><RankBadge rank={profile?.ranks}/><p className="muted tiny">{profile?.bio||"أضف نبذة عنك."}</p><p className="muted tiny">تتابع {followed.length} عضواً</p></div><div className="panel"><h3>حالة المنصة</h3><p className="status-dot">متصل بقاعدة البيانات</p><p className="muted tiny">منشورات حقيقية · تحديثات Realtime</p></div></aside>
     </div>
