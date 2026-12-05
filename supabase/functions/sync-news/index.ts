@@ -76,7 +76,7 @@ async function fetchFeed(start: URL) {
   }
   throw new Error("Feed exceeded the redirect limit.");
 }
-\nDeno.serve(async (req: Request) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
