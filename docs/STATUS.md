@@ -1,29 +1,28 @@
 # ZERO DAY — سجل الحالة (2026-12-05)
 
-## موارد تم إعدادها
-- GitHub repository: `zen66554435-max/G110`.
-- فرع العمل: `zero-day/platform-foundation`.
+## موارد تم إعدادها والتحقق منها
+- GitHub repository: `zen66554435-max/G110`، فرع العمل `zero-day/platform-foundation`.
 - Supabase project: `vkuminotiezhvwomcjiv`، الحالة `ACTIVE_HEALTHY`.
-- تم تطبيق migrations عن بُعد: `zero_day_core_schema`, `zero_day_rls_hardening`, `zero_day_conversation_membership_hardening`, `zero_day_privilege_hardening`, `zero_day_security_and_realtime_hardening`.
-- تحقق فعلي من وجود جداول المنتدى مع RLS: profiles, ranks, backgrounds, posts, comments, follows, news, conversations, messages, encrypted_key_backups, notifications, reports وغيرها.
-- تم إعداد bucket policies للصور والوسائط.
-- Cloudflare Pages project: `zero-day-community`، مرتبط بالمستودع والفرع أعلاه، والجذر `zero_day` وأمر البناء `npm run build` ومخرجات `dist`.
-- أُضيفت متغيرات Supabase العامة اللازمة للبناء إلى بيئتي Preview وProduction. لا توجد مفاتيح service_role أو أسرار خاصة في الواجهة.
+- تم التحقق باستعلام SQL من 22 جدولاً عاماً، وجميعها مفعّل فيها RLS، مع 53 سياسة RLS.
+- تم التحقق من وجود trigger إنشاء الحساب، وثلاثة Storage buckets، وRealtime publication لجدول posts.
+- Cloudflare Pages project: `zero-day-community` مرتبط بالمستودع. الجذر `zero_day`، أمر البناء `npm run build`، مخرجات `dist`.
+- تم نشر إصدار Pages بنجاح: [فتح الموقع](https://b6f3a1be.zero-day-community.pages.dev). حالة جميع المراحل queued/initialize/clone/build/deploy: success.
+- متغيرات Supabase العامة موجودة في بيئتي Preview وProduction؛ لا توجد مفاتيح service_role أو أسرار خاصة في المتصفح.
+- GitHub Actions run رقم 47495756348 نجح: npm install، typecheck، Vitest، build.
+- Supabase security issues: لا توجد findings عند مستوى warning أو critical بعد تحويل role predicate إلى SECURITY INVOKER.
 
 ## ملفات التطبيق
 - React 19 + TypeScript + Vite.
-- نقطة دخول وتطبيق ومصادقة وصفحة موجز متصلة بـ Supabase.
+- نقطة دخول وتطبيق ومصادقة وصفحة موجز متصلة بقاعدة البيانات وRealtime.
 - اختبارات وحدات للتحقق من المدخلات وGitHub Actions CI.
 - رؤوس أمان وSPA fallback.
 
-## ما لم يكتمل أو لم يُختبر
-- آخر نشر Pages كان `skipped: path_config` قبل إزالة مرشحات المسارات؛ يلزم التحقق من النشر التالي.
-- لم يتم تشغيل build أو Vitest من بيئة محلية هنا. GitHub Actions سيقدم نتيجة التنفيذ عند اكتماله.
+## ما لم يكتمل
 - لا توجد بعد لوحة إدارة كاملة، ملفات شخصية قابلة للتعديل، إدارة الشارات والخلفيات، التفاعلات والتعليقات في الواجهة، بحث شامل أو مركز إشعارات مكتمل.
 - الأخبار لم تُربط بمهمة RSS مجدولة بعد.
 - الدردشة UI والبروتوكول Signal لم يكتمل دمجهما. جداول الرسائل مصممة لحفظ ciphertext فقط؛ **لا تدّعِ أن E2EE مفعّل**.
 - لم يُنشأ حساب ADMIN. يجب التحقق من الحساب المقصود أولاً ثم تعيين الدور من إجراء آمن server-side.
-- لم يتم اختبار RLS بحسابات متعددة أو تدقيق أمني مستقل بعد.
+- تم فحص linter الأمني، لكن لم يتم اختبار RLS بحسابات متعددة أو تدقيق أمني مستقل بعد.
 
 ## تعليمات التشغيل
 - مجلد التطبيق: `zero_day`.
