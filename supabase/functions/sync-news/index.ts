@@ -1,31 +1,50 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { XMLParser } from "npm:fast-xml-parser@4.5.3";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", textNodeName: "#text", processEntities: true, htmlEntities: true });
 
-function plainText(value: string, max = 1200) {
-  const doc = new DOMParser().parseFromString(value, "text/html");
-  return (doc.body?.textContent || "").replace(/\s+/g, " ").trim().slice(0, max);
+function textValue(value: unknown, max = 1200): string {
+  if (value == null) return "";
+  const raw = typeof value === "string" || typeof value === "number"
+    ? String(value)
+    : typeof value === "object" && "#text" in value
+      ? String((value as Record<string, unknown>)["#text"] ?? "")
+      : "";
+  return raw.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
-function childText(node: Element, names: string[]) {
+function pick(item: Record<string, unknown>, names: string[]) {
   for (const name of names) {
-    const found = node.getElementsByTagName(name)[0];
-    if (found?.textContent?.trim()) return found.textContent.trim();
+    const value = textValue(item[name]);
+    if (value) return value;
   }
   return "";
 }
-function entryLink(node: Element) {
-  const link = node.getElementsByTagName("link")[0];
-  return link ? (link.getAttribute("href") || link.textContent?.trim() || "") : "";
+function linkValue(value: unknown) {
+  const values = Array.isArray(value) ? value : value ? [value] : [];
+  for (const item of values) {
+    if (typeof item === "string") return item.trim();
+    if (item && typeof item === "object") {
+      const row = item as Record<string, unknown>;
+      const href = String(row["@href"] || "");
+      if (href && (!row["@rel"] || row["@rel"] === "alternate")) return href;
+    }
+  }
+  return "";
 }
-function entryImage(node: Element) {
-  for (const tag of ["enclosure", "media:content", "media:thumbnail"]) {
-    const el = node.getElementsByTagName(tag)[0];
-    const url = el?.getAttribute("url");
-    if (url && /^https:\/\//i.test(url)) return url;
+function imageValue(item: Record<string, unknown>) {
+  for (const key of ["enclosure", "media:content", "media:thumbnail"]) {
+    const values = Array.isArray(item[key]) ? item[key] as unknown[] : item[key] ? [item[key]] : [];
+    for (const value of values) {
+      if (value && typeof value === "object") {
+        const url = String((value as Record<string, unknown>)["@url"] || "");
+        if (/^https:\/\//i.test(url)) return url;
+      }
+    }
   }
   return null;
 }
@@ -33,7 +52,9 @@ function safeFeedUrl(raw: string) {
   const url = new URL(raw);
   if (url.protocol !== "https:" || url.username || url.password) throw new Error("Feed URL must use HTTPS and cannot include credentials.");
   const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith("[") || host === "metadata.google.internal") throw new Error("Private or local feed hosts are not allowed.");
+  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith("[") || host === "metadata.google.internal") {
+    throw new Error("Private or local feed hosts are not allowed.");
+  }
   return url;
 }
 
@@ -69,20 +90,25 @@ Deno.serve(async (req: Request) => {
       if (length > 2_000_000) throw new Error("Feed is larger than 2 MB.");
       const xml = await response.text();
       if (xml.length > 2_000_000) throw new Error("Feed is larger than 2 MB.");
-      const doc = new DOMParser().parseFromString(xml, "application/xml");
-      if (doc.querySelector("parsererror")) throw new Error("Invalid XML feed.");
-      const nodes = [...doc.getElementsByTagName("item"), ...doc.getElementsByTagName("entry")].slice(0, 20);
+      const parsed = parser.parse(xml) as Record<string, unknown>;
+      const rss = parsed.rss as Record<string, unknown> | undefined;
+      const channel = rss?.channel as Record<string, unknown> | undefined;
+      const feed = parsed.feed as Record<string, unknown> | undefined;
+      const rawEntries = channel?.item ?? feed?.entry ?? [];
+      const entries = (Array.isArray(rawEntries) ? rawEntries : rawEntries ? [rawEntries] : []).slice(0, 20);
       let count = 0;
-      for (const item of nodes) {
-        const title = plainText(childText(item, ["title"]), 300);
-        const link = entryLink(item);
+      for (const raw of entries) {
+        if (!raw || typeof raw !== "object") continue;
+        const item = raw as Record<string, unknown>;
+        const title = pick(item, ["title"]);
+        const link = linkValue(item.link);
         if (!title || !/^https:\/\//i.test(link)) continue;
-        const externalId = childText(item, ["guid", "id"]) || link;
-        const summary = plainText(childText(item, ["description", "summary", "content", "content:encoded"]), 1200);
-        const published = childText(item, ["pubDate", "published", "updated", "dc:date"]);
+        const externalId = pick(item, ["guid", "id"]) || link;
+        const summary = pick(item, ["description", "summary", "content:encoded", "content"]);
+        const published = pick(item, ["pubDate", "published", "updated", "dc:date"]);
         const parsedDate = published ? new Date(published) : null;
         const publishedAt = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate.toISOString() : null;
-        const payload = { source_id: source.id, external_id: externalId.slice(0, 1000), title, summary, original_url: link, source_name: source.name, language: source.language, image_url: entryImage(item), published_at: publishedAt, status: "published" };
+        const payload = { source_id: source.id, external_id: externalId.slice(0, 1000), title: title.slice(0, 300), summary, original_url: link, source_name: source.name, language: source.language, image_url: imageValue(item), published_at: publishedAt, status: "published" };
         const { error } = await admin.from("news").upsert(payload, { onConflict: "source_id,external_id" });
         if (error) throw new Error(error.message);
         count++;
