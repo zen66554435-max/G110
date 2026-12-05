@@ -315,3 +315,6 @@ body:has(.community-chat-shell){overflow:hidden}
 @media(max-width:850px){.store-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.store-shell{padding:16px 12px}.store-header{align-items:flex-start}.store-hero{padding:16px}.store-grid{grid-template-columns:1fr 1fr;gap:9px}.store-item{padding:10px}.store-item-visual{min-height:92px}.store-item-foot{align-items:flex-start;flex-direction:column}.store-item-foot button{width:100%}.store-owned-row{flex-wrap:wrap}.store-owned-row>div{flex-basis:60%}}
 @media(max-width:380px){.store-grid{grid-template-columns:1fr}}
+
+.store-earn-note{padding:14px 18px;border-color:#1d6ca8;background:linear-gradient(100deg,#06203a99,#071321)}
+.store-earn-note p{margin:5px 0 0;line-height:1.6}
