@@ -1,3 +1,5 @@
+update public.ranks set animated=true, effects=coalesce(effects,'{}'::jsonb)||'{"shine":true,"emblemSpin":true}'::jsonb where slug in ('beginner','active','professional','expert','legend','admin');
+
 -- ZERO DAY community v2: open member chat room with explicit public-message semantics.
 -- This room is intentionally public to authenticated members; it is NOT E2EE.
 create table if not exists public.community_chat_members (
