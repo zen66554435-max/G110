@@ -153,9 +153,10 @@ export default function Chat(){
   {loading?<div className="panel empty">جارٍ تهيئة جهاز الدردشة…</div>:<section className="chat-layout">
    <aside className="panel chat-sidebar">
     <div className="chat-encryption-note"><strong>🔒 تشفير على الجهاز</strong><small>تُشفّر الرسائل قبل إرسالها باستخدام ECDH وAES‑GCM. لا يدعم هذا الإصدار Signal أو تعدد الأجهزة أو استعادة المفاتيح.</small></div>
-    <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث عن عضو لبدء محادثة…"/>
-    <div className="chat-people">{filteredPeople.map(person=><button key={person.id} className="chat-person" onClick={()=>void openConversation(person)}><span className="avatar">{person.avatar_url?<img src={person.avatar_url} alt=""/>:(person.display_name||person.username).slice(0,1)}</span><span><strong>{person.display_name||person.username}</strong><small>@{person.username}</small></span></button>)}</div>}
     <h3>الأعضاء · ابدأ محادثة</h3>
+    <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="تصفية الأعضاء…"/>
+    <div className="chat-people">{filteredPeople.map(person=><button key={person.id} className="chat-person" onClick={()=>void openConversation(person)}><span className="avatar">{person.avatar_url?<img src={person.avatar_url} alt=""/>:(person.display_name||person.username).slice(0,1)}</span><span><strong>{person.display_name||person.username}</strong><small>@{person.username}</small></span></button>)}</div>
+    <h3>محادثاتك</h3>
     {conversations.map(conversation=><button key={conversation.id} className={active?.id===conversation.id?"chat-person selected":"chat-person"} onClick={()=>setActive(conversation)}><span className="avatar">{conversation.other?.avatar_url?<img src={conversation.other.avatar_url} alt=""/>:(conversation.other?.display_name||conversation.other?.username||"Z").slice(0,1)}</span><span><strong>{conversation.other?.display_name||conversation.other?.username||"عضو"}</strong><small>@{conversation.other?.username||"member"}</small></span></button>)}
     {!conversations.length&&<p className="muted tiny">لا توجد محادثات بعد. ابحث عن عضو لبدء محادثة.</p>}
    </aside>
