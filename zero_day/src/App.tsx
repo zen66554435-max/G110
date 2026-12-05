@@ -4,6 +4,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Home from "./pages/Home";
+import Admin from "./pages/Admin";
 
 export default function App() {
   return <Routes>
@@ -12,6 +13,7 @@ export default function App() {
     <Route path="/register" element={<Register />} />
     <Route element={<ProtectedRoute />}>
       <Route path="/home" element={<Home />} />
+      <Route path="/admin" element={<Admin />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
