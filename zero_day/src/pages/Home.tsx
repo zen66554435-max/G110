@@ -3,6 +3,7 @@ import { Link,useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "../lib/supabase";
 import { getOrCreateIdentity } from "../lib/chat-crypto";
+import RankBadge from "../components/RankBadge";
 
 type Rank = { id:string; slug:string; name_ar:string; name_en:string; color:string; frame_style:string; icon:string; animated:boolean; priority:number };
 type Background = { id:string; name_ar:string; name_en:string; image_url:string; section:string; sort_order:number };
@@ -18,13 +19,6 @@ type PostMedia = { id:string; post_id:string; storage_path:string; media_type:"i
 
 const EMOJIS = ["❤️","👍","😂","😮","😢","🔥","👏"];
 const PROFILE_SELECT = "id,username,display_name,avatar_url,bio,rank_id,profile_background_id,ranks(id,slug,name_ar,name_en,color,frame_style,icon,animated,priority)";
-
-function RankBadge({rank}:{rank:Rank|null|undefined}) {
-  if(!rank)return null;
-  return <span className={`rank-badge rank-${rank.frame_style}${rank.animated?" rank-animated":""}`} style={{"--rank-color":rank.color} as React.CSSProperties} title={rank.name_ar}>
-    <span className="rank-emblem" aria-hidden="true">{rank.icon==="crown"?"♛":rank.icon==="star"?"✦":rank.icon==="activity"?"⌁":rank.icon==="award"?"✧":"◈"}</span>{rank.name_ar}
-  </span>;
-}
 
 export default function Home() {
   const navigate = useNavigate();
