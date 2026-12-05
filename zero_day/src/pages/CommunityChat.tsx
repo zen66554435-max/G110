@@ -36,7 +36,7 @@ export default function CommunityChat(){
   setLoading(false);
  })();return()=>{alive=false;if(channel)void getSupabase().removeChannel(channel);};},[navigate,load]);
  useEffect(()=>{bottom.current?.scrollIntoView({behavior:"smooth",block:"end"});},[messages]);
- async function send(e:FormEvent){e.preventDefault();const body=draft.trim();if(!body||!userId)return;setSending(true);setError("");const {error:err}=await getSupabase().from("community_chat_messages").insert({sender_id:userId,body});if(err)setError(err.message);else{setDraft("");await load();}setSending(false);}
+ async function send(e:FormEvent){e.preventDefault();const body=draft.trim();if(!body||!userId)return;setSending(true);setError("");const {error:err}=await getSupabase().from("community_chat_messages").insert({sender_id:userId,body});if(err)setError(err.message);else setDraft("");setSending(false);}
  async function remove(id:string){const {error:err}=await getSupabase().from("community_chat_messages").delete().eq("id",id);if(err)setError(err.message);else setMessages(rows=>rows.filter(m=>m.id!==id));}
  return <main className="community-chat-shell">
   <header className="chat-header"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">PUBLIC COMMUNITY ROOM</span><h1>Zero Day Chat</h1></div><div className="community-chat-header-actions"><Link className="ghost-btn small" to="/chat">الخاص المشفّر</Link><Link className="ghost-btn small" to="/members">الأعضاء</Link></div></header>
