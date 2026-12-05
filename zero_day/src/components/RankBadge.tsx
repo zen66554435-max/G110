@@ -5,7 +5,7 @@ function safeRankHtml(source:string){
  if(typeof DOMParser==="undefined")return "";
  const doc=new DOMParser().parseFromString(source,"text/html");
  const clean=(node:Node):string=>Array.from(node.childNodes).map(child=>{
-  if(child.nodeType===Node.TEXT_NODE)return child.textContent||"";
+  if(child.nodeType===Node.TEXT_NODE)return (child.textContent||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   if(!(child instanceof HTMLElement)||!ALLOWED_TAGS.has(child.tagName))return Array.from(child.childNodes).map(clean).join("");
   const attrs:string[]=[];
   if(child.hasAttribute("class")){const cls=(child.getAttribute("class")||"").split(/\\s+/).filter(x=>/^[a-zA-Z0-9_-]{1,32}$/.test(x)).slice(0,4).join(" ");if(cls)attrs.push('class="'+cls+'"');}
