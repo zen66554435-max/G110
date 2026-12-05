@@ -49,6 +49,10 @@ export default function Home() {
   const [followed,setFollowed] = useState<string[]>([]);
   const [body,setBody] = useState("");
   const [commentDrafts,setCommentDrafts] = useState<Record<string,string>>({});
+  const [editingPostId,setEditingPostId] = useState<string|null>(null);
+  const [editingPostBody,setEditingPostBody] = useState("");
+  const [editingCommentId,setEditingCommentId] = useState<string|null>(null);
+  const [editingCommentBody,setEditingCommentBody] = useState("");
   const [search,setSearch] = useState("");
   const [displayName,setDisplayName] = useState("");
   const [bio,setBio] = useState("");
@@ -200,6 +204,37 @@ export default function Home() {
     setBusy(false);
   }
 
+  async function savePostEdit(postId:string){
+    const value=editingPostBody.trim();if(!isAdmin||!value)return;setBusy(true);setError("");
+    const {error:err}=await getSupabase().from("posts").update({body:value,updated_at:new Date().toISOString()}).eq("id",postId);
+    if(err)setError(err.message);else{setPosts(items=>items.map(item=>item.id===postId?{...item,body:value}:item));setEditingPostId(null);setEditingPostBody("");setNotice("تم تعديل المنشور.");}
+    setBusy(false);
+  }
+
+  async function deletePost(postId:string){
+    if(!isAdmin||!window.confirm("تأكيد حذف المنشور وجميع تعليقاته ومرفقاته؟"))return;setBusy(true);setError("");
+    const db=getSupabase();const {data:media}=await db.from("post_media").select("storage_path").eq("post_id",postId);
+    const paths=(media??[]).map(item=>item.storage_path);
+    const {error:err}=await db.from("posts").delete().eq("id",postId);
+    if(err)setError(err.message);else{if(paths.length){const {error:storageError}=await db.storage.from("post-media").remove(paths);if(storageError)setError("تم حذف المنشور، لكن تعذر تنظيف بعض المرفقات: "+storageError.message);}
+      setPosts(items=>items.filter(item=>item.id!==postId));setComments(items=>items.filter(item=>item.post_id!==postId));setPostMedia(items=>items.filter(item=>item.post_id!==postId));setReactions(items=>items.filter(item=>item.post_id!==postId));setNotice("تم حذف المنشور.");}
+    setBusy(false);
+  }
+
+  async function saveCommentEdit(commentId:string){
+    const value=editingCommentBody.trim();if(!isAdmin||!value)return;setBusy(true);setError("");
+    const {error:err}=await getSupabase().from("comments").update({body:value}).eq("id",commentId);
+    if(err)setError(err.message);else{setComments(items=>items.map(item=>item.id===commentId?{...item,body:value}:item));setEditingCommentId(null);setEditingCommentBody("");setNotice("تم تعديل التعليق.");}
+    setBusy(false);
+  }
+
+  async function deleteComment(commentId:string){
+    if(!isAdmin||!window.confirm("تأكيد حذف التعليق؟"))return;setBusy(true);setError("");
+    const {error:err}=await getSupabase().from("comments").delete().eq("id",commentId);
+    if(err)setError(err.message);else{setComments(items=>items.filter(item=>item.id!==commentId));setNotice("تم حذف التعليق.");}
+    setBusy(false);
+  }
+
   async function addComment(postId:string){
     const value=(commentDrafts[postId]||"").trim();if(!value||!user)return;
     setBusy(true);const {error:err}=await getSupabase().from("comments").insert({post_id:postId,author_id:user.id,body:value});
@@ -334,14 +369,15 @@ export default function Home() {
             <div className="post-author"><CosmeticAvatar src={post.profiles?.avatar_url} fallback={post.profiles?.display_name||post.profiles?.username||"Z"} cosmetics={post.profiles?.member_cosmetics}/><div className="author-meta"><Link to={post.profiles?.username?"/profile/"+encodeURIComponent(post.profiles.username):"/members"}><strong style={{color:getMemberNameColor(post.profiles?.member_cosmetics)}}>{post.profiles?.display_name||post.profiles?.username||"عضو"}</strong></Link><p className="muted tiny">@{post.profiles?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p><RankBadge rank={post.profiles?.ranks}/></div>
               {user&&post.author_id!==user.id&&<button className="ghost-btn small" disabled={busy} onClick={()=>void toggleFollow(post.author_id)}>{followed.includes(post.author_id)?"إلغاء المتابعة":"متابعة"}</button>}
               <button className="icon-btn" title={savedPostIds.includes(post.id)?"إزالة من المحفوظات":"حفظ المنشور"} onClick={()=>void savePost(post.id)}>{savedPostIds.includes(post.id)?"★":"☆"}</button>
-              {post.author_id!==user?.id&&<button className="link-button" type="button" onClick={()=>{setReportingPost(reportingPost===post.id?null:post.id);setReportDetails("");}}>إبلاغ</button>}
+              {isAdmin&&<><button className="link-button" type="button" onClick={()=>{setEditingPostId(post.id);setEditingPostBody(post.body);}}>تعديل المنشور</button><button className="link-button" type="button" onClick={()=>void deletePost(post.id)}>حذف المنشور</button></>}
+              {post.author_id!==user?.id&&!isAdmin&&<button className="link-button" type="button" onClick={()=>{setReportingPost(reportingPost===post.id?null:post.id);setReportDetails("");}}>إبلاغ</button>}
             </div>
             {post.category_id&&<span className="post-category">{categories.find(category=>category.id===post.category_id)?.name_ar||"تصنيف"}</span>}
-            <LongText text={post.body}/>
+            {editingPostId===post.id&&isAdmin?<div className="admin-content-edit"><textarea value={editingPostBody} onChange={e=>setEditingPostBody(e.target.value)} rows={4} maxLength={20000}/><div><button className="primary-btn small" type="button" disabled={busy||!editingPostBody.trim()} onClick={()=>void savePostEdit(post.id)}>حفظ التعديل</button><button className="ghost-btn small" type="button" onClick={()=>{setEditingPostId(null);setEditingPostBody("");}}>إلغاء</button></div></div>:<LongText text={post.body}/>}
             {!!postMedia.filter(media=>media.post_id===post.id).length&&<div className="post-media-grid">{postMedia.filter(media=>media.post_id===post.id).map(media=>{const url=getSupabase().storage.from("post-media").getPublicUrl(media.storage_path).data.publicUrl;return media.media_type==="image"?<a key={media.id} href={url} target="_blank" rel="noreferrer"><img src={url} alt="مرفق المنشور" loading="lazy"/></a>:media.media_type==="video"?<video key={media.id} src={url} controls preload="metadata"/>:<a key={media.id} className="file-attachment" href={url} target="_blank" rel="noreferrer">فتح ملف PDF</a>;})}</div>}
             <div className="reaction-row">{EMOJIS.map(emoji=>{const count=postReactions.filter(r=>r.reaction===emoji).length;const mine=postReactions.some(r=>r.user_id===user?.id&&r.reaction===emoji);return <button key={emoji} className={mine?"reaction active":"reaction"} disabled={busy} onClick={()=>void toggleReaction(post.id,emoji)}>{emoji} <span>{count}</span></button>;})}</div>
             {reportingPost===post.id&&<form className="report-form" onSubmit={e=>{e.preventDefault();void submitReport(post.id);}}><label>سبب البلاغ<select value={reportReason} onChange={e=>setReportReason(e.target.value)}><option>محتوى غير مناسب</option><option>تحرش أو إساءة</option><option>معلومات مضللة</option><option>انتهاك خصوصية</option><option>رسائل مزعجة أو احتيال</option><option>محتوى ضار أو مخالف</option></select></label><label>تفاصيل إضافية<textarea value={reportDetails} onChange={e=>setReportDetails(e.target.value)} rows={2} maxLength={4000} placeholder="اشرح سبب البلاغ (اختياري)…"/></label><div><button className="primary-btn small" disabled={busy}>إرسال البلاغ</button><button className="ghost-btn small" type="button" onClick={()=>setReportingPost(null)}>إلغاء</button></div></form>}
-            <div className="comment-list">{postComments.map(c=><div className="comment" key={c.id}><strong>{c.profiles?.display_name||c.profiles?.username||"عضو"}</strong><RankBadge rank={c.profiles?.ranks}/><span>{c.body}</span><time>{new Date(c.created_at).toLocaleTimeString()}</time></div>)}</div>
+            <div className="comment-list">{postComments.map(c=><div className="comment" key={c.id}><strong>{c.profiles?.display_name||c.profiles?.username||"عضو"}</strong><RankBadge rank={c.profiles?.ranks}/>{editingCommentId===c.id&&isAdmin?<div className="admin-content-edit"><textarea value={editingCommentBody} onChange={e=>setEditingCommentBody(e.target.value)} rows={2} maxLength={8000}/><button className="primary-btn small" type="button" disabled={busy||!editingCommentBody.trim()} onClick={()=>void saveCommentEdit(c.id)}>حفظ</button><button className="ghost-btn small" type="button" onClick={()=>{setEditingCommentId(null);setEditingCommentBody("");}}>إلغاء</button></div>:<span>{c.body}</span>}<time>{new Date(c.created_at).toLocaleTimeString()}</time>{isAdmin&&<span className="admin-comment-actions"><button className="link-button" type="button" onClick={()=>{setEditingCommentId(c.id);setEditingCommentBody(c.body);}}>تعديل</button><button className="link-button" type="button" onClick={()=>void deleteComment(c.id)}>حذف</button></span>}</div>)}</div>
             <form className="comment-form" onSubmit={e=>{e.preventDefault();void addComment(post.id);}}><input value={commentDrafts[post.id]||""} onChange={e=>setCommentDrafts(v=>({...v,[post.id]:e.target.value}))} maxLength={8000} placeholder="اكتب تعليقاً…" /><button className="ghost-btn small" disabled={busy||!(commentDrafts[post.id]||"").trim()}>تعليق</button></form>
           </article>;
         })}
