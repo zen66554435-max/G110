@@ -9,7 +9,8 @@ type StoredMessage={id:string;conversation_id:string;sender_id:string;ciphertext
 type VisibleMessage=StoredMessage & {plain:string};
 
 export default function Chat(){
- const navigate=useNavigate();\n const [searchParams,setSearchParams]=useSearchParams();
+ const navigate=useNavigate();
+ const [searchParams,setSearchParams]=useSearchParams();
  const [userId,setUserId]=useState("");
  const [identity,setIdentity]=useState<{privateKey:CryptoKey;publicKey:string;deviceId:string}|null>(null);
  const [people,setPeople]=useState<Person[]>([]);
@@ -77,7 +78,14 @@ export default function Chat(){
    if(alive)setLoading(false);
   })();
   return ()=>{alive=false;};
- },[navigate,loadPeople,loadConversations]);\n\n useEffect(()=>{\n  const target=searchParams.get("to");\n  if(!target||!userId||!people.length)return;\n  const person=people.find(p=>p.username===target);\n  if(person){void openConversation(person);setSearchParams({}, {replace:true});}\n },[searchParams,userId,people,setSearchParams]);
+ },[navigate,loadPeople,loadConversations]);
+
+ useEffect(()=>{
+  const target=searchParams.get("to");
+  if(!target||!userId||!people.length)return;
+  const person=people.find(p=>p.username===target);
+  if(person){void openConversation(person);setSearchParams({}, {replace:true});}
+ },[searchParams,userId,people,setSearchParams]);
 
  useEffect(()=>{
   if(!active||!identity||!userId)return;
