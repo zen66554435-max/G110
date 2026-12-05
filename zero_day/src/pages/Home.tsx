@@ -4,8 +4,9 @@ import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "../lib/supabase";
 import { getOrCreateIdentity } from "../lib/chat-crypto";
 import RankBadge from "../components/RankBadge";
+import LongText from "../components/LongText";
 
-type Rank = { id:string; slug:string; name_ar:string; name_en:string; color:string; frame_style:string; icon:string; animated:boolean; priority:number };
+type Rank = { id:string; slug:string; name_ar:string; name_en:string; color:string; frame_style:string; icon:string; animated:boolean; priority:number; html_template?:string };
 type Background = { id:string; name_ar:string; name_en:string; image_url:string; section:string; sort_order:number };
 type Profile = { id:string; username:string; display_name:string; avatar_url:string|null; bio:string; rank_id:string|null; profile_background_id:string|null; ranks:Rank|null };
 type Post = { id:string; author_id:string; category_id:string|null; body:string; created_at:string; profiles:Profile|null };
@@ -18,7 +19,7 @@ type PostMedia = { id:string; post_id:string; storage_path:string; media_type:"i
 
 
 const EMOJIS = ["❤️","👍","😂","😮","😢","🔥","👏"];
-const PROFILE_SELECT = "id,username,display_name,avatar_url,bio,rank_id,profile_background_id,ranks(id,slug,name_ar,name_en,color,frame_style,icon,animated,priority)";
+const PROFILE_SELECT = "id,username,display_name,avatar_url,bio,rank_id,profile_background_id,ranks(id,slug,name_ar,name_en,color,frame_style,icon,animated,priority,html_template)";
 
 export default function Home() {
   const navigate = useNavigate();
@@ -335,7 +336,7 @@ export default function Home() {
               {post.author_id!==user?.id&&<button className="link-button" type="button" onClick={()=>{setReportingPost(reportingPost===post.id?null:post.id);setReportDetails("");}}>إبلاغ</button>}
             </div>
             {post.category_id&&<span className="post-category">{categories.find(category=>category.id===post.category_id)?.name_ar||"تصنيف"}</span>}
-            <p className="post-body">{post.body}</p>
+            <LongText text={post.body}/>
             {!!postMedia.filter(media=>media.post_id===post.id).length&&<div className="post-media-grid">{postMedia.filter(media=>media.post_id===post.id).map(media=>{const url=getSupabase().storage.from("post-media").getPublicUrl(media.storage_path).data.publicUrl;return media.media_type==="image"?<a key={media.id} href={url} target="_blank" rel="noreferrer"><img src={url} alt="مرفق المنشور" loading="lazy"/></a>:media.media_type==="video"?<video key={media.id} src={url} controls preload="metadata"/>:<a key={media.id} className="file-attachment" href={url} target="_blank" rel="noreferrer">فتح ملف PDF</a>;})}</div>}
             <div className="reaction-row">{EMOJIS.map(emoji=>{const count=postReactions.filter(r=>r.reaction===emoji).length;const mine=postReactions.some(r=>r.user_id===user?.id&&r.reaction===emoji);return <button key={emoji} className={mine?"reaction active":"reaction"} disabled={busy} onClick={()=>void toggleReaction(post.id,emoji)}>{emoji} <span>{count}</span></button>;})}</div>
             {reportingPost===post.id&&<form className="report-form" onSubmit={e=>{e.preventDefault();void submitReport(post.id);}}><label>سبب البلاغ<select value={reportReason} onChange={e=>setReportReason(e.target.value)}><option>محتوى غير مناسب</option><option>تحرش أو إساءة</option><option>معلومات مضللة</option><option>انتهاك خصوصية</option><option>رسائل مزعجة أو احتيال</option><option>محتوى ضار أو مخالف</option></select></label><label>تفاصيل إضافية<textarea value={reportDetails} onChange={e=>setReportDetails(e.target.value)} rows={2} maxLength={4000} placeholder="اشرح سبب البلاغ (اختياري)…"/></label><div><button className="primary-btn small" disabled={busy}>إرسال البلاغ</button><button className="ghost-btn small" type="button" onClick={()=>setReportingPost(null)}>إلغاء</button></div></form>}
