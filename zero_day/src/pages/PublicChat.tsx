@@ -4,13 +4,13 @@ import { getSupabase } from "../lib/supabase";
 import RankBadge from "../components/RankBadge";
 
 type Message={id:string;sender_id:string;body:string;created_at:string;deleted_at:string|null};
-type Person={id:string;username:string;display_name:string;avatar_url:string|null;ranks:{name_ar:string;color:string;frame_style:string;icon:string;animated:boolean}|{name_ar:string;color:string;frame_style:string;icon:string;animated:boolean}[]|null};
+type Person={id:string;username:string;display_name:string;avatar_url:string|null;ranks:{slug:string;name_ar:string;color:string;frame_style:string;icon:string;animated:boolean}|{name_ar:string;color:string;frame_style:string;icon:string;animated:boolean}[]|null};
 type Visible=Message&{person:Person|null};
 
 export default function PublicChat(){
  const navigate=useNavigate();const [userId,setUserId]=useState("");const [draft,setDraft]=useState("");const [messages,setMessages]=useState<Visible[]>([]);
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");const [isAdmin,setIsAdmin]=useState(false);
- const load=useCallback(async()=>{const db=getSupabase();const {data,error:err}=await db.from("community_chat_messages").select("id,sender_id,body,created_at,deleted_at").is("deleted_at",null).order("created_at",{ascending:false}).limit(100);if(err){setError(err.message);return;}const rows=(data??[]) as Message[];const ids=[...new Set(rows.map(m=>m.sender_id))];const {data:people}=ids.length?await db.from("profiles").select("id,username,display_name,avatar_url,ranks(name_ar,color,frame_style,icon,animated)").in("id",ids):{data:[] as Person[]};const map=new Map((people??[]).map(p=>[p.id,p as Person]));setMessages(rows.reverse().map(m=>({...m,person:map.get(m.sender_id)||null})));},[]);
+ const load=useCallback(async()=>{const db=getSupabase();const {data,error:err}=await db.from("community_chat_messages").select("id,sender_id,body,created_at,deleted_at").is("deleted_at",null).order("created_at",{ascending:false}).limit(100);if(err){setError(err.message);return;}const rows=(data??[]) as Message[];const ids=[...new Set(rows.map(m=>m.sender_id))];const {data:people}=ids.length?await db.from("profiles").select("id,username,display_name,avatar_url,ranks(slug,name_ar,color,frame_style,icon,animated)").in("id",ids):{data:[] as Person[]};const map=new Map((people??[]).map(p=>[p.id,p as Person]));setMessages(rows.reverse().map(m=>({...m,person:map.get(m.sender_id)||null})));},[]);
  useEffect(()=>{let alive=true;(async()=>{const db=getSupabase();const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){navigate("/login",{replace:true});return;}if(!alive)return;setUserId(user.id);const {data:role}=await db.rpc("has_role",{_user_id:user.id,_role:"admin"});if(role===true)setIsAdmin(true);
   const {error:joinError}=await db.from("community_chat_members").insert({room_slug:"zero-day-chat",user_id:user.id});if(joinError&&joinError.code!=="23505"){setError(joinError.message);setLoading(false);return;}
   await load();if(alive)setLoading(false);
