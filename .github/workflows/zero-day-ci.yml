@@ -1,0 +1,30 @@
+name: ZERO DAY CI
+on:
+  push:
+    branches: [zero-day/platform-foundation]
+    paths:
+      - "zero_day/**"
+      - "supabase/**"
+      - ".github/workflows/zero-day-ci.yml"
+  pull_request:
+    branches: [zero-day/platform-foundation]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: zero_day
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: zero_day/package-lock.json
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
