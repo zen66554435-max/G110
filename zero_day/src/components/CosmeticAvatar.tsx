@@ -8,7 +8,7 @@ type MemberCosmetic = {
 };
 export type MemberCosmetics = MemberCosmetic | MemberCosmetic[] | null;
 
-export function getMemberNameColor(cosmetics:MemberCosmetics){
+export function getMemberNameColor(cosmetics:MemberCosmetics | undefined){
   const item=Array.isArray(cosmetics)?cosmetics[0]:cosmetics;
   return item?.equipped_name_color||undefined;
 }
