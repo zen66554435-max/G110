@@ -216,3 +216,9 @@
  .chat-header-links{flex-direction:column;align-items:stretch}
  .chat-header-links a{white-space:nowrap;text-align:center}
 }
+
+.public-chat-shell{display:flex;flex-direction:column;gap:10px}
+.public-chat-shell .public-room-banner{flex:0 0 auto}
+.public-chat-shell .public-room{flex:1 1 0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.public-chat-shell .public-room-messages{min-height:0;overflow:auto;overscroll-behavior:contain}
+.public-chat-shell .public-room-compose textarea{max-height:150px}
