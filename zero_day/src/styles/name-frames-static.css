@@ -1,0 +1,14 @@
+/* ZERO DAY — static member name frames */
+.zd-name-frame{
+  animation:none!important;
+  box-shadow:0 0 10px color-mix(in srgb,var(--zd-frame-color) 38%,transparent);
+}
+.zd-name-frame::before{
+  animation:none!important;
+  background:var(--zd-frame-color);
+  opacity:.22;
+}
+.zd-name-frame::after{
+  animation:none!important;
+  display:none;
+}
