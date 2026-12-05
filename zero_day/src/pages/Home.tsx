@@ -64,7 +64,7 @@ export default function Home() {
     setIsAdmin(adminRole===true);
     const [p,f,n,following,bg,notifs,cats] = await Promise.all([
       db.from("profiles").select(PROFILE_SELECT).eq("id",current.id).maybeSingle(),
-      db.from("posts").select(`id,author_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("status","published").eq("visibility","public").order("pinned",{ascending:false}).order("created_at",{ascending:false}).limit(40),
+      db.from("posts").select(`id,author_id,category_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("status","published").eq("visibility","public").order("pinned",{ascending:false}).order("created_at",{ascending:false}).limit(40),
       db.from("news").select("id,title,summary,source_name,original_url,published_at,image_url").eq("status","published").order("published_at",{ascending:false}).limit(5),
       db.from("follows").select("following_id").eq("follower_id",current.id),
       db.from("backgrounds").select("id,name_ar,name_en,image_url,section,sort_order").eq("active",true).eq("section","profile").order("sort_order"),
