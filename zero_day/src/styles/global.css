@@ -572,25 +572,23 @@ main,section,article,header,footer,nav,aside,
 }
 
 
-/* ZERO DAY — animated purchasable member name frames */
+/* ZERO DAY — name frames with travelling edge lights (the frame itself never rotates) */
 .zd-name-frame{
  --zd-frame-color:#45eaff;position:relative;display:inline-flex;align-items:center;justify-content:center;isolation:isolate;
  padding:4px 10px;margin:1px 2px;border:1px solid var(--zd-frame-color);border-radius:6px;
  background:linear-gradient(120deg,#07111d,#0b1725);color:inherit;line-height:1.5;white-space:nowrap;
  box-shadow:0 0 9px color-mix(in srgb,var(--zd-frame-color) 35%,transparent);
- animation:zd-name-breathe 2.6s ease-in-out infinite;
 }
-.zd-name-frame::before{
- content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;padding:1px;
- background:conic-gradient(from 0deg,transparent 0 65%,var(--zd-frame-color) 78%,#fff 83%,transparent 92%);
- -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
- -webkit-mask-composite:xor;mask-composite:exclude;
- animation:zd-name-border-spin 2.8s linear infinite;pointer-events:none;
+.zd-name-frame::before,.zd-name-frame::after{
+ content:"";position:absolute;top:0;left:0;width:19px;height:3px;border-radius:99px;
+ background:linear-gradient(90deg,transparent,#fff,var(--zd-frame-color));
+ box-shadow:0 0 7px var(--zd-frame-color),0 0 13px var(--zd-frame-color);
+ offset-path:inset(0 round 6px);offset-anchor:center;offset-rotate:auto;
+ offset-distance:0%;animation:zd-edge-travel 3.2s linear infinite;pointer-events:none;z-index:2;
 }
 .zd-name-frame::after{
- content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
- background:linear-gradient(110deg,transparent 20%,#fff8 48%,transparent 68%);
- background-size:220% 100%;animation:zd-name-sweep 3.2s linear infinite;pointer-events:none;
+ width:7px;height:2px;animation-duration:2.1s;animation-delay:-1s;
+ background:#fff;box-shadow:0 0 6px #fff,0 0 12px var(--zd-frame-color);
 }
 .zd-name-frame-neon-flow{--zd-frame-color:#45eaff;border-radius:3px}
 .zd-name-frame-red-storm{--zd-frame-color:#ff496b;border-radius:2px;background:#190811}
@@ -598,11 +596,9 @@ main,section,article,header,footer,nav,aside,
 .zd-name-frame-purple-vision{--zd-frame-color:#bd78ff;border-radius:12px;background:#120b1d}
 .zd-name-frame-ice-matrix{--zd-frame-color:#c8f5ff;border-radius:0;background:#0b1820}
 .zd-name-frame-emerald{--zd-frame-color:#48ffc0;border-radius:12px 3px;background:#071711}
+.zd-name-frame-solar-flare{--zd-frame-color:#ff9b42;border-radius:8px;background:#1b1008;box-shadow:0 0 12px #ff8b3555}
+.zd-name-frame-arctic-pulse{--zd-frame-color:#8cecff;border-radius:2px;background:#071923;border-style:double;box-shadow:0 0 12px #64dfff55}
+.zd-name-frame-toxic-trail{--zd-frame-color:#a4ff45;border-radius:10px 2px;background:#0c1908;box-shadow:0 0 12px #9dff3f55}
 .store-name-frame-preview{font-size:1.1rem;padding:9px 15px}
-@keyframes zd-name-border-spin{to{transform:rotate(360deg)}}
-@keyframes zd-name-sweep{from{background-position:200% 0}to{background-position:-200% 0}}
-@keyframes zd-name-breathe{
- 0%,100%{box-shadow:0 0 6px color-mix(in srgb,var(--zd-frame-color) 25%,transparent)}
- 50%{box-shadow:0 0 17px color-mix(in srgb,var(--zd-frame-color) 65%,transparent),0 0 26px color-mix(in srgb,var(--zd-frame-color) 18%,transparent)}
-}
-@media(prefers-reduced-motion:reduce){.zd-name-frame,.zd-name-frame::before,.zd-name-frame::after{animation:none!important}}
+@keyframes zd-edge-travel{to{offset-distance:100%}}
+@media(prefers-reduced-motion:reduce){.zd-name-frame::before,.zd-name-frame::after{animation:none!important}}
