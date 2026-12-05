@@ -80,7 +80,7 @@ export default function Shop(){
  async function createItem(e:FormEvent){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   const slug=draft.slug.toLowerCase().trim().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
-  const config=draft.kind==="color"?{value:draft.color}:draft.kind==="frame"?{style:slug}:draft.kind==="background"?{style:slug}:{effect:slug};
+  const config=draft.kind==="color"?{value:draft.color}:{style:slug};
   const {error:err}=await getSupabase().from("store_items").insert({slug,name_ar:draft.name_ar.trim(),description:draft.description.trim(),kind:draft.kind,rarity:draft.rarity,price_points:draft.price_points,config,active:true,sort_order:items.length*10+10});
   if(err)setError(err.message);else{setNotice("تمت إضافة المنتج للمتجر.");setDraft({slug:"",name_ar:"",description:"",kind:"color",rarity:"common",price_points:300,color:"#20BFFF"});await load();}
   setBusy(false);
