@@ -38,6 +38,8 @@ export default function Home() {
   const [news,setNews] = useState<News[]>([]);
   const [categories,setCategories] = useState<Category[]>([]);
   const [selectedCategory,setSelectedCategory] = useState("");
+  const [savedPostIds,setSavedPostIds] = useState<string[]>([]);
+  const [showSavedOnly,setShowSavedOnly] = useState(false);
   const [reportingPost,setReportingPost] = useState<string|null>(null);
   const [reportReason,setReportReason] = useState("محتوى غير مناسب");
   const [reportDetails,setReportDetails] = useState("");
@@ -65,14 +67,15 @@ export default function Home() {
     setUser(current);
     const {data:adminRole}=await db.rpc("has_role",{_user_id:current.id,_role:"admin"});
     setIsAdmin(adminRole===true);
-    const [p,f,n,following,bg,notifs,cats] = await Promise.all([
+    const [p,f,n,following,bg,notifs,cats,saved] = await Promise.all([
       db.from("profiles").select(PROFILE_SELECT).eq("id",current.id).maybeSingle(),
       db.from("posts").select(`id,author_id,category_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("status","published").eq("visibility","public").order("pinned",{ascending:false}).order("created_at",{ascending:false}).limit(40),
       db.from("news").select("id,title,summary,source_name,original_url,published_at,image_url").eq("status","published").order("published_at",{ascending:false}).limit(5),
       db.from("follows").select("following_id").eq("follower_id",current.id),
       db.from("backgrounds").select("id,name_ar,name_en,image_url,section,sort_order").eq("active",true).eq("section","profile").order("sort_order"),
       db.from("notifications").select("id,kind,entity_type,entity_id,payload,read_at,created_at").order("created_at",{ascending:false}).limit(30),
-      db.from("forum_categories").select("id,slug,name_ar,name_en,icon,sort_order").eq("active",true).order("sort_order")
+      db.from("forum_categories").select("id,slug,name_ar,name_en,icon,sort_order").eq("active",true).order("sort_order"),
+      db.from("saved_posts").select("post_id").eq("user_id",current.id)
     ]);
     if(p.error)setError(p.error.message);
     else if(p.data){setProfile(p.data as unknown as Profile);setDisplayName(p.data.display_name||"");setBio(p.data.bio||"");}
@@ -93,6 +96,7 @@ export default function Home() {
     }
     if(!n.error)setNews((n.data??[]) as News[]);
     if(!cats.error)setCategories((cats.data??[]) as Category[]);
+    if(!saved.error)setSavedPostIds((saved.data??[]).map((item:{post_id:string})=>item.post_id));
     if(!bg.error)setBackgrounds((bg.data??[]) as Background[]);
     if(!notifs.error)setNotifications((notifs.data??[]) as Notification[]);
     if(!following.error)setFollowed((following.data??[]).map((x:{following_id:string})=>x.following_id));
@@ -111,7 +115,7 @@ export default function Home() {
     return ()=>{void db.removeChannel(channel);};
   },[load]);
 
-  const filteredPosts=useMemo(()=>posts.filter(p=>(!selectedCategory||p.category_id===selectedCategory)&&(p.body.toLocaleLowerCase().includes(search.toLocaleLowerCase())||p.profiles?.username.toLocaleLowerCase().includes(search.toLocaleLowerCase()))),[posts,search,selectedCategory]);
+  const filteredPosts=useMemo(()=>posts.filter(p=>(!showSavedOnly||savedPostIds.includes(p.id))&&(!selectedCategory||p.category_id===selectedCategory)&&(p.body.toLocaleLowerCase().includes(search.toLocaleLowerCase())||p.profiles?.username.toLocaleLowerCase().includes(search.toLocaleLowerCase()))),[posts,search,selectedCategory,showSavedOnly,savedPostIds]);
   const currentBackground=backgrounds.find(b=>b.id===profile?.profile_background_id);
 
   async function publish(e:FormEvent){
@@ -217,8 +221,13 @@ export default function Home() {
   }
 
   async function savePost(postId:string){
-    if(!user)return;const {error:err}=await getSupabase().from("saved_posts").upsert({user_id:user.id,post_id:postId});
-    if(err)setError(err.message);else setNotice("تم حفظ المنشور في قائمتك.");
+    if(!user)return;
+    const saved=savedPostIds.includes(postId);
+    const result=saved
+      ? await getSupabase().from("saved_posts").delete().eq("user_id",user.id).eq("post_id",postId)
+      : await getSupabase().from("saved_posts").insert({user_id:user.id,post_id:postId});
+    if(result.error)setError(result.error.message);
+    else{setSavedPostIds(ids=>saved?ids.filter(id=>id!==postId):[...ids,postId]);setNotice(saved?"تمت إزالة المنشور من المحفوظات.":"تم حفظ المنشور.");}
   }
 
   async function markNotificationsRead(){
@@ -257,7 +266,7 @@ export default function Home() {
         </section>
         <form className="composer panel" onSubmit={publish}><div className="composer-head"><strong>أنشئ منشوراً</strong><span className="muted tiny">{profile?.username??"عضو المنتدى"}</span></div><label className="composer-category">تصنيف المنشور<select value={selectedCategory} onChange={e=>setSelectedCategory(e.target.value)}><option value="">بدون تصنيف</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name_ar}</option>)}</select></label><textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={20000} placeholder="ما الذي تعمل عليه اليوم؟ شارك معرفة أو سؤالاً تقنياً…" rows={4}/><div className="composer-attachments"><label>إرفاق صور أو فيديو أو PDF<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" multiple onChange={e=>setSelectedMedia(Array.from(e.target.files||[]).slice(0,4))}/></label><span className="muted tiny">{selectedMedia.length}/4 ملفات · 15MB لكل ملف</span>{selectedMedia.map((file,i)=><span className="attachment-chip" key={`${file.name}-${i}`}>{file.name}</span>)}</div><div className="composer-foot"><span className="muted tiny">{body.length}/20000</span><button className="primary-btn small" disabled={busy||!body.trim()}>{busy?"جارٍ النشر…":"نشر المنشور"}</button></div></form>
         <div className="category-filter panel"><button className={!selectedCategory?"category-chip active":"category-chip"} onClick={()=>setSelectedCategory("")} type="button">الكل</button>{categories.map(category=><button key={category.id} type="button" className={selectedCategory===category.id?"category-chip active":"category-chip"} onClick={()=>setSelectedCategory(category.id)}>{category.name_ar}</button>)}</div>
-        <div className="search-bar panel"><input aria-label="البحث في المنشورات" value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث في المنشورات والأعضاء…"/></div>
+        <div className="search-bar panel"><input aria-label="البحث في المنشورات" value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث في المنشورات والأعضاء…"/><button className={showSavedOnly?"category-chip active":"category-chip"} type="button" onClick={()=>setShowSavedOnly(v=>!v)}>المحفوظات ({savedPostIds.length})</button></div>
         {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}
         {loading?<div className="panel empty">جارٍ تحميل المنشورات…</div>:filteredPosts.length===0?<div className="panel empty"><h3>لا توجد منشورات مطابقة</h3><p className="muted">كن أول من يشارك في المجتمع.</p></div>:filteredPosts.map(post=>{
           const postComments=comments.filter(c=>c.post_id===post.id);
@@ -265,7 +274,7 @@ export default function Home() {
           return <article className="post panel" key={post.id}>
             <div className="post-author"><div className="avatar">{post.profiles?.avatar_url?<img src={post.profiles.avatar_url} alt="" />:(post.profiles?.display_name||post.profiles?.username||"Z").slice(0,1).toUpperCase()}</div><div className="author-meta"><strong>{post.profiles?.display_name||post.profiles?.username||"عضو"}</strong><p className="muted tiny">@{post.profiles?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p><RankBadge rank={post.profiles?.ranks}/></div>
               {user&&post.author_id!==user.id&&<button className="ghost-btn small" disabled={busy} onClick={()=>void toggleFollow(post.author_id)}>{followed.includes(post.author_id)?"إلغاء المتابعة":"متابعة"}</button>}
-              <button className="icon-btn" title="حفظ المنشور" onClick={()=>void savePost(post.id)}>☆</button>
+              <button className="icon-btn" title={savedPostIds.includes(post.id)?"إزالة من المحفوظات":"حفظ المنشور"} onClick={()=>void savePost(post.id)}>{savedPostIds.includes(post.id)?"★":"☆"}</button>
               {post.author_id!==user?.id&&<button className="link-button" type="button" onClick={()=>{setReportingPost(reportingPost===post.id?null:post.id);setReportDetails("");}}>إبلاغ</button>}
             </div>
             {post.category_id&&<span className="post-category">{categories.find(category=>category.id===post.category_id)?.name_ar||"تصنيف"}</span>}
