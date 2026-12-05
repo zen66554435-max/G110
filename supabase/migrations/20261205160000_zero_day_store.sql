@@ -68,10 +68,9 @@ create policy store_ledger_read_own on public.store_point_ledger for select to a
 drop policy if exists member_cosmetics_read_public on public.member_cosmetics;
 create policy member_cosmetics_read_public on public.member_cosmetics for select to authenticated using (true);
 
-revoke all on public.store_items,public.store_wallets,public.store_purchases,public.store_point_ledger,public.member_cosmetics from anon;
-grant select on public.store_items,public.member_cosmetics to authenticated;
+revoke all on public.store_items,public.store_wallets,public.store_purchases,public.store_point_ledger,public.member_cosmetics from public,anon,authenticated;
+grant select on public.store_items,public.member_cosmetics,public.store_wallets,public.store_purchases,public.store_point_ledger to authenticated;
 grant insert,update,delete on public.store_items to authenticated;
-grant select on public.store_wallets,public.store_purchases,public.store_point_ledger to authenticated;
 
 create or replace function private.get_store_wallet()
 returns integer language plpgsql security definer set search_path=''
