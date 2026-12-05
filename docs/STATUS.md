@@ -127,3 +127,42 @@
 - عند فتح الصفحة الرئيسية بحساب ADMIN، تُجرى محاولة مزامنة RSS تلقائية مرة واحدة إذا كانت الأخبار فارغة ولم تُحدّث المصادر سابقاً؛ كما يبقى زر التحديث اليدوي في لوحة الإدارة.
 - عدد الأخبار كان صفراً عند التحقق، والمصادر الستة مفعّلة لكنها لم تُزامن بعد؛ لا نسجل أي أخبار مختلقة في القاعدة. لم يُختبر جلب RSS فعلياً من جلسة متصفح ADMIN حتى الآن.
 - GitHub Actions run `47508009928`: typecheck وVitest وVite build جميعها نجحت لهذه الدفعة.
+
+
+## Community v2 implementation update — 2026-12-05
+
+Working branch: `zero-day/community-v2`. These changes are intentionally isolated from the current production branch until the complete verification pass is finished.
+
+### Implemented in this branch
+
+- Added `/members` directory and public member pages at `/u/:username`.
+- Public profiles show public posts, follow/unfollow actions, follower/following counts and lists, profile background, rank badge, and a direct-message entry point.
+- Added a followed-members feed filter and profile links from post/comment authors.
+- Moved post creation behind a top-bar action and modal; category selection and existing media controls remain in the composer.
+- Removed account email from the account popover and added a link to the current user's public profile.
+- Added the public `Zero Day Chat` room at `/chat/public`. It has its own dark neon-grid background, Realtime updates, a 2,000-character message limit, a database rate limit, and admin/moderator deletion policies. **This room is public to authenticated members and is not E2EE.**
+- The direct-chat member list is shown without requiring a search term; profile links can open a direct conversation.
+- Added a shared animated rank badge component and admin controls to edit rank metadata and enable/disable its shine/emblem motion.
+- Added `/lab` with local starter templates and limited static pattern checks. It does not execute submitted code.
+- Added `/security` with a defensive security review checklist. It is guidance, not an automated scanner.
+- Added database triggers that store only SHA-256 fingerprints of admin account emails in the private schema and reject matching email addresses from public profiles, posts, comments, news, notifications, and public-room messages. The test confirmed a public-room insert containing the admin email was blocked; the test transaction was rolled back.
+- Added the public-room RLS policies and Realtime publication. An authenticated-role SQL smoke test successfully inserted and read a test message, then rolled back the transaction.
+
+### News automation
+
+- Enabled `pg_cron` and `pg_net`.
+- Stored the project URL, publishable key, and a generated 256-bit cron token in Supabase Vault; no cron secret is committed to Git.
+- Scheduled `zero-day-news-sync` every four hours.
+- Deployed `sync-news` version 4 with JWT gateway verification disabled but explicit handler-side authorization: either a valid admin user session or the Vault-backed cron token.
+- A manual request through the same Vault-backed path returned HTTP 200. The latest verified sync processed 125 items from 8 enabled sources (6 English, 2 Arabic) with 0 failures. The two Arabic sources that returned HTTP 403/410 were disabled after testing and replaced with working feeds.
+- Sources: the official Al-Ikhbariya technology feed and Tech-WD's Arabic feed, in addition to the six existing English feeds.
+
+### Verification and remaining limitations
+
+- GitHub CI: TypeScript, Vitest, and Vite build have passed on earlier community-v2 commits; the latest commit's run is tracked separately and must pass before merge.
+- Supabase schema/RLS changes are applied and migration versions are recorded.
+- Cloudflare preview deployments are being built from this feature branch. Production has not been replaced by this branch.
+- The public group room is plaintext by design; private direct-chat crypto remains a custom experimental ECDH/HKDF/AES-GCM scheme, not Signal Protocol. Signal-grade E2EE, recovery, multi-device, attachments, and audio/video are not complete.
+- The Code Lab is a local editor/static checker, not a sandboxed compiler or remote execution service.
+- Full English localization, complete legal pages, Playwright end-to-end coverage, and a full security audit remain outstanding.
+- Supabase's leaked-password protection warning remains unresolved.
