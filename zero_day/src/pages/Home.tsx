@@ -10,6 +10,7 @@ type Post = { id:string; author_id:string; body:string; created_at:string; profi
 type Comment = { id:string; post_id:string; author_id:string; body:string; created_at:string; profiles:Profile|null };
 type Reaction = { id:string; post_id:string|null; comment_id:string|null; user_id:string; reaction:string };
 type News = { id:string; title:string; summary:string; source_name:string; original_url:string; published_at:string|null; image_url:string|null };
+type Notification = { id:string; kind:string; entity_type:string|null; entity_id:string|null; payload:Record<string,unknown>; read_at:string|null; created_at:string };
 
 const EMOJIS = ["❤️","👍","😂","😮","😢","🔥","👏"];
 const PROFILE_SELECT = "id,username,display_name,avatar_url,bio,rank_id,profile_background_id,ranks(id,slug,name_ar,name_en,color,frame_style,icon,animated,priority)";
@@ -30,6 +31,8 @@ export default function Home() {
   const [comments,setComments] = useState<Comment[]>([]);
   const [reactions,setReactions] = useState<Reaction[]>([]);
   const [news,setNews] = useState<News[]>([]);
+  const [notifications,setNotifications] = useState<Notification[]>([]);
+  const [showNotifications,setShowNotifications] = useState(false);
   const [backgrounds,setBackgrounds] = useState<Background[]>([]);
   const [followed,setFollowed] = useState<string[]>([]);
   const [body,setBody] = useState("");
@@ -52,12 +55,13 @@ export default function Home() {
     setUser(current);
     const {data:adminRole}=await db.rpc("has_role",{_user_id:current.id,_role:"admin"});
     setIsAdmin(adminRole===true);
-    const [p,f,n,following,bg] = await Promise.all([
+    const [p,f,n,following,bg,notifs] = await Promise.all([
       db.from("profiles").select(PROFILE_SELECT).eq("id",current.id).maybeSingle(),
       db.from("posts").select(`id,author_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("status","published").eq("visibility","public").order("pinned",{ascending:false}).order("created_at",{ascending:false}).limit(40),
       db.from("news").select("id,title,summary,source_name,original_url,published_at,image_url").eq("status","published").order("published_at",{ascending:false}).limit(5),
       db.from("follows").select("following_id").eq("follower_id",current.id),
-      db.from("backgrounds").select("id,name_ar,name_en,image_url,section,sort_order").eq("active",true).eq("section","profile").order("sort_order")
+      db.from("backgrounds").select("id,name_ar,name_en,image_url,section,sort_order").eq("active",true).eq("section","profile").order("sort_order"),
+      db.from("notifications").select("id,kind,entity_type,entity_id,payload,read_at,created_at").order("created_at",{ascending:false}).limit(30)
     ]);
     if(p.error)setError(p.error.message);
     else if(p.data){setProfile(p.data as unknown as Profile);setDisplayName(p.data.display_name||"");setBio(p.data.bio||"");}
@@ -76,6 +80,7 @@ export default function Home() {
     }
     if(!n.error)setNews((n.data??[]) as News[]);
     if(!bg.error)setBackgrounds((bg.data??[]) as Background[]);
+    if(!notifs.error)setNotifications((notifs.data??[]) as Notification[]);
     if(!following.error)setFollowed((following.data??[]).map((x:{following_id:string})=>x.following_id));
     setLoading(false);
   },[navigate]);
@@ -87,6 +92,7 @@ export default function Home() {
       .on("postgres_changes",{event:"*",schema:"public",table:"posts"},()=>void load())
       .on("postgres_changes",{event:"*",schema:"public",table:"comments"},()=>void load())
       .on("postgres_changes",{event:"*",schema:"public",table:"reactions"},()=>void load())
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications"},()=>void load())
       .subscribe();
     return ()=>{void db.removeChannel(channel);};
   },[load]);
@@ -164,6 +170,18 @@ export default function Home() {
     if(err)setError(err.message);else setNotice("تم حفظ المنشور في قائمتك.");
   }
 
+  async function markNotificationsRead(){
+    if(!user)return;setBusy(true);
+    const {error:err}=await getSupabase().from("notifications").update({read_at:new Date().toISOString()}).eq("user_id",user.id).is("read_at",null);
+    if(err)setError(err.message);else await load();
+    setBusy(false);
+  }
+
+  async function deleteNotification(id:string){
+    const {error:err}=await getSupabase().from("notifications").delete().eq("id",id);
+    if(err)setError(err.message);else setNotifications(items=>items.filter(item=>item.id!==id));
+  }
+
   async function logout(){
     const {error:err}=await getSupabase().auth.signOut();
     if(err)setError(err.message);else navigate("/login",{replace:true});
@@ -173,8 +191,9 @@ export default function Home() {
     <header className="topbar">
       <a className="brand" href="/home">ZERO DAY</a>
       <nav><a href="#feed">المنشورات</a><a href="#news">الأخبار</a><a href="#lab">مختبر المطورين</a><a href="#security">الأمن الدفاعي</a>{isAdmin&&<a href="/admin">الإدارة</a>}</nav>
-      <div className="top-actions"><span className="muted">{profile?.display_name||profile?.username||user?.email}</span><button className="ghost-btn small" onClick={logout}>خروج</button></div>
+      <div className="top-actions"><span className="muted">{profile?.display_name||profile?.username||user?.email}</span><button className="ghost-btn small" onClick={()=>setShowNotifications(v=>!v)}>الإشعارات ({notifications.filter(n=>!n.read_at).length})</button><button className="ghost-btn small" onClick={logout}>خروج</button></div>
     </header>
+    {showNotifications&&<section className="notification-drawer panel"><div className="notification-head"><strong>الإشعارات</strong><button className="link-button" disabled={busy||!notifications.some(n=>!n.read_at)} onClick={()=>void markNotificationsRead()}>تحديد الكل كمقروء</button></div>{notifications.length?notifications.map(item=><div className={item.read_at?"notification-item":"notification-item unread"} key={item.id}><div><strong>{item.kind==="follow"?"متابع جديد":item.kind==="comment"?"تعليق جديد":item.kind==="reply"?"رد جديد":item.kind==="reaction"?"تفاعل جديد":item.kind==="comment_reaction"?"تفاعل على تعليق":item.kind}</strong><p className="muted tiny">{new Date(item.created_at).toLocaleString()}</p></div><button className="icon-btn" title="حذف الإشعار" onClick={()=>void deleteNotification(item.id)}>×</button></div>):<p className="muted">لا توجد إشعارات حالياً.</p>}</section>}
     <div className="forum-layout">
       <aside className="sidebar panel"><h3>مساحة المجتمع</h3><a href="#feed">◈ آخر المنشورات</a><a href="#news">◈ الأخبار التقنية</a><a href="#lab">◈ مختبر المطورين</a><a href="#security">◈ الأمن الدفاعي</a><p className="muted tiny">ZERO DAY · الإصدار 2.0</p></aside>
       <section className="feed-column" id="feed">
