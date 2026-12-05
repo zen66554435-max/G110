@@ -1,9 +1,12 @@
 # Supabase migrations
 
-The production database was provisioned through the connected Supabase migration API. Applied migration versions:
+المخطط الأساسي تم تطبيقه مباشرة عبر واجهة Supabase Migration API. سجل الإصدارات المعتمد هو Migration History داخل مشروع `vkuminotiezhvwomcjiv`:
+
 - `zero_day_core_schema`
 - `zero_day_rls_hardening`
 - `zero_day_conversation_membership_hardening`
 - `zero_day_privilege_hardening`
+- `zero_day_security_and_realtime_hardening`
+- `zero_day_role_predicate_invoker`
 
-The authoritative executed SQL is retained in Supabase migration history. Do not replay a hand-written approximation against production. Export the exact migration source from the Supabase project before adopting CLI-managed migrations.
+ملف `202612050002_security_realtime_hardening.sql` و`202612050003_role_predicate_invoker.sql` يوثّقان تغييرات التقوية اللاحقة. ملف المخطط الأولي التفصيلي يجب تصديره من Migration History قبل اعتماد Supabase CLI كمصدر ترحيل وحيد. لا تعِد تشغيل تقريب يدوي للمخطط الأساسي على الإنتاج.
