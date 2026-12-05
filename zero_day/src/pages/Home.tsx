@@ -223,7 +223,7 @@ export default function Home() {
 
   async function saveCommentEdit(commentId:string){
     const value=editingCommentBody.trim();if(!isAdmin||!value)return;setBusy(true);setError("");
-    const {error:err}=await getSupabase().from("comments").update({body:value}).eq("id",commentId);
+    const {error:err}=await getSupabase().from("comments").update({body:value,updated_at:new Date().toISOString()}).eq("id",commentId);
     if(err)setError(err.message);else{setComments(items=>items.map(item=>item.id===commentId?{...item,body:value}:item));setEditingCommentId(null);setEditingCommentBody("");setNotice("تم تعديل التعليق.");}
     setBusy(false);
   }
