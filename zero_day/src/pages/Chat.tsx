@@ -8,10 +8,21 @@ type Conversation={id:string;kind:string;title:string|null;updated_at:string;oth
 type StoredMessage={id:string;conversation_id:string;sender_id:string;ciphertext:string;nonce:string;algorithm:string;protocol_version:string;metadata:Record<string,string>;created_at:string;deleted_at:string|null};
 type VisibleMessage=StoredMessage & {plain:string};
 
+async function decryptStoredMessage(item:StoredMessage,currentId:string,privateKey:CryptoKey):Promise<VisibleMessage>{
+ const otherPublicKey=item.sender_id===currentId?item.metadata?.recipient_public_key:item.metadata?.sender_public_key;
+ try{
+  if(item.algorithm!=="ECDH-P256/HKDF-SHA256/AES-256-GCM"||item.protocol_version!==getProtocolVersion()||!otherPublicKey)throw new Error("unsupported envelope");
+  const plain=await decryptDirectMessage(item.ciphertext,item.nonce,privateKey,otherPublicKey);
+  return {...item,plain};
+ }catch{return {...item,plain:"تعذر فك هذه الرسالة على هذا الجهاز."};}
+}
+
 export default function Chat(){
  const navigate=useNavigate();
  const [searchParams]=useSearchParams();
  const openedTarget=useRef("");
+ const openedConversation=useRef("");
+ const bottom=useRef<HTMLDivElement|null>(null);
  const [userId,setUserId]=useState("");
  const [identity,setIdentity]=useState<{privateKey:CryptoKey;publicKey:string;deviceId:string}|null>(null);
  const [people,setPeople]=useState<Person[]>([]);
@@ -48,18 +59,11 @@ export default function Chat(){
  },[]);
 
  const loadMessages=useCallback(async(conversation:Conversation,currentId:string,privateKey:CryptoKey)=>{
-  const {data,error:err}=await getSupabase().from("messages").select("id,conversation_id,sender_id,ciphertext,nonce,algorithm,protocol_version,metadata,created_at,deleted_at").eq("conversation_id",conversation.id).is("deleted_at",null).order("created_at",{ascending:true}).limit(150);
+  const {data,error:err}=await getSupabase().from("messages").select("id,conversation_id,sender_id,ciphertext,nonce,algorithm,protocol_version,metadata,created_at,deleted_at").eq("conversation_id",conversation.id).is("deleted_at",null).order("created_at",{ascending:false}).limit(150);
   if(err){setError(err.message);return;}
-  const decrypted:VisibleMessage[]=[];
-  for(const item of (data??[]) as StoredMessage[]){
-   const otherPublicKey=item.sender_id===currentId?item.metadata?.recipient_public_key:item.metadata?.sender_public_key;
-   try{
-    if(item.algorithm!=="ECDH-P256/HKDF-SHA256/AES-256-GCM"||item.protocol_version!==getProtocolVersion()||!otherPublicKey)throw new Error("unsupported envelope");
-    const plain=await decryptDirectMessage(item.ciphertext,item.nonce,privateKey,otherPublicKey);
-    decrypted.push({...item,plain});
-   }catch{decrypted.push({...item,plain:"تعذر فك هذه الرسالة على هذا الجهاز."});}
-  }
-  setMessages(decrypted);
+  const rows=((data??[]) as StoredMessage[]).reverse();
+  const decrypted=await Promise.all(rows.map(item=>decryptStoredMessage(item,currentId,privateKey)));
+  setMessages(current=>{const merged=new Map(current.map(item=>[item.id,item]));decrypted.forEach(item=>merged.set(item.id,item));return [...merged.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)).slice(-150);});
  },[]);
 
  useEffect(()=>{
@@ -83,12 +87,20 @@ export default function Chat(){
 
  useEffect(()=>{
   if(!active||!identity||!userId)return;
+  setMessages([]);
   void loadMessages(active,userId,identity.privateKey);
   const channel=getSupabase().channel("zd-chat-"+active.id)
-   .on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+active.id},()=>void loadMessages(active,userId,identity.privateKey))
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+active.id},payload=>{
+    const row=payload.new as unknown as StoredMessage;if(!row?.id||row.deleted_at)return;
+    void decryptStoredMessage(row,userId,identity.privateKey).then(message=>{
+     setMessages(current=>current.some(item=>item.id===message.id)?current:[...current,message].slice(-150));
+    });
+   })
    .subscribe();
   return ()=>{void getSupabase().removeChannel(channel);};
  },[active,identity,userId,loadMessages]);
+
+ useEffect(()=>{bottom.current?.scrollIntoView({behavior:"auto",block:"end"});},[messages]);
 
  const filteredPeople=useMemo(()=>people.filter(p=>(p.display_name+" "+p.username).toLocaleLowerCase().includes(search.toLocaleLowerCase())),[people,search]);
 
@@ -107,7 +119,7 @@ export default function Chat(){
   }
   const {data:deviceKeys,error:keyError}=await db.rpc("get_active_device_keys",{_user_id:person.id});
   if(keyError){setError(keyError.message);return;}
-  if(!deviceKeys?.length){setError("هذا العضو لم يفعّل جهاز الدردشة بعد. اطلب منه فتح صفحة الدردشة مرة واحدة.");return;}
+  if(!deviceKeys?.length){setError("هذا الحساب لم يُهيّئ مفتاح التشفير بعد. تهيئة الجهاز تتم تلقائياً عند تسجيل الدخول إلى المنتدى، ولا يحتاج العضو إلى فتح الدردشة.");return;}
   const {data:created,error:createError}=await db.from("conversations").insert({kind:"direct",created_by:userId,title:null}).select("id,kind,title,updated_at").single();
   if(createError||!created){setError(createError?.message||"تعذر إنشاء المحادثة.");return;}
   const {error:ownerError}=await db.from("conversation_members").insert({conversation_id:created.id,user_id:userId,member_role:"owner"});
@@ -124,6 +136,13 @@ export default function Chat(){
   const person=people.find(item=>item.username.toLocaleLowerCase()===target.toLocaleLowerCase());
   if(person){openedTarget.current=target;void openConversation(person);}
  },[searchParams,userId,people]);
+
+ useEffect(()=>{
+  const target=searchParams.get("conversation");
+  if(!target||!userId||openedConversation.current===target)return;
+  const conversation=conversations.find(item=>item.id===target);
+  if(conversation){openedConversation.current=target;setActive(conversation);}
+ },[searchParams,userId,conversations]);
  async function sendMessage(e:FormEvent){
   e.preventDefault();if(!active||!identity||!userId||!draft.trim()||!active.other)return;
   setSending(true);setError("");
@@ -133,22 +152,26 @@ export default function Chat(){
   if(keyError||!compatibleKey){setError(keyError?.message||"لا يوجد جهاز مستلم متوافق. اطلب من العضو فتح صفحة الدردشة وتحديث جهازه.");setSending(false);return;}
   const recipientPublicKey=compatibleKey.identity_public_key as string;
   try{
-   const encrypted=await encryptDirectMessage(draft.trim(),identity.privateKey,recipientPublicKey);
-   const {error:insertError}=await db.from("messages").insert({
+   const plainText=draft.trim();
+   const encrypted=await encryptDirectMessage(plainText,identity.privateKey,recipientPublicKey);
+   const {data:inserted,error:insertError}=await db.from("messages").insert({
     conversation_id:active.id,sender_id:userId,sender_device_id:identity.deviceId,
     ciphertext:encrypted.ciphertext,nonce:encrypted.nonce,
     algorithm:"ECDH-P256/HKDF-SHA256/AES-256-GCM",protocol_version:getProtocolVersion(),
     message_kind:"text",metadata:{sender_public_key:identity.publicKey,recipient_public_key:recipientPublicKey,recipient_device_id:compatibleKey.id}
-   });
-   if(insertError)throw insertError;
-   setDraft("");await loadMessages(active,userId,identity.privateKey);
-   await loadConversations(userId);
+   }).select("id,conversation_id,sender_id,ciphertext,nonce,algorithm,protocol_version,metadata,created_at,deleted_at").single();
+   if(insertError||!inserted)throw insertError||new Error("تعذر حفظ الرسالة.");
+   const saved={...(inserted as StoredMessage),plain:plainText};
+   setMessages(current=>current.some(item=>item.id===saved.id)?current:[...current,saved].slice(-150));
+   setDraft("");
+   const updatedAt=new Date().toISOString();
+   setConversations(current=>current.map(item=>item.id===active.id?{...item,updated_at:updatedAt}:item).sort((a,b)=>b.updated_at.localeCompare(a.updated_at)));
   }catch(e){setError(e instanceof Error?e.message:"تعذر إرسال الرسالة.");}
   setSending(false);
  }
 
  return <main className="chat-shell">
-  <header className="chat-header"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">PRIVATE MESSAGES</span><h1>الدردشة الخاصة</h1></div><div className="community-chat-header-actions"><Link className="ghost-btn small" to="/chat/group">Zero Day Chat</Link><Link className="ghost-btn small" to="/members">الأعضاء</Link><Link className="ghost-btn small" to="/home">المنتدى</Link></div></header>
+  <header className="chat-header"><div className="chat-brand-title"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">PRIVATE MESSAGES</span><h1>الدردشة الخاصة</h1></div></div><div className="community-chat-header-actions"><Link className="ghost-btn small" to="/chat/group">الدردشة العامة</Link><Link className="primary-btn small chat-back-forum" to="/home">← الرجوع للمنتدى</Link></div></header>
   {error&&<p className="notice chat-notice">{error}</p>}{notice&&<p className="success-note">{notice}</p>}
   {loading?<div className="panel empty">جارٍ تهيئة جهاز الدردشة…</div>:<section className="chat-layout">
    <aside className="panel chat-sidebar">
@@ -161,7 +184,7 @@ export default function Chat(){
    </aside>
    <section className="panel chat-window">
     {active?<><div className="chat-window-head"><div className="avatar">{active.other?.avatar_url?<img src={active.other.avatar_url} alt=""/>:(active.other?.display_name||"Z").slice(0,1)}</div><div><strong>{active.other?.display_name||active.other?.username}</strong><p className="muted tiny">محادثة خاصة مشفّرة على هذا الجهاز</p></div></div>
-     <div className="chat-messages">{messages.map(message=><article key={message.id} className={message.sender_id===userId?"chat-bubble mine":"chat-bubble"}><p>{message.plain}</p><time>{new Date(message.created_at).toLocaleTimeString()}</time></article>)}</div>
+     <div className="chat-messages">{messages.map(message=><article key={message.id} className={message.sender_id===userId?"chat-bubble mine":"chat-bubble"}><p>{message.plain}</p><time>{new Date(message.created_at).toLocaleTimeString()}</time></article>)}<div ref={bottom}/></div>
      <form className="chat-compose" onSubmit={sendMessage}><textarea value={draft} onChange={e=>setDraft(e.target.value)} rows={2} maxLength={8000} placeholder="اكتب رسالة خاصة…"/><button className="primary-btn" disabled={sending||!draft.trim()}>{sending?"إرسال…":"إرسال"}</button></form>
     </>:<div className="empty"><h3>اختر محادثة</h3><p className="muted">ابدأ محادثة خاصة مع أحد أعضاء ZERO DAY.</p></div>}
    </section>
