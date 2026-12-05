@@ -56,7 +56,7 @@ export async function getOrCreateIdentity(userId: string, db: SupabaseClient) {
 async function deriveKey(privateKey: CryptoKey, otherPublicKey: string) {
   const publicKey = await crypto.subtle.importKey("raw", fromBase64(otherPublicKey), { name: "ECDH", namedCurve: "P-256" }, false, []);
   const material = await crypto.subtle.deriveBits({ name: "ECDH", public: publicKey }, privateKey, 256);
-  const hkdfKey = await crypto.subtle.importKey("raw", material, "HKDF", false, ["deriveBits"]);
+  const hkdfKey = await crypto.subtle.importKey("raw", material, "HKDF", false, ["deriveKey"]);
   return crypto.subtle.deriveKey(
     { name: "HKDF", hash: "SHA-256", salt: new TextEncoder().encode("ZERO-DAY-chat-v1"), info: new TextEncoder().encode("direct-message") },
     hkdfKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
