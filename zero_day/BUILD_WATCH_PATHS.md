@@ -1,0 +1,1 @@
+Cloudflare Pages watch paths use `*` to match all files recursively. This project intentionally includes `*` so all repository commits can trigger builds while the app uses `zero_day` as its root directory.
