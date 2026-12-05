@@ -73,3 +73,9 @@
 @media(max-width:900px){.members-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.members-shell,.community-chat-shell{padding:12px}.members-grid{grid-template-columns:1fr}.public-profile-main{flex-wrap:wrap;padding-inline:15px}.public-profile-meta{padding-top:42px;flex-basis:calc(100% - 105px)}.profile-actions{padding-top:0;width:100%}.community-chat-header-actions{width:100%}.community-chat-window{min-height:68vh}.community-chat-messages{max-height:calc(100vh - 350px);padding:12px;min-height:300px}.community-message{max-width:96%}.community-chat-info{align-items:flex-start}.community-chat-room-name{display:none}.members-intro{grid-template-columns:1fr auto}}
 @media(prefers-reduced-motion:reduce){.rank-badge.rank-animated:after,.rank-badge.rank-animated .rank-emblem,.community-chat-pulse{animation:none!important}}
+
+
+.rank-badge{gap:7px}.rank-emblem-svg{width:23px;height:23px;flex:0 0 23px;display:block;filter:drop-shadow(0 0 5px var(--rank-color,#008cff))}
+.rank-badge.rank-animated .rank-emblem-svg{transform-origin:50% 50%;animation:rank-emblem-turn 5s ease-in-out infinite}
+.rank-admin{border-color:#ff6b73!important;color:#ffd88a!important;background:linear-gradient(120deg,#3a101b,#24100c)!important;box-shadow:0 0 16px #ff5b6344,inset 0 0 10px #e6a23c22!important}
+.rank-legend{background:linear-gradient(120deg,#38270a,#15100a)!important}
