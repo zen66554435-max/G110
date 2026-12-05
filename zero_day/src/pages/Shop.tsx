@@ -89,7 +89,7 @@ export default function Shop(){
   setBusy(true);const {error:err}=await getSupabase().from("store_items").update({active:!item.active}).eq("id",item.id);
   if(err)setError(err.message);else{setNotice("تم تحديث توفر المنتج.");await load();}setBusy(false);
  }
- async function grantPoints(e:FormEvent){
+ async function resetCosmetic(kind:Item["kind"]){\n  setBusy(true);setError("");setNotice("");\n  const {error:err}=await getSupabase().rpc("reset_store_cosmetic",{_kind:kind});\n  if(err)setError(err.message);else{setNotice("تم إلغاء تفعيل هذا النوع من المظهر.");await load();}\n  setBusy(false);\n }\n async function grantPoints(e:FormEvent){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   const {error:err}=await getSupabase().rpc("admin_grant_store_points",{_target_user:grant.userId,_amount:grant.amount,_reason:grant.reason});
   if(err)setError(err.message);else{setNotice("تمت إضافة النقاط إلى رصيد العضو.");setGrant(v=>({...v,userId:""}));if(grant.userId===userId)await load();}
@@ -124,7 +124,7 @@ export default function Shop(){
    {!visibleItems.length&&<div className="panel empty">لا توجد منتجات في هذا القسم حالياً.</div>}
   </section>
   <section className="panel store-inventory"><div className="admin-section-head"><div><h2>مقتنياتي</h2><p className="muted tiny">كل المنتجات التي اشتريتها محفوظة في حسابك.</p></div><strong>{purchases.length}</strong></div>
-   {purchases.length?<div className="store-owned-list">{purchases.map(purchase=>{const item=items.find(x=>x.id===purchase.item_id);if(!item)return null;const active=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="effect"?cosmetics?.equipped_profile_effect===item.slug:cosmetics?.equipped_profile_background===item.slug;return <div className="store-owned-row" key={purchase.id}><div><strong>{item.name_ar}</strong><small>{kindNames[item.kind]} · {purchase.price_paid.toLocaleString("ar")} نقطة</small></div><span className={active?"store-active-state":"muted tiny"}>{active?"مفعّل":"في المقتنيات"}</span><button className="ghost-btn small" disabled={busy||active||!item.active} onClick={()=>void equip(item)}>تفعيل</button></div>;})}</div>:<p className="muted">لم تشترِ أي منتجات بعد.</p>}
+   {purchases.length?<div className="store-owned-list">{purchases.map(purchase=>{const item=items.find(x=>x.id===purchase.item_id);if(!item)return null;const active=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="effect"?cosmetics?.equipped_profile_effect===item.slug:cosmetics?.equipped_profile_background===item.slug;return <div className="store-owned-row" key={purchase.id}><div><strong>{item.name_ar}</strong><small>{kindNames[item.kind]} · {purchase.price_paid.toLocaleString("ar")} نقطة</small></div><span className={active?"store-active-state":"muted tiny"}>{active?"مفعّل":"في المقتنيات"}</span><button className="ghost-btn small" disabled={busy||active} onClick={()=>void equip(item)}>تفعيل</button>{active&&<button className="link-button" disabled={busy} onClick={()=>void resetCosmetic(item.kind)}>إلغاء التفعيل</button>}</div>;})}</div>:<p className="muted">لم تشترِ أي منتجات بعد.</p>}
   </section>
   {isAdmin&&<section className="panel store-admin">
    <div className="admin-section-head"><div><h2>إدارة المتجر</h2><p className="muted tiny">إضافة منتجات وتحديد أسعارها والتحكم في ظهورها.</p></div><span className="admin-count">ADMIN</span></div>
