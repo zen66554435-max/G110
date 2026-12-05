@@ -11,6 +11,7 @@ import PublicProfile from "./pages/PublicProfile";
 import PublicChat from "./pages/PublicChat";
 import CodeLab from "./pages/CodeLab";
 import SecurityCenter from "./pages/SecurityCenter";
+import Policies from "./pages/Policies";
 
 export default function App() {
   return <Routes>
@@ -26,6 +27,7 @@ export default function App() {
       <Route path="/u/:username" element={<PublicProfile />} />
       <Route path="/lab" element={<CodeLab />} />
       <Route path="/security" element={<SecurityCenter />} />
+      <Route path="/policies" element={<Policies />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
