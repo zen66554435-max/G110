@@ -84,6 +84,11 @@ function editRank(rank:Rank){
   setEditingRankId(rank.id);setRankDraft({slug:rank.slug,name_ar:rank.name_ar,name_en:rank.name_en,color:rank.color,frame_style:rank.frame_style,icon:rank.icon,priority:rank.priority,animated:rank.animated});
 }
 
+async function toggleRank(rank:Rank){
+  setBusy(true);const {error:err}=await getSupabase().from("ranks").update({active:!rank.active}).eq("id",rank.id);
+  if(err)setError(err.message);else{setNotice("تم تحديث حالة الشارة.");await load();}setBusy(false);
+}
+
 async function toggleRankAnimation(rank:Rank){
   setBusy(true);const animated=!rank.animated;const {error:err}=await getSupabase().from("ranks").update({animated,effects:animated?{shine:true,emblemSpin:true}:{}}).eq("id",rank.id);
   if(err)setError(err.message);else{setNotice("تم تحديث حركة الشارة.");await load();}setBusy(false);
