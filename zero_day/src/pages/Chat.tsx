@@ -4,7 +4,7 @@ import { getSupabase } from "../lib/supabase";
 import RankBadge from "../components/RankBadge";
 import { decryptDirectMessage,encryptDirectMessage,getOrCreateIdentity,getProtocolVersion } from "../lib/chat-crypto";
 
-type Person={id:string;username:string;display_name:string;avatar_url:string|null;status:string;ranks:{name_ar:string;color:string;frame_style:string;icon:string;animated:boolean}|null};
+type Person={id:string;username:string;display_name:string;avatar_url:string|null;status:string;ranks:{name_ar:string;color:string;frame_style:string;icon:string;animated:boolean}|{name_ar:string;color:string;frame_style:string;icon:string;animated:boolean}[]|null};
 type Conversation={id:string;kind:string;title:string|null;updated_at:string;other:Person|null};
 type StoredMessage={id:string;conversation_id:string;sender_id:string;ciphertext:string;nonce:string;algorithm:string;protocol_version:string;metadata:Record<string,string>;created_at:string;deleted_at:string|null};
 type VisibleMessage=StoredMessage & {plain:string};
