@@ -52,7 +52,7 @@ alter table public.member_cosmetics enable row level security;
 drop policy if exists store_items_read on public.store_items;
 create policy store_items_read on public.store_items for select to authenticated
 using (active or (select public.has_role((select auth.uid()), 'admin'::public.app_role))
-  or exists(select 1 from public.store_purchases p where p.item_id=id and p.user_id=(select auth.uid())));
+  or exists(select 1 from public.store_purchases p where p.item_id=store_items.id and p.user_id=(select auth.uid())));
 drop policy if exists store_items_admin_insert on public.store_items;
 create policy store_items_admin_insert on public.store_items for insert to authenticated with check ((select public.has_role((select auth.uid()), 'admin'::public.app_role)));
 drop policy if exists store_items_admin_update on public.store_items;
