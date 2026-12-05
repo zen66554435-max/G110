@@ -1,11 +1,12 @@
 import type { CSSProperties } from "react";
 
-export type MemberCosmetics = {
+type MemberCosmetic = {
   equipped_name_color?: string;
   equipped_avatar_frame?: string;
   equipped_profile_effect?: string;
   equipped_profile_background?: string;
-} | MemberCosmetics[] | null;
+};
+export type MemberCosmetics = MemberCosmetic | MemberCosmetic[] | null;
 
 export function getMemberNameColor(cosmetics:MemberCosmetics){
   const item=Array.isArray(cosmetics)?cosmetics[0]:cosmetics;
