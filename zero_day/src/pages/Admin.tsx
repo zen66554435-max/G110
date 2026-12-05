@@ -2,7 +2,7 @@ import { useCallback,useEffect,useState,type FormEvent } from "react";
 import { Link,useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 
-type Rank={id:string;slug:string;name_ar:string;name_en:string;color:string;frame_style:string;icon:string;priority:number;active:boolean;is_system:boolean};
+type Rank={id:string;slug:string;name_ar:string;name_en:string;color:string;frame_style:string;icon:string;priority:number;animated:boolean;active:boolean;is_system:boolean};
 type Background={id:string;name_ar:string;name_en:string;image_url:string;storage_path?:string|null;active:boolean;sort_order:number};
 type NewsItem={id:string;title:string;summary:string;image_url:string|null;original_url:string;source_name:string;published_at:string|null;status:string;pinned:boolean};
 type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
@@ -33,7 +33,8 @@ export default function Admin(){
  const [syncingNews,setSyncingNews]=useState(false);
  const [adminId,setAdminId]=useState("");
  const [memberSearch,setMemberSearch]=useState("");
- const [rankDraft,setRankDraft]=useState({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10});
+ const [editingRankId,setEditingRankId]=useState<string|null>(null);
+ const [rankDraft,setRankDraft]=useState({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10,animated:true});
  const [backgroundDraft,setBackgroundDraft]=useState({name_ar:"",name_en:"",imageFile:null as File|null});
 
  const load=useCallback(async()=>{
@@ -47,7 +48,7 @@ export default function Admin(){
   setAuthorized(true);
   const [m,r,b,a,rep,ns,cats,news]=await Promise.all([
    db.rpc("admin_list_members"),
-   db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,active,is_system").order("priority",{ascending:true}),
+   db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,animated,active,is_system").order("priority",{ascending:true}),
    db.from("backgrounds").select("id,name_ar,name_en,image_url,active,sort_order").eq("section","profile").order("sort_order"),
    db.from("admin_audit_logs").select("id,action,target_type,target_id,created_at,metadata").order("created_at",{ascending:false}).limit(12),
    db.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100),
@@ -71,17 +72,30 @@ export default function Admin(){
  async function createRank(e:FormEvent){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   const slug=rankDraft.slug.toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
-  const {error:err}=await getSupabase().from("ranks").insert({...rankDraft,slug});
-  if(err)setError(err.message);else{setNotice("تم إنشاء الشارة.");setRankDraft({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10});await load();}
+  const payload={...rankDraft,slug,effects:rankDraft.animated?{shine:true,emblemSpin:true}:{}};
+  const result=editingRankId
+   ? await getSupabase().from("ranks").update(payload).eq("id",editingRankId)
+   : await getSupabase().from("ranks").insert(payload);
+  if(result.error)setError(result.error.message);else{setNotice(editingRankId?"تم تحديث الشارة.":"تم إنشاء الشارة.");setEditingRankId(null);setRankDraft({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10,animated:true});await load();}
   setBusy(false);
- }
+}
 
- async function toggleRank(rank:Rank){
-  setBusy(true);const {error:err}=await getSupabase().from("ranks").update({active:!rank.active}).eq("id",rank.id);
-  if(err)setError(err.message);else{setNotice("تم تحديث حالة الشارة.");await load();}setBusy(false);
- }
+function editRank(rank:Rank){
+  setEditingRankId(rank.id);setRankDraft({slug:rank.slug,name_ar:rank.name_ar,name_en:rank.name_en,color:rank.color,frame_style:rank.frame_style,icon:rank.icon,priority:rank.priority,animated:rank.animated});
+}
 
- async function createBackground(e:FormEvent){
+async function toggleRankAnimation(rank:Rank){
+  setBusy(true);const animated=!rank.animated;const {error:err}=await getSupabase().from("ranks").update({animated,effects:animated?{shine:true,emblemSpin:true}:{}}).eq("id",rank.id);
+  if(err)setError(err.message);else{setNotice("تم تحديث حركة الشارة.");await load();}setBusy(false);
+}
+
+async function deleteRank(rank:Rank){
+  if(rank.is_system||!window.confirm("حذف الشارة؟"))return;
+  setBusy(true);const {error:err}=await getSupabase().from("ranks").delete().eq("id",rank.id);
+  if(err)setError(err.message);else{setNotice("تم حذف الشارة.");await load();}setBusy(false);
+}
+
+  async function createBackground(e:FormEvent){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   const file=backgroundDraft.imageFile;
   if(!file){setError("اختر صورة أو GIF للخلفية.");setBusy(false);return;}
@@ -254,9 +268,9 @@ export default function Admin(){
     <div className="admin-form-row"><label>اللون<input type="color" value={rankDraft.color} onChange={e=>setRankDraft(v=>({...v,color:e.target.value}))}/></label><label>الأيقونة<input value={rankDraft.icon} onChange={e=>setRankDraft(v=>({...v,icon:e.target.value}))}/></label></div>
     <label>نمط الإطار<select value={rankDraft.frame_style} onChange={e=>setRankDraft(v=>({...v,frame_style:e.target.value}))}><option value="circle">دائري</option><option value="hexagon">سداسي</option><option value="architectural">هندسي</option><option value="royal-double">ملكي مزدوج</option><option value="imperial">إمبراطوري</option></select></label>
     <label>الأولوية<input type="number" value={rankDraft.priority} onChange={e=>setRankDraft(v=>({...v,priority:Number(e.target.value)}))}/></label>
-    <div className="rank-preview"><span style={{color:rankDraft.color,borderColor:rankDraft.color}}>{rankDraft.icon} · {rankDraft.name_ar||"معاينة الشارة"}</span></div>
-    <button className="primary-btn small" disabled={busy}>إنشاء الشارة</button>
-   </form><div className="admin-item-list">{ranks.map(rank=><div className="admin-item" key={rank.id}><span style={{color:rank.color}}>◆ {rank.name_ar} <small>({rank.slug})</small></span><button className="ghost-btn small" disabled={busy||rank.is_system===true} onClick={()=>void toggleRank(rank)}>{rank.active?"تعطيل":"تفعيل"}</button></div>)}</div></section>
+    <label className="rank-animation-toggle"><input type="checkbox" checked={rankDraft.animated} onChange={e=>setRankDraft(v=>({...v,animated:e.target.checked}))}/> تفعيل حركة اللمعان والشعار</label><div className="rank-preview"><span className={rankDraft.animated?"rank-badge rank-animated":"rank-badge"} style={{"--rank-color":rankDraft.color,color:rankDraft.color,borderColor:rankDraft.color} as React.CSSProperties}>{rankDraft.icon} · {rankDraft.name_ar||"معاينة الشارة"}</span></div>
+    <div className="admin-section-head"><button className="primary-btn small" disabled={busy}>{editingRankId?"حفظ تعديل الشارة":"إنشاء الشارة"}</button>{editingRankId&&<button type="button" className="ghost-btn small" onClick={()=>{setEditingRankId(null);setRankDraft({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10,animated:true});}}>إلغاء التعديل</button>}</div>
+   </form><div className="admin-item-list">{ranks.map(rank=><div className="admin-item rank-admin-item" key={rank.id}><span style={{color:rank.color}}>◆ {rank.name_ar} <small>({rank.slug}) · {rank.animated?"متحركة":"ثابتة"}</small></span><div className="rank-admin-actions"><button className="ghost-btn small" disabled={busy} onClick={()=>editRank(rank)}>تعديل</button><button className="ghost-btn small" disabled={busy} onClick={()=>void toggleRankAnimation(rank)}>{rank.animated?"إيقاف الحركة":"تفعيل الحركة"}</button><button className="ghost-btn small" disabled={busy||rank.is_system===true} onClick={()=>void toggleRank(rank)}>{rank.active?"تعطيل":"تفعيل"}</button>{!rank.is_system&&<button className="link-button" disabled={busy} onClick={()=>void deleteRank(rank)}>حذف</button>}</div></div>)}</div></section>
    <section className="panel admin-section"><h2>مكتبة الخلفيات المتحركة</h2><p className="muted tiny">رفع مباشر من الجهاز. صور GIF تحتفظ بالحركة عند عرض الخلفية.</p><form className="admin-form" onSubmit={createBackground}><label>الاسم العربي<input required value={backgroundDraft.name_ar} onChange={e=>setBackgroundDraft(v=>({...v,name_ar:e.target.value}))}/></label><label>الاسم الإنجليزي<input required value={backgroundDraft.name_en} onChange={e=>setBackgroundDraft(v=>({...v,name_en:e.target.value}))}/></label><label>تحميل صورة الخلفية<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" required onChange={e=>setBackgroundDraft(v=>({...v,imageFile:e.target.files?.[0]??null}))}/><small className="muted">JPG / PNG / WebP / GIF · حتى 12MB</small></label><button className="primary-btn small" disabled={busy}>رفع وإضافة الخلفية</button></form>
     <div className="admin-background-list">{backgrounds.map(bg=><div className="admin-background" key={bg.id} style={{backgroundImage:`linear-gradient(90deg,#020812ee,#02081266),url("${bg.image_url}")`}}><strong>{bg.name_ar}</strong><button className="ghost-btn small" disabled={busy} onClick={()=>void toggleBackground(bg)}>{bg.active?"تعطيل":"تفعيل"}</button></div>)}</div>
    </section>
