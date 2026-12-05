@@ -36,53 +36,39 @@ export default function Chat(){
  const [fullScreen,setFullScreen]=useState(false);const [recording,setRecording]=useState(false);
 
  const loadPeople=useCallback(async(currentId:string)=>{const {data,error:err}=await getSupabase().from("profiles").select("id,username,display_name,avatar_url,status").eq("status","active").neq("id",currentId).order("username").limit(500);if(err)setError(err.message);else setPeople((data??[]) as Person[]);},[]);
- const loadConversations=useCallback(async(currentId:string)=>{const db=getSupabase();const {data:mine,error:mineError}=await db.from("conversation_members").select("conversation_id").eq("user_id",currentId).is("left_at",null);if(mineError){setError(mineError.message);return;}const ids=(mine??[]).map(x=>x.conversation_id);if(!ids.length){setConversations([]);return;}const [{data:rows,error:convError},{data:members,error:membersError}]=await Promise.all([db.from("conversations").select("id,kind,title,updated_at").in("id",ids).eq("kind","direct").order("updated_at",{ascending:false}),db.from("conversation_members").select("conversation_id,user_id").in("conversation_id",ids).neq("user_id",currentId).is("left_at",null)]);if(convError||membersError){setError(convError?.message||membersError?.message||"تعذر تحميل المحادثات.");return;}const otherIds=[...new Set((members??[]).map(x=>x.user_id))];const {data:profiles}=otherIds.length?await db.from("profiles").select("id,username,display_name,avatar_url,status").in("id",otherIds):{data:[] as Person[]};const map=new Map((profiles??[]).map(p=>[p.id,p as Person]));setConversations((rows??[]).map(row=>({...row,other:map.get((members??[]).find(m=>m.conversation_id===row.id)?.user_id)||null})) as Conversation[]);},[]);
+ const loadConversations=useCallback(async(currentId:string)=>{const db=getSupabase();const {data:mine,error:mineError}=await db.from("conversation_members").select("conversation_id").eq("user_id",currentId).is("left_at",null);if(mineError){setError(mineError.message);return;}const ids=(mine??[]).map(x=>x.conversation_id);if(!ids.length){setConversations([]);return;}const [{data:rows,error:convError},{data:members,error:membersError},{data:recentMessages,error:messagesError}]=await Promise.all([db.from("conversations").select("id,kind,title,updated_at").in("id",ids).eq("kind","direct"),db.from("conversation_members").select("conversation_id,user_id").in("conversation_id",ids).neq("user_id",currentId).is("left_at",null),db.from("messages").select("conversation_id,created_at").in("conversation_id",ids).is("deleted_at",null).order("created_at",{ascending:false}).limit(500)]);if(convError||membersError||messagesError){setError(convError?.message||membersError?.message||messagesError?.message||"تعذر تحميل المحادثات.");return;}const otherIds=[...new Set((members??[]).map(x=>x.user_id))];const {data:profiles}=otherIds.length?await db.from("profiles").select("id,username,display_name,avatar_url,status").in("id",otherIds):{data:[] as Person[]};const map=new Map((profiles??[]).map(p=>[p.id,p as Person]));const latest=new Map<string,string>();for(const message of recentMessages??[]){if(!latest.has(message.conversation_id))latest.set(message.conversation_id,message.created_at);}setConversations((rows??[]).map(row=>({...row,updated_at:latest.get(row.id)||row.updated_at,other:map.get((members??[]).find(m=>m.conversation_id===row.id)?.user_id)||null})) as Conversation[]);},[]);
  const loadMessages=useCallback(async(conversation:Conversation,currentId:string,privateKey:CryptoKey)=>{const {data,error:err}=await getSupabase().from("messages").select("id,conversation_id,sender_id,ciphertext,nonce,algorithm,protocol_version,metadata,created_at,deleted_at").eq("conversation_id",conversation.id).is("deleted_at",null).order("created_at",{ascending:false}).limit(150);if(err){setError(err.message);return;}const rows=((data??[]) as StoredMessage[]).reverse();const decrypted=await Promise.all(rows.map(item=>decryptStoredMessage(item,currentId,privateKey)));setMessages(current=>{const merged=new Map(current.map(item=>[item.id,item]));decrypted.forEach(item=>merged.set(item.id,item));return [...merged.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)).slice(-150);});},[]);
 
  useEffect(()=>{let alive=true;(async()=>{const db=getSupabase();const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){navigate("/login",{replace:true});return;}if(!alive)return;setUserId(user.id);try{const device=await getOrCreateIdentity(user.id,db);if(!alive)return;setIdentity(device);await Promise.all([loadPeople(user.id),loadConversations(user.id)]);}catch(e){setError(e instanceof Error?e.message:"تعذر تهيئة تشفير هذا الجهاز.");}if(alive)setLoading(false);})();return()=>{alive=false;};},[navigate,loadPeople,loadConversations]);
+ useEffect(()=>{if(!userId)return;const db=getSupabase();const channel=db.channel("zd-chat-list-"+userId).on("postgres_changes",{event:"INSERT",schema:"public",table:"conversation_members",filter:"user_id=eq."+userId},()=>{void loadConversations(userId);}).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},()=>{void loadConversations(userId);}).subscribe();const refresh=()=>{if(document.visibilityState==="visible")void loadConversations(userId);};window.addEventListener("focus",refresh);const timer=window.setInterval(refresh,15000);return()=>{window.clearInterval(timer);window.removeEventListener("focus",refresh);void db.removeChannel(channel);};},[userId,loadConversations]);
  useEffect(()=>{if(!active||!identity||!userId)return;setMessages([]);void loadMessages(active,userId,identity.privateKey);const channel=getSupabase().channel("zd-chat-"+active.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+active.id},payload=>{const row=payload.new as unknown as StoredMessage;if(!row?.id||row.deleted_at)return;void decryptStoredMessage(row,userId,identity.privateKey).then(message=>setMessages(current=>current.some(item=>item.id===message.id)?current:[...current,message].slice(-150)));}).subscribe();return()=>{void getSupabase().removeChannel(channel);};},[active,identity,userId,loadMessages]);
  useEffect(()=>{bottom.current?.scrollIntoView({behavior:"auto",block:"end"});},[messages]);
  useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==="Escape")setFullScreen(false);}window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc);},[]);
- const filteredPeople=useMemo(()=>people.filter(p=>(p.display_name+" "+p.username).toLocaleLowerCase().includes(search.toLocaleLowerCase())),[people,search]);
+ const filteredPeople=useMemo(()=>people.filter(p=>(p.display_name+" "+p.username).toLocaleLowerCase().includes(search.toLocaleLowerCase())).sort((a,b)=>{const aTime=conversations.find(c=>c.other?.id===a.id)?.updated_at||"";const bTime=conversations.find(c=>c.other?.id===b.id)?.updated_at||"";return bTime.localeCompare(aTime)||(a.display_name||a.username).localeCompare(b.display_name||b.username);}),[people,search,conversations]);
  async function openConversation(person:Person){
-  if(!userId)return;
+  if(!userId||person.id===userId)return;
   setError("");setNotice("");
   const db=getSupabase();
-  // Refresh/verify the live auth session before creating a row protected by RLS.
   const {data:sessionData,error:sessionError}=await db.auth.getSession();
   if(sessionError){setError(sessionError.message);return;}
   let session=sessionData.session;
   if(!session||(session.expires_at&&session.expires_at*1000<=Date.now()+60_000)){
    const {data:refreshed,error:refreshError}=await db.auth.refreshSession();
    if(refreshError||!refreshed.session){setError(refreshError?.message||"انتهت جلسة الدخول. سجّل الدخول مجدداً ثم حاول.");return;}
-   session=refreshed.session;
   }
   const {data:{user:verifiedUser},error:verifyError}=await db.auth.getUser();
-  if(verifyError||!verifiedUser){setError(verifyError?.message||"تعذر التحقق من جلسة الدخول. سجّل الدخول مجدداً.");return;}
-  if(verifiedUser.id!==userId){setUserId(verifiedUser.id);setError("تم تحديث جلسة الحساب. أعد اختيار العضو لبدء المحادثة.");return;}
-  const currentUserId=verifiedUser.id;
-  const {data:mine,error:mineError}=await db.from("conversation_members").select("conversation_id").eq("user_id",currentUserId).is("left_at",null);
-  if(mineError){setError(mineError.message);return;}
-  const ids=(mine??[]).map(x=>x.conversation_id);
-  if(ids.length){
-   const {data:shared,error:sharedError}=await db.from("conversation_members").select("conversation_id").eq("user_id",person.id).in("conversation_id",ids).is("left_at",null);
-   if(sharedError){setError(sharedError.message);return;}
-   if(shared?.length){
-    const {data:row,error:rowError}=await db.from("conversations").select("id,kind,title,updated_at").eq("id",shared[0].conversation_id).eq("kind","direct").maybeSingle();
-    if(rowError){setError(rowError.message);return;}
-    if(row){setActive({...row,other:person} as Conversation);setSearch("");return;}
-   }
-  }
+  if(verifyError||!verifiedUser){setError(verifyError?.message||"تعذر التحقق من جلسة الدخول.");return;}
+  if(verifiedUser.id!==userId){setUserId(verifiedUser.id);setError("تم تحديث جلسة الحساب. أعد اختيار العضو.");return;}
   const {data:deviceKeys,error:keyError}=await db.rpc("get_active_device_keys",{_user_id:person.id});
   if(keyError){setError(keyError.message);return;}
   if(!deviceKeys?.length){setError("هذا الحساب لم يُهيّئ مفتاح التشفير بعد. يكفي أن يسجّل دخوله للمنتدى مرة واحدة.");return;}
-  const {data:created,error:createError}=await db.from("conversations").insert({kind:"direct",created_by:currentUserId,title:null}).select("id,kind,title,updated_at").single();
-  if(createError||!created){setError(createError?.message||"تعذر إنشاء المحادثة.");return;}
-  // The conversations_add_creator trigger already inserts the owner membership.
-  const {error:memberError}=await db.from("conversation_members").insert({conversation_id:created.id,user_id:person.id,member_role:"member"});
-  if(memberError){setError(memberError.message);return;}
-  const item={...created,other:person} as Conversation;
-  setActive(item);setConversations(rows=>[item,...rows]);setSearch("");
+  const {data:conversationId,error:createError}=await db.rpc("create_direct_conversation",{_other_user_id:person.id});
+  if(createError||!conversationId){setError(createError?.message||"تعذر إنشاء المحادثة.");return;}
+  const {data:row,error:rowError}=await db.from("conversations").select("id,kind,title,updated_at").eq("id",conversationId).single();
+  if(rowError||!row){setError(rowError?.message||"تم إنشاء المحادثة لكن تعذر فتحها.");return;}
+  const item={...row,other:person} as Conversation;
+  setActive(item);setSearch("");
+  await loadConversations(userId);
  }
  useEffect(()=>{const target=searchParams.get("user");if(!target||!userId||openedTarget.current===target)return;const person=people.find(item=>item.username.toLocaleLowerCase()===target.toLocaleLowerCase());if(person){openedTarget.current=target;void openConversation(person);}},[searchParams,userId,people]);
  useEffect(()=>{const target=searchParams.get("conversation");if(!target||!userId||openedConversation.current===target)return;const conversation=conversations.find(item=>item.id===target);if(conversation){openedConversation.current=target;setActive(conversation);}},[searchParams,userId,conversations]);
@@ -96,10 +82,10 @@ export default function Chat(){
   <header className="chat-header"><div className="chat-brand-title"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">PRIVATE MESSAGES</span><h1>الدردشة الخاصة</h1></div></div><div className="community-chat-header-actions"><button type="button" className="ghost-btn small chat-expand-btn" onClick={()=>setFullScreen(v=>!v)} aria-label={fullScreen?"تصغير المحادثة":"تكبير المحادثة"} title={fullScreen?"تصغير":"ملء الشاشة"}>{fullScreen?"⤡ تصغير":"⛶ تكبير"}</button><Link className="ghost-btn small" to="/chat/group">الدردشة العامة</Link><Link className="primary-btn small chat-back-forum" to="/home">← الرجوع للمنتدى</Link></div></header>
   {error&&<p className="notice chat-notice" role="alert">{error}</p>}{notice&&<p className="success-note">{notice}</p>}
   {loading?<div className="panel empty">جارٍ تهيئة جهاز الدردشة…</div>:<section className="chat-layout">
-   <aside className="panel chat-sidebar"><div className="chat-encryption-note"><strong>🔒 تشفير على الجهاز</strong><small>تُشفّر الرسائل والمرفقات قبل الإرسال. الصور والصوت محفوظة داخل الرسالة المشفّرة.</small></div>
-    <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث عن عضو لبدء محادثة…"/>
-    <div className="chat-people">{filteredPeople.map(person=><button key={person.id} className="chat-person" onClick={()=>void openConversation(person)}><span className="avatar">{person.avatar_url?<img src={person.avatar_url} alt=""/>:(person.display_name||person.username).slice(0,1)}</span><span><strong>{person.display_name||person.username}</strong><small>@{person.username}</small></span></button>)}</div>
-    <h3>محادثاتك</h3>{conversations.map(conversation=><button key={conversation.id} className={active?.id===conversation.id?"chat-person selected":"chat-person"} onClick={()=>setActive(conversation)}><span className="avatar">{conversation.other?.avatar_url?<img src={conversation.other.avatar_url} alt=""/>:(conversation.other?.display_name||conversation.other?.username||"Z").slice(0,1)}</span><span><strong>{conversation.other?.display_name||conversation.other?.username||"عضو"}</strong><small>@{conversation.other?.username||"member"}</small></span></button>)}{!conversations.length&&<p className="muted tiny">لا توجد محادثات بعد. ابحث عن عضو لبدء محادثة.</p>}
+   <aside className="panel chat-sidebar"><Link className="chat-person chat-pinned-group" to="/chat/group"><span className="avatar">🌐</span><span><strong>الدردشة العامة</strong><small>مثبّتة · جميع أعضاء المنتدى</small></span><b>📌</b></Link><div className="chat-encryption-note"><strong>🔒 تشفير على الجهاز</strong><small>تُشفّر الرسائل والمرفقات قبل الإرسال. الصور والصوت محفوظة داخل الرسالة المشفّرة.</small></div>
+    <h3>أعضاء المنتدى</h3><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث عن عضو…"/>
+    <div className="chat-people">{filteredPeople.map(person=><button key={person.id} className={active?.other?.id===person.id?"chat-person selected":"chat-person"} onClick={()=>void openConversation(person)}><span className="avatar">{person.avatar_url?<img src={person.avatar_url} alt=""/>:(person.display_name||person.username).slice(0,1)}</span><span><strong>{person.display_name||person.username}</strong><small>@{person.username}{conversations.some(c=>c.other?.id===person.id)?" · محادثة":" · ابدأ محادثة"}</small></span></button>)}</div>
+    {!filteredPeople.length&&<p className="muted tiny">لا يوجد أعضاء مطابقون للبحث.</p>}
    </aside>
    <section className="panel chat-window">{active?<><div className="chat-window-head"><div className="avatar">{active.other?.avatar_url?<img src={active.other.avatar_url} alt=""/>:(active.other?.display_name||"Z").slice(0,1)}</div><div><strong>{active.other?.display_name||active.other?.username}</strong><p className="muted tiny">محادثة خاصة مشفّرة على هذا الجهاز</p></div></div>
     <div className="chat-messages">{messages.map(message=><article key={message.id} className={message.sender_id===userId?"chat-bubble mine":"chat-bubble"}>{message.mediaUrl?(message.mediaType?.startsWith("image/")?<a href={message.mediaUrl} target="_blank" rel="noreferrer"><img className="chat-media-image" src={message.mediaUrl} alt={message.fileName||"صورة مرفقة"}/></a>:<div className="chat-audio"><span>🎙️ {message.fileName||"رسالة صوتية"}</span><audio controls preload="metadata" src={message.mediaUrl}/></div>):<p>{message.plain}</p>}<time>{new Date(message.created_at).toLocaleTimeString()}</time></article>)}<div ref={bottom}/></div>
