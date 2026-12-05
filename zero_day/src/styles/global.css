@@ -701,3 +701,47 @@ p{max-width:100%}
 @media(prefers-reduced-motion:reduce){
   html:focus-within{scroll-behavior:auto}
 }
+
+
+/* Final viewport-height normalization for both chat experiences. */
+html,body,#root{
+  width:100%;
+  min-height:100dvh;
+  margin:0;
+  padding:0;
+  overflow-x:hidden;
+}
+.community-chat-shell{
+  width:100%;
+  max-width:var(--layout-max);
+  height:100dvh;
+  min-height:100dvh;
+  display:grid;
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+  overflow:hidden;
+}
+.community-chat-window{
+  height:100%;
+  min-height:0;
+  grid-template-rows:minmax(0,1fr) auto;
+}
+.community-chat-messages{
+  height:100%;
+  min-height:0;
+  max-height:none;
+  overflow-y:auto;
+  overflow-x:hidden;
+}
+.community-chat-compose{
+  flex:0 0 auto;
+  min-width:0;
+  max-width:100%;
+}
+@media(max-width:700px){
+  .community-chat-shell{padding:8px var(--page-gutter);gap:8px}
+  .community-chat-window{height:100%;min-height:0}
+  .community-chat-messages{min-height:0;max-height:none;padding:10px}
+  .community-chat-compose{padding:9px;gap:8px}
+  .community-chat-compose>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .community-chat-compose>div>*{flex:1 1 120px;min-width:0}
+}
