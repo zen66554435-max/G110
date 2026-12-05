@@ -471,3 +471,16 @@ html,body{max-width:100%;overflow-x:hidden}
  .chat-header .community-chat-header-actions a{font-size:.72rem;padding:8px}
  .chat-compose-tools{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* ZERO DAY admin moderation controls */
+.admin-content-edit{display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid #285477;border-radius:12px;background:#071a2c}
+.admin-content-edit textarea,.community-message-edit textarea{width:100%;min-width:0;max-width:100%;resize:vertical;border:1px solid #315879;border-radius:9px;background:#061321;color:#eef7ff;padding:10px;line-height:1.6}
+.admin-content-edit>div,.admin-content-edit{min-width:0}
+.admin-content-edit>div,.admin-comment-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.admin-comment-actions{margin-inline-start:auto}
+.community-message-edit{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;margin-top:8px;align-items:center}
+.community-message-edit textarea{grid-column:1/-1}
+.community-delete{border:1px solid #315879;border-radius:8px;background:#0a2035;color:#9bd7ff;padding:5px 9px;cursor:pointer}
+.community-delete:hover{border-color:#e36c7b;color:#ffb2ba}
+@media(max-width:480px){.community-message-edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.community-message-edit textarea{grid-column:1/-1}.admin-comment-actions{margin-inline-start:0}}
