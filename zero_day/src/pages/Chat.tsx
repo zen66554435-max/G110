@@ -44,7 +44,46 @@ export default function Chat(){
  useEffect(()=>{bottom.current?.scrollIntoView({behavior:"auto",block:"end"});},[messages]);
  useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==="Escape")setFullScreen(false);}window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc);},[]);
  const filteredPeople=useMemo(()=>people.filter(p=>(p.display_name+" "+p.username).toLocaleLowerCase().includes(search.toLocaleLowerCase())),[people,search]);
- async function openConversation(person:Person){if(!userId)return;setError("");setNotice("");const db=getSupabase();const {data:mine,error:mineError}=await db.from("conversation_members").select("conversation_id").eq("user_id",userId).is("left_at",null);if(mineError){setError(mineError.message);return;}const ids=(mine??[]).map(x=>x.conversation_id);if(ids.length){const {data:shared}=await db.from("conversation_members").select("conversation_id").eq("user_id",person.id).in("conversation_id",ids).is("left_at",null);if(shared?.length){const {data:row}=await db.from("conversations").select("id,kind,title,updated_at").eq("id",shared[0].conversation_id).eq("kind","direct").maybeSingle();if(row){setActive({...row,other:person} as Conversation);setSearch("");return;}}}const {data:deviceKeys,error:keyError}=await db.rpc("get_active_device_keys",{_user_id:person.id});if(keyError){setError(keyError.message);return;}if(!deviceKeys?.length){setError("هذا الحساب لم يُهيّئ مفتاح التشفير بعد. يكفي أن يسجّل دخوله للمنتدى مرة واحدة.");return;}const {data:created,error:createError}=await db.from("conversations").insert({kind:"direct",created_by:userId,title:null}).select("id,kind,title,updated_at").single();if(createError||!created){setError(createError?.message||"تعذر إنشاء المحادثة.");return;}const {error:ownerError}=await db.from("conversation_members").insert({conversation_id:created.id,user_id:userId,member_role:"owner"});if(ownerError){setError(ownerError.message);return;}const {error:memberError}=await db.from("conversation_members").insert({conversation_id:created.id,user_id:person.id,member_role:"member"});if(memberError){setError(memberError.message);return;}const item={...created,other:person} as Conversation;setActive(item);setConversations(rows=>[item,...rows]);setSearch("");}
+ async function openConversation(person:Person){
+  if(!userId)return;
+  setError("");setNotice("");
+  const db=getSupabase();
+  // Refresh/verify the live auth session before creating a row protected by RLS.
+  const {data:sessionData,error:sessionError}=await db.auth.getSession();
+  if(sessionError){setError(sessionError.message);return;}
+  let session=sessionData.session;
+  if(!session||(session.expires_at&&session.expires_at*1000<=Date.now()+60_000)){
+   const {data:refreshed,error:refreshError}=await db.auth.refreshSession();
+   if(refreshError||!refreshed.session){setError(refreshError?.message||"انتهت جلسة الدخول. سجّل الدخول مجدداً ثم حاول.");return;}
+   session=refreshed.session;
+  }
+  const {data:{user:verifiedUser},error:verifyError}=await db.auth.getUser();
+  if(verifyError||!verifiedUser){setError(verifyError?.message||"تعذر التحقق من جلسة الدخول. سجّل الدخول مجدداً.");return;}
+  if(verifiedUser.id!==userId){setUserId(verifiedUser.id);setError("تم تحديث جلسة الحساب. أعد اختيار العضو لبدء المحادثة.");return;}
+  const currentUserId=verifiedUser.id;
+  const {data:mine,error:mineError}=await db.from("conversation_members").select("conversation_id").eq("user_id",currentUserId).is("left_at",null);
+  if(mineError){setError(mineError.message);return;}
+  const ids=(mine??[]).map(x=>x.conversation_id);
+  if(ids.length){
+   const {data:shared,error:sharedError}=await db.from("conversation_members").select("conversation_id").eq("user_id",person.id).in("conversation_id",ids).is("left_at",null);
+   if(sharedError){setError(sharedError.message);return;}
+   if(shared?.length){
+    const {data:row,error:rowError}=await db.from("conversations").select("id,kind,title,updated_at").eq("id",shared[0].conversation_id).eq("kind","direct").maybeSingle();
+    if(rowError){setError(rowError.message);return;}
+    if(row){setActive({...row,other:person} as Conversation);setSearch("");return;}
+   }
+  }
+  const {data:deviceKeys,error:keyError}=await db.rpc("get_active_device_keys",{_user_id:person.id});
+  if(keyError){setError(keyError.message);return;}
+  if(!deviceKeys?.length){setError("هذا الحساب لم يُهيّئ مفتاح التشفير بعد. يكفي أن يسجّل دخوله للمنتدى مرة واحدة.");return;}
+  const {data:created,error:createError}=await db.from("conversations").insert({kind:"direct",created_by:currentUserId,title:null}).select("id,kind,title,updated_at").single();
+  if(createError||!created){setError(createError?.message||"تعذر إنشاء المحادثة.");return;}
+  // The conversations_add_creator trigger already inserts the owner membership.
+  const {error:memberError}=await db.from("conversation_members").insert({conversation_id:created.id,user_id:person.id,member_role:"member"});
+  if(memberError){setError(memberError.message);return;}
+  const item={...created,other:person} as Conversation;
+  setActive(item);setConversations(rows=>[item,...rows]);setSearch("");
+ }
  useEffect(()=>{const target=searchParams.get("user");if(!target||!userId||openedTarget.current===target)return;const person=people.find(item=>item.username.toLocaleLowerCase()===target.toLocaleLowerCase());if(person){openedTarget.current=target;void openConversation(person);}},[searchParams,userId,people]);
  useEffect(()=>{const target=searchParams.get("conversation");if(!target||!userId||openedConversation.current===target)return;const conversation=conversations.find(item=>item.id===target);if(conversation){openedConversation.current=target;setActive(conversation);}},[searchParams,userId,conversations]);
 
