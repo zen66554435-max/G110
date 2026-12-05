@@ -21,7 +21,7 @@ const PROFILE_SELECT = "id,username,display_name,avatar_url,bio,rank_id,profile_
 
 function RankBadge({rank}:{rank:Rank|null|undefined}) {
   if(!rank)return null;
-  return <span className={`rank-badge rank-${rank.frame_style}`} style={{"--rank-color":rank.color} as React.CSSProperties} title={rank.name_ar}>
+  return <span className={`rank-badge rank-${rank.frame_style}${rank.animated?" rank-animated":""}`} style={{"--rank-color":rank.color} as React.CSSProperties} title={rank.name_ar}>
     <span aria-hidden="true">{rank.icon==="crown"?"♛":rank.icon==="star"?"✦":rank.icon==="activity"?"⌁":rank.icon==="award"?"✧":"◈"}</span>{rank.name_ar}
   </span>;
 }
@@ -169,7 +169,7 @@ export default function Home() {
         setError(metaError.message);setBusy(false);return;
       }
     }
-    setBody("");setSelectedMedia([]);setNotice("تم نشر المنشور ومرفقاته.");await load();
+    setBody("");setSelectedMedia([]);setShowComposer(false);setNotice("تم نشر المنشور ومرفقاته.");await load();
     setBusy(false);
   }
 
@@ -292,7 +292,7 @@ export default function Home() {
           const postComments=comments.filter(c=>c.post_id===post.id);
           const postReactions=reactions.filter(r=>r.post_id===post.id);
           return <article className="post panel" key={post.id}>
-            <div className="post-author"><div className="avatar">{post.profiles?.avatar_url?<img src={post.profiles.avatar_url} alt="" />:(post.profiles?.display_name||post.profiles?.username||"Z").slice(0,1).toUpperCase()}</div><div className="author-meta"><strong>{post.profiles?.display_name||post.profiles?.username||"عضو"}</strong><p className="muted tiny">@{post.profiles?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p><RankBadge rank={post.profiles?.ranks}/></div>
+            <div className="post-author"><div className="avatar">{post.profiles?.avatar_url?<img src={post.profiles.avatar_url} alt="" />:(post.profiles?.display_name||post.profiles?.username||"Z").slice(0,1).toUpperCase()}</div><div className="author-meta"><Link className="profile-link" to={"/u/"+encodeURIComponent(post.profiles?.username||"")}>{post.profiles?.display_name||post.profiles?.username||"عضو"}</Link><p className="muted tiny">@{post.profiles?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p><RankBadge rank={post.profiles?.ranks}/></div>
               {user&&post.author_id!==user.id&&<button className="ghost-btn small" disabled={busy} onClick={()=>void toggleFollow(post.author_id)}>{followed.includes(post.author_id)?"إلغاء المتابعة":"متابعة"}</button>}
               <button className="icon-btn" title={savedPostIds.includes(post.id)?"إزالة من المحفوظات":"حفظ المنشور"} onClick={()=>void savePost(post.id)}>{savedPostIds.includes(post.id)?"★":"☆"}</button>
               {post.author_id!==user?.id&&<button className="link-button" type="button" onClick={()=>{setReportingPost(reportingPost===post.id?null:post.id);setReportDetails("");}}>إبلاغ</button>}
@@ -302,13 +302,13 @@ export default function Home() {
             {!!postMedia.filter(media=>media.post_id===post.id).length&&<div className="post-media-grid">{postMedia.filter(media=>media.post_id===post.id).map(media=>{const url=getSupabase().storage.from("post-media").getPublicUrl(media.storage_path).data.publicUrl;return media.media_type==="image"?<a key={media.id} href={url} target="_blank" rel="noreferrer"><img src={url} alt="مرفق المنشور" loading="lazy"/></a>:media.media_type==="video"?<video key={media.id} src={url} controls preload="metadata"/>:<a key={media.id} className="file-attachment" href={url} target="_blank" rel="noreferrer">فتح ملف PDF</a>;})}</div>}
             <div className="reaction-row">{EMOJIS.map(emoji=>{const count=postReactions.filter(r=>r.reaction===emoji).length;const mine=postReactions.some(r=>r.user_id===user?.id&&r.reaction===emoji);return <button key={emoji} className={mine?"reaction active":"reaction"} disabled={busy} onClick={()=>void toggleReaction(post.id,emoji)}>{emoji} <span>{count}</span></button>;})}</div>
             {reportingPost===post.id&&<form className="report-form" onSubmit={e=>{e.preventDefault();void submitReport(post.id);}}><label>سبب البلاغ<select value={reportReason} onChange={e=>setReportReason(e.target.value)}><option>محتوى غير مناسب</option><option>تحرش أو إساءة</option><option>معلومات مضللة</option><option>انتهاك خصوصية</option><option>رسائل مزعجة أو احتيال</option><option>محتوى ضار أو مخالف</option></select></label><label>تفاصيل إضافية<textarea value={reportDetails} onChange={e=>setReportDetails(e.target.value)} rows={2} maxLength={4000} placeholder="اشرح سبب البلاغ (اختياري)…"/></label><div><button className="primary-btn small" disabled={busy}>إرسال البلاغ</button><button className="ghost-btn small" type="button" onClick={()=>setReportingPost(null)}>إلغاء</button></div></form>}
-            <div className="comment-list">{postComments.map(c=><div className="comment" key={c.id}><strong>{c.profiles?.display_name||c.profiles?.username||"عضو"}</strong><RankBadge rank={c.profiles?.ranks}/><span>{c.body}</span><time>{new Date(c.created_at).toLocaleTimeString()}</time></div>)}</div>
+            <div className="comment-list">{postComments.map(c=><div className="comment" key={c.id}><Link className="profile-link" to={"/u/"+encodeURIComponent(c.profiles?.username||"")}>{c.profiles?.display_name||c.profiles?.username||"عضو"}</Link><RankBadge rank={c.profiles?.ranks}/><span>{c.body}</span><time>{new Date(c.created_at).toLocaleTimeString()}</time></div>)}</div>
             <form className="comment-form" onSubmit={e=>{e.preventDefault();void addComment(post.id);}}><input value={commentDrafts[post.id]||""} onChange={e=>setCommentDrafts(v=>({...v,[post.id]:e.target.value}))} maxLength={8000} placeholder="اكتب تعليقاً…" /><button className="ghost-btn small" disabled={busy||!(commentDrafts[post.id]||"").trim()}>تعليق</button></form>
           </article>;
         })}
         <section className="panel feature-grid" id="news"><div><h3>الأخبار التقنية</h3>{news.length?news.map(item=><article className="news-item" key={item.id}>{item.image_url&&<img src={item.image_url} alt="" loading="lazy"/>}<div><a href={item.original_url} target="_blank" rel="noreferrer">{item.title}</a><p className="muted tiny">{item.source_name} · {item.published_at?new Date(item.published_at).toLocaleDateString():""}</p><p className="muted">{item.summary}</p></div></article>):<p className="muted">لا توجد أخبار منشورة حالياً. يستطيع المدير نشر خبر أو تشغيل مزامنة المصادر من لوحة الإدارة.</p>}</div><div id="lab"><h3>مختبر المطورين</h3><p className="muted">أدوات البرمجة والتحليل والتوثيق قيد ربط الخدمات.</p></div><div id="security"><h3>الأمن الدفاعي</h3><p className="muted">مراجعات أمنية للأنظمة المملوكة أو المصرح بها.</p></div></section>
       </section>
-      <aside className="right-rail"><div className="panel"><h3>ملفك الشخصي</h3><p>{profile?.display_name||profile?.username||"عضو جديد"}</p><RankBadge rank={profile?.ranks}/><p className="muted tiny">{profile?.bio||"أضف نبذة عنك."}</p><p className="muted tiny">تتابع {followed.length} عضواً</p></div><div className="panel"><h3>حالة المنصة</h3><p className="status-dot">متصل بقاعدة البيانات</p><p className="muted tiny">منشورات حقيقية · تحديثات Realtime</p></div></aside>
+      <aside className="right-rail"><div className="panel"><h3>مجتمع ZERO DAY</h3><p><Link to="/members">استعراض جميع الأعضاء</Link></p><p><Link to="/chat/public">الدخول إلى Zero Day Chat</Link></p></div><div className="panel"><h3>ملفك الشخصي</h3><p>{profile?.display_name||profile?.username||"عضو جديد"}</p><RankBadge rank={profile?.ranks}/><p className="muted tiny">{profile?.bio||"أضف نبذة عنك."}</p><p className="muted tiny">تتابع {followed.length} عضواً</p></div><div className="panel"><h3>حالة المنصة</h3><p className="status-dot">متصل بقاعدة البيانات</p><p className="muted tiny">منشورات حقيقية · تحديثات Realtime</p></div></aside>
     </div>
   </main>;
 }
