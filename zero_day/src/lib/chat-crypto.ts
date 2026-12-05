@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 const PROTOCOL = "ZD-E2EE-P256-v1";
 const STORAGE_PREFIX = "zero-day.identity.";
 
@@ -12,7 +13,7 @@ function fromBase64(value: string) {
 }
 export function getProtocolVersion() { return PROTOCOL; }
 
-export async function getOrCreateIdentity(userId: string, db: ReturnType<typeof import("@supabase/supabase-js").createClient>) {
+export async function getOrCreateIdentity(userId: string, db: SupabaseClient) {
   const storageKey = STORAGE_PREFIX + userId;
   let privateJwk: JsonWebKey | null = null;
   let publicKey = "";
