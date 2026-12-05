@@ -23,7 +23,6 @@ export default function CommunityChat(){
   ]);
   if(join.error&&join.error.code!=="23505")setError(join.error.message);
   setStaff(admin.data===true||moderator.data===true);
-  await load();if(!alive)return;
   channel=db.channel("zero-day-community-chat")
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"community_chat_messages"},payload=>{
     const row=payload.new as Message;
@@ -32,11 +31,12 @@ export default function CommunityChat(){
    })
    .on("postgres_changes",{event:"DELETE",schema:"public",table:"community_chat_messages"},payload=>{
     const removed=(payload.old as {id?:string}).id;if(removed)setMessages(old=>old.filter(item=>item.id!==removed));
-   }).subscribe();
+   }).subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")setError("انقطع الاتصال اللحظي بالغرفة؛ جارٍ إعادة الاتصال.");});
+  await load();if(!alive)return;
   setLoading(false);
  })();return()=>{alive=false;if(channel)void getSupabase().removeChannel(channel);};},[navigate,load]);
  useEffect(()=>{bottom.current?.scrollIntoView({behavior:"smooth",block:"end"});},[messages]);
- async function send(e:FormEvent){e.preventDefault();const body=draft.trim();if(!body||!userId)return;setSending(true);setError("");const {error:err}=await getSupabase().from("community_chat_messages").insert({sender_id:userId,body});if(err)setError(err.message);else setDraft("");setSending(false);}
+ async function send(e:FormEvent){e.preventDefault();const body=draft.trim();if(!body||!userId||sending)return;setSending(true);setError("");try{const {data,error:err}=await getSupabase().from("community_chat_messages").insert({sender_id:userId,body}).select("id,sender_id,body,created_at,deleted_at").single();if(err)throw err;if(data){const row=data as Message;setMessages(old=>old.some(item=>item.id===row.id)?old:[...old,row].slice(-120));}setDraft("");}catch(err){setError(err instanceof Error?err.message:"تعذر إرسال الرسالة.");}finally{setSending(false);}}
  async function remove(id:string){const {error:err}=await getSupabase().from("community_chat_messages").delete().eq("id",id);if(err)setError(err.message);else setMessages(rows=>rows.filter(m=>m.id!==id));}
  return <main className="community-chat-shell">
   <header className="chat-header"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">PUBLIC COMMUNITY ROOM</span><h1>Zero Day Chat</h1></div><div className="community-chat-header-actions"><Link className="ghost-btn small" to="/chat">الخاص المشفّر</Link><Link className="ghost-btn small" to="/members">الأعضاء</Link><Link className="primary-btn small chat-back-forum" to="/home">← الرجوع للمنتدى</Link></div></header>
