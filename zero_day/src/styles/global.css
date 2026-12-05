@@ -367,3 +367,27 @@ body:has(.community-chat-shell){overflow:hidden}
  .chat-header .community-chat-header-actions a{white-space:nowrap}
  .chat-window-expand{width:38px;height:38px;flex-basis:38px}
 }
+
+/* Private-chat start screen: every active member is listed vertically and opens a DM. */
+.chat-window:has(.chat-start-panel){display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.chat-start-panel{display:flex;flex-direction:column;gap:16px;min-height:0;height:100%;width:100%}
+.chat-start-intro{display:grid;gap:7px;flex:0 0 auto}
+.chat-start-intro h2{margin:0;font-size:1.2rem}
+.chat-start-intro p{margin:0;line-height:1.7}
+.chat-start-intro input{width:100%;border:1px solid #24415f;border-radius:10px;background:#071321;color:#fff;padding:12px}
+.chat-start-list{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 3px 8px}
+.chat-start-person{display:flex;align-items:center;gap:11px;width:100%;min-width:0;padding:11px 12px;text-align:start;border:1px solid #173b59;border-radius:12px;background:#071a2c;color:#eaf4ff;cursor:pointer}
+.chat-start-person:hover,.chat-start-person:focus-visible{border-color:#28a0ed;background:#0b2943;outline:none}
+.chat-start-person-copy{display:grid;gap:3px;min-width:0;flex:1}
+.chat-start-person-copy strong{overflow-wrap:anywhere}
+.chat-start-person-copy small{color:#9bb8d1}
+.chat-start-person>b{flex:0 0 auto;color:#83d2ff;font-size:.8rem}
+.chat-start-list .avatar{width:42px;height:42px;flex:0 0 42px}
+.chat-start-list .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+@media(max-width:760px){
+ .chat-window:has(.chat-start-panel){min-height:55dvh;height:55dvh}
+ .chat-start-panel{gap:10px}
+ .chat-start-intro h2{font-size:1.05rem}
+ .chat-start-list{max-height:calc(55dvh - 150px)}
+ .chat-start-person{padding:9px}
+}
