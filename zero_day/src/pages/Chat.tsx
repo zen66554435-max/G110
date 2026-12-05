@@ -108,11 +108,10 @@ export default function Chat(){
   if(!deviceKeys?.length){setError("هذا العضو لم يفعّل جهاز الدردشة بعد. اطلب منه فتح صفحة الدردشة مرة واحدة.");return;}
   const {data:created,error:createError}=await db.from("conversations").insert({kind:"direct",created_by:userId,title:null}).select("id,kind,title,updated_at").single();
   if(createError||!created){setError(createError?.message||"تعذر إنشاء المحادثة.");return;}
-  const {error:membersError}=await db.from("conversation_members").insert([
-   {conversation_id:created.id,user_id:userId,member_role:"owner"},
-   {conversation_id:created.id,user_id:person.id,member_role:"member"}
-  ]);
-  if(membersError){setError(membersError.message);await db.from("conversations").delete().eq("id",created.id);return;}
+  const {error:ownerError}=await db.from("conversation_members").insert({conversation_id:created.id,user_id:userId,member_role:"owner"});
+  if(ownerError){setError(ownerError.message);return;}
+  const {error:memberError}=await db.from("conversation_members").insert({conversation_id:created.id,user_id:person.id,member_role:"member"});
+  if(memberError){setError(memberError.message);return;}
   const item={...created,other:person} as Conversation;
   setActive(item);setConversations(rows=>[item,...rows]);setSearch("");
  }
@@ -122,15 +121,16 @@ export default function Chat(){
   setSending(true);setError("");
   const db=getSupabase();
   const {data:keys,error:keyError}=await db.rpc("get_active_device_keys",{_user_id:active.other.id});
-  if(keyError||!keys?.length){setError(keyError?.message||"لا يوجد جهاز مستلم مسجل لهذا العضو.");setSending(false);return;}
-  const recipientPublicKey=keys[0].identity_public_key as string;
+  const compatibleKey=(keys??[]).find((key:{protocol_version:string})=>key.protocol_version===getProtocolVersion());
+  if(keyError||!compatibleKey){setError(keyError?.message||"لا يوجد جهاز مستلم متوافق. اطلب من العضو فتح صفحة الدردشة وتحديث جهازه.");setSending(false);return;}
+  const recipientPublicKey=compatibleKey.identity_public_key as string;
   try{
    const encrypted=await encryptDirectMessage(draft.trim(),identity.privateKey,recipientPublicKey);
    const {error:insertError}=await db.from("messages").insert({
     conversation_id:active.id,sender_id:userId,sender_device_id:identity.deviceId,
     ciphertext:encrypted.ciphertext,nonce:encrypted.nonce,
     algorithm:"ECDH-P256/HKDF-SHA256/AES-256-GCM",protocol_version:getProtocolVersion(),
-    message_kind:"text",metadata:{sender_public_key:identity.publicKey,recipient_public_key:recipientPublicKey,recipient_device_id:keys[0].id}
+    message_kind:"text",metadata:{sender_public_key:identity.publicKey,recipient_public_key:recipientPublicKey,recipient_device_id:compatibleKey.id}
    });
    if(insertError)throw insertError;
    setDraft("");await loadMessages(active,userId,identity.privateKey);
