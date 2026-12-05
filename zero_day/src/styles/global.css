@@ -602,3 +602,8 @@ main,section,article,header,footer,nav,aside,
 .store-name-frame-preview{font-size:1.1rem;padding:9px 15px}
 @keyframes zd-edge-travel{to{offset-distance:100%}}
 @media(prefers-reduced-motion:reduce){.zd-name-frame::before,.zd-name-frame::after{animation:none!important}}
+
+
+/* ZERO DAY welcome artwork */
+.welcome-image{padding:0;overflow:hidden}
+.welcome-image img{display:block;width:100%;height:auto;max-height:360px;object-fit:cover;border-radius:inherit}
