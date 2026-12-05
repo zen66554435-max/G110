@@ -1,0 +1,142 @@
+import { useCallback,useEffect,useMemo,useState,type FormEvent } from "react";
+import { Link,useNavigate } from "react-router-dom";
+import { getSupabase } from "../lib/supabase";
+import CosmeticAvatar from "../components/CosmeticAvatar";
+
+type Item={id:string;slug:string;name_ar:string;description:string;kind:"color"|"frame"|"background"|"effect";rarity:"common"|"rare"|"epic"|"legendary"|"exclusive";price_points:number;config:Record<string,string>;active:boolean;sort_order:number};
+type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
+type Purchase={id:string;item_id:string;price_paid:number;purchased_at:string};
+type Cosmetics={equipped_name_color:string;equipped_avatar_frame:string;equipped_profile_effect:string;equipped_profile_background:string};
+
+const kindNames={all:"الكل",color:"ألوان الاسم",frame:"إطارات الصور",background:"الخلفيات",effect:"التأثيرات"} as const;
+const rarityNames={common:"عادي",rare:"نادر",epic:"ملحمي",legendary:"أسطوري",exclusive:"حصري"};
+const frameClass=(slug:string)=>"cosmetic-frame-"+slug.replace(/^frame-/,"");
+
+export default function Shop(){
+ const navigate=useNavigate();
+ const [userId,setUserId]=useState("");
+ const [isAdmin,setIsAdmin]=useState(false);
+ const [balance,setBalance]=useState(0);
+ const [items,setItems]=useState<Item[]>([]);
+ const [purchases,setPurchases]=useState<Purchase[]>([]);
+ const [cosmetics,setCosmetics]=useState<Cosmetics|null>(null);
+ const [avatar,setAvatar]=useState<string|null>(null);
+ const [displayName,setDisplayName]=useState("ZERO DAY");
+ const [members,setMembers]=useState<Member[]>([]);
+ const [tab,setTab]=useState<keyof typeof kindNames>("all");
+ const [busy,setBusy]=useState(false);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const [draft,setDraft]=useState({slug:"",name_ar:"",description:"",kind:"color" as Item["kind"],rarity:"common" as Item["rarity"],price_points:300,color:"#20BFFF"});
+ const [grant,setGrant]=useState({userId:"",amount:500,reason:"مكافأة من الإدارة"});
+
+ const load=useCallback(async()=>{
+  setLoading(true);setError("");
+  const db=getSupabase();
+  const {data:{user},error:authError}=await db.auth.getUser();
+  if(authError||!user){navigate("/login",{replace:true});return;}
+  setUserId(user.id);
+  const [admin,wallet,products,owned,style,profile]=await Promise.all([
+   db.rpc("has_role",{_user_id:user.id,_role:"admin"}),
+   db.rpc("get_store_wallet"),
+   db.from("store_items").select("id,slug,name_ar,description,kind,rarity,price_points,config,active,sort_order").order("sort_order"),
+   db.from("store_purchases").select("id,item_id,price_paid,purchased_at").eq("user_id",user.id).order("purchased_at",{ascending:false}),
+   db.from("member_cosmetics").select("equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background").eq("user_id",user.id).maybeSingle(),
+   db.from("profiles").select("avatar_url,display_name,username").eq("id",user.id).maybeSingle()
+  ]);
+  if(admin.error)setError(admin.error.message);
+  const adminUser=admin.data===true;setIsAdmin(adminUser);
+  if(wallet.error)setError(wallet.error.message);else setBalance(Number(wallet.data)||0);
+  if(products.error)setError(products.error.message);else setItems((products.data??[]) as Item[]);
+  if(owned.error)setError(owned.error.message);else setPurchases((owned.data??[]) as Purchase[]);
+  if(!style.error)setCosmetics(style.data as Cosmetics|null);
+  if(!profile.error&&profile.data){setAvatar(profile.data.avatar_url);setDisplayName(profile.data.display_name||profile.data.username);}
+  if(adminUser){
+   const {data,error:memberError}=await db.rpc("admin_list_members");
+   if(memberError)setError(memberError.message);else setMembers((data??[]) as Member[]);
+  }
+  setLoading(false);
+ },[navigate]);
+
+ useEffect(()=>{void load();},[load]);
+ const ownedIds=useMemo(()=>new Set(purchases.map(p=>p.item_id)),[purchases]);
+ const visibleItems=items.filter(item=>(tab==="all"||item.kind===tab)&&(isAdmin||item.active));
+ const currentFrame=cosmetics?.equipped_avatar_frame||"none";
+ const currentColor=cosmetics?.equipped_name_color||"#EAF4FF";
+
+ async function buy(item:Item){
+  setBusy(true);setError("");setNotice("");
+  const {error:err}=await getSupabase().rpc("purchase_store_item",{_item_id:item.id});
+  if(err)setError(err.message);else{setNotice("تم شراء "+item.name_ar+" وإضافته إلى مقتنياتك.");await load();}
+  setBusy(false);
+ }
+ async function equip(item:Item){
+  setBusy(true);setError("");setNotice("");
+  const {error:err}=await getSupabase().rpc("equip_store_item",{_item_id:item.id});
+  if(err)setError(err.message);else{setNotice("تم تفعيل "+item.name_ar+" على ملفك الشخصي.");await load();}
+  setBusy(false);
+ }
+ async function createItem(e:FormEvent){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  const slug=draft.slug.toLowerCase().trim().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
+  const config=draft.kind==="color"?{value:draft.color}:draft.kind==="frame"?{style:slug}:draft.kind==="background"?{style:slug}:{effect:slug};
+  const {error:err}=await getSupabase().from("store_items").insert({slug,name_ar:draft.name_ar.trim(),description:draft.description.trim(),kind:draft.kind,rarity:draft.rarity,price_points:draft.price_points,config,active:true,sort_order:items.length*10+10});
+  if(err)setError(err.message);else{setNotice("تمت إضافة المنتج للمتجر.");setDraft({slug:"",name_ar:"",description:"",kind:"color",rarity:"common",price_points:300,color:"#20BFFF"});await load();}
+  setBusy(false);
+ }
+ async function toggleItem(item:Item){
+  setBusy(true);const {error:err}=await getSupabase().from("store_items").update({active:!item.active}).eq("id",item.id);
+  if(err)setError(err.message);else{setNotice("تم تحديث توفر المنتج.");await load();}setBusy(false);
+ }
+ async function grantPoints(e:FormEvent){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  const {error:err}=await getSupabase().rpc("admin_grant_store_points",{_target_user:grant.userId,_amount:grant.amount,_reason:grant.reason});
+  if(err)setError(err.message);else{setNotice("تمت إضافة النقاط إلى رصيد العضو.");setGrant(v=>({...v,userId:""}));if(grant.userId===userId)await load();}
+  setBusy(false);
+ }
+
+ if(loading)return <main className="store-shell"><section className="panel empty">جارٍ تجهيز المتجر…</section></main>;
+ return <main className="store-shell">
+  <header className="store-header"><div><span className="eyebrow">ZERO DAY REWARDS</span><h1>متجر النقاط</h1><p className="muted">خصص هويتك، واقتنِ إطارات وألواناً تميز حضورك في المجتمع.</p></div><Link className="ghost-btn small" to="/home">العودة للمنتدى</Link></header>
+  {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}
+  <section className="store-hero panel">
+   <div><span className="eyebrow">رصيدك الحالي</span><strong className="store-balance">{balance.toLocaleString("ar")} <small>نقطة</small></strong><p className="muted tiny">تظهر مشترياتك في مقتنياتي ويمكنك تفعيلها في أي وقت.</p></div>
+   <div className="store-preview"><CosmeticAvatar src={avatar} fallback={displayName} cosmetics={cosmetics} size={76}/><strong style={{color:currentColor}}>{displayName}</strong><span className="muted tiny">معاينة ملفك</span></div>
+  </section>
+  <nav className="store-tabs" aria-label="تصنيفات المتجر">{(Object.keys(kindNames) as Array<keyof typeof kindNames>).map(key=><button type="button" key={key} className={tab===key?"category-chip active":"category-chip"} onClick={()=>setTab(key)}>{kindNames[key]}</button>)}</nav>
+  <section className="store-grid">
+   {visibleItems.map(item=>{
+    const owned=ownedIds.has(item.id);
+    const isEquipped=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="effect"?(cosmetics?.equipped_profile_effect===item.slug):(cosmetics?.equipped_profile_background===item.slug);
+    return <article className="panel store-item" key={item.id}>
+     <div className="store-item-visual">
+      {item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:item.kind==="background"?<span className="store-bg-preview">ZERO DAY</span>:<span className="store-effect-preview">✦ ✧ ✦</span>}
+     </div>
+     <div className="store-item-meta"><span className={"rarity rarity-"+item.rarity}>{rarityNames[item.rarity]}</span><span className="muted tiny">{kindNames[item.kind]}</span></div>
+     <h3>{item.name_ar}</h3><p className="muted tiny">{item.description}</p>
+     <div className="store-item-foot"><strong>{item.price_points.toLocaleString("ar")} نقطة</strong>
+      {owned?<button className={isEquipped?"ghost-btn small":"primary-btn small"} disabled={busy||isEquipped} onClick={()=>void equip(item)}>{isEquipped?"مفعّل حالياً":"تفعيل"}</button>:<button className="primary-btn small" disabled={busy||balance<item.price_points||!item.active} onClick={()=>void buy(item)}>{balance<item.price_points?"نقاط غير كافية":"شراء"}</button>}
+     </div>
+     {isAdmin&&<button className="link-button store-admin-toggle" disabled={busy} onClick={()=>void toggleItem(item)}>{item.active?"إيقاف المنتج":"تفعيل المنتج"}</button>}
+    </article>;
+   })}
+   {!visibleItems.length&&<div className="panel empty">لا توجد منتجات في هذا القسم حالياً.</div>}
+  </section>
+  <section className="panel store-inventory"><div className="admin-section-head"><div><h2>مقتنياتي</h2><p className="muted tiny">كل المنتجات التي اشتريتها محفوظة في حسابك.</p></div><strong>{purchases.length}</strong></div>
+   {purchases.length?<div className="store-owned-list">{purchases.map(purchase=>{const item=items.find(x=>x.id===purchase.item_id);if(!item)return null;const active=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="effect"?cosmetics?.equipped_profile_effect===item.slug:cosmetics?.equipped_profile_background===item.slug;return <div className="store-owned-row" key={purchase.id}><div><strong>{item.name_ar}</strong><small>{kindNames[item.kind]} · {purchase.price_paid.toLocaleString("ar")} نقطة</small></div><span className={active?"store-active-state":"muted tiny"}>{active?"مفعّل":"في المقتنيات"}</span><button className="ghost-btn small" disabled={busy||active||!item.active} onClick={()=>void equip(item)}>تفعيل</button></div>;})}</div>:<p className="muted">لم تشترِ أي منتجات بعد.</p>}
+  </section>
+  {isAdmin&&<section className="panel store-admin">
+   <div className="admin-section-head"><div><h2>إدارة المتجر</h2><p className="muted tiny">إضافة منتجات وتحديد أسعارها والتحكم في ظهورها.</p></div><span className="admin-count">ADMIN</span></div>
+   <form className="admin-form" onSubmit={createItem}>
+    <div className="admin-form-row"><label>المعرّف التقني<input required value={draft.slug} onChange={e=>setDraft(v=>({...v,slug:e.target.value}))} placeholder="color-cyan"/></label><label>اسم المنتج<input required value={draft.name_ar} onChange={e=>setDraft(v=>({...v,name_ar:e.target.value}))}/></label></div>
+    <label>الوصف<input value={draft.description} onChange={e=>setDraft(v=>({...v,description:e.target.value}))}/></label>
+    <div className="admin-form-row"><label>القسم<select value={draft.kind} onChange={e=>setDraft(v=>({...v,kind:e.target.value as Item["kind"]}))}><option value="color">لون الاسم</option><option value="frame">إطار صورة</option><option value="background">خلفية</option><option value="effect">تأثير</option></select></label><label>الندرة<select value={draft.rarity} onChange={e=>setDraft(v=>({...v,rarity:e.target.value as Item["rarity"]}))}><option value="common">عادي</option><option value="rare">نادر</option><option value="epic">ملحمي</option><option value="legendary">أسطوري</option><option value="exclusive">حصري</option></select></label></div>
+    {draft.kind==="color"&&<label>لون الاسم<input type="color" value={draft.color} onChange={e=>setDraft(v=>({...v,color:e.target.value}))}/></label>}
+    <label>السعر بالنقاط<input type="number" min="1" max="1000000" required value={draft.price_points} onChange={e=>setDraft(v=>({...v,price_points:Number(e.target.value)}))}/></label>
+    <button className="primary-btn small" disabled={busy}>إضافة المنتج</button>
+   </form>
+   <form className="admin-form store-grant-form" onSubmit={grantPoints}><h3>إضافة نقاط لعضو</h3><label>العضو<select required value={grant.userId} onChange={e=>setGrant(v=>({...v,userId:e.target.value}))}><option value="">اختر عضواً</option>{members.map(m=><option key={m.id} value={m.id}>{m.display_name||m.username} (@{m.username})</option>)}</select></label><div className="admin-form-row"><label>عدد النقاط<input type="number" min="1" max="100000" value={grant.amount} onChange={e=>setGrant(v=>({...v,amount:Number(e.target.value)}))}/></label><label>السبب<input value={grant.reason} onChange={e=>setGrant(v=>({...v,reason:e.target.value}))} maxLength={120}/></label></div><button className="ghost-btn small" disabled={busy||!grant.userId}>إضافة النقاط</button></form>
+  </section>}
+ </main>;
+}
