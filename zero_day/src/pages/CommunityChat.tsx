@@ -2,9 +2,11 @@ import { useCallback,useEffect,useRef,useState,type FormEvent } from "react";
 import { Link,useNavigate } from "react-router-dom";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabase } from "../lib/supabase";
+import LongText from "../components/LongText";
+import RankBadge from "../components/RankBadge";
 
 type Message={id:string;sender_id:string;body:string;created_at:string;deleted_at:string|null};
-type Person={id:string;username:string;display_name:string;avatar_url:string|null};
+type Person={id:string;username:string;display_name:string;avatar_url:string|null;ranks:{id:string;slug:string;name_ar:string;color:string;frame_style:string;icon:string;animated:boolean;priority:number;html_template?:string}|null};
 export default function CommunityChat(){
  const navigate=useNavigate();const bottom=useRef<HTMLDivElement|null>(null);
  const [userId,setUserId]=useState("");const [messages,setMessages]=useState<Message[]>([]);const [people,setPeople]=useState<Record<string,Person>>({});const peopleRef=useRef<Record<string,Person>>({});
@@ -12,7 +14,7 @@ export default function CommunityChat(){
  const load=useCallback(async()=>{
   const db=getSupabase();const {data,error:err}=await db.from("community_chat_messages").select("id,sender_id,body,created_at,deleted_at").is("deleted_at",null).order("created_at",{ascending:false}).limit(120);
   if(err){setError(err.message);return;}const rows=((data??[]) as Message[]).reverse();setMessages(rows);
-  const ids=[...new Set(rows.map(m=>m.sender_id))];if(ids.length){const {data:profiles}=await db.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);const map=Object.fromEntries((profiles??[]).map(p=>[p.id,p as Person]));peopleRef.current=map;setPeople(map);}
+  const ids=[...new Set(rows.map(m=>m.sender_id))];if(ids.length){const {data:profiles}=await db.from("profiles").select("id,username,display_name,avatar_url,ranks(id,slug,name_ar,color,frame_style,icon,animated,priority,html_template)").in("id",ids);const map=Object.fromEntries((profiles??[]).map(p=>[p.id,p as Person]));peopleRef.current=map;setPeople(map);}
  },[]);
  useEffect(()=>{let alive=true;let channel:RealtimeChannel|null=null;(async()=>{
   const db=getSupabase();const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){navigate("/login",{replace:true});return;}if(!alive)return;setUserId(user.id);
@@ -45,7 +47,7 @@ export default function CommunityChat(){
   {error&&<p className="notice" role="alert">{error}</p>}
   <section className="panel community-chat-window">
    <button type="button" className="community-room-expand" onClick={()=>setFullScreen(value=>!value)} aria-label={fullScreen?"إنهاء ملء الشاشة":"تكبير المحادثات إلى ملء الشاشة"} title={fullScreen?"تصغير":"ملء الشاشة"}>{fullScreen?"⤡":"⛶"}</button>
-   <div className="community-chat-messages">{loading?<div className="empty">جارٍ الاتصال بالغرفة…</div>:messages.length?messages.map(m=>{const p=people[m.sender_id];return <article className={m.sender_id===userId?"community-message mine":"community-message"} key={m.id}><div className="community-message-avatar">{p?.avatar_url?<img src={p.avatar_url} alt=""/>:(p?.display_name||p?.username||"Z").slice(0,1).toUpperCase()}</div><div className="community-message-content"><div className="community-message-meta"><strong>{m.sender_id===userId?"أنت":p?.display_name||p?.username||"عضو"}</strong><time>{new Date(m.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time>{(staff||m.sender_id===userId)&&<button type="button" className="community-delete" onClick={()=>void remove(m.id)} aria-label="حذف الرسالة">حذف</button>}</div><p>{m.body}</p></div></article>;}):<div className="empty"><h3>مرحباً بك في Zero Day Chat</h3><p>ابدأ أول محادثة في غرفة المجتمع.</p></div>}<div ref={bottom}/></div>
+   <div className="community-chat-messages">{loading?<div className="empty">جارٍ الاتصال بالغرفة…</div>:messages.length?messages.map(m=>{const p=people[m.sender_id];return <article className={m.sender_id===userId?"community-message mine":"community-message"} key={m.id}><div className="community-message-avatar">{p?.avatar_url?<img src={p.avatar_url} alt=""/>:(p?.display_name||p?.username||"Z").slice(0,1).toUpperCase()}</div><div className="community-message-content"><div className="community-message-meta"><strong>{m.sender_id===userId?"أنت":p?.display_name||p?.username||"عضو"}</strong><RankBadge rank={p?.ranks}/><time>{new Date(m.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time>{(staff||m.sender_id===userId)&&<button type="button" className="community-delete" onClick={()=>void remove(m.id)} aria-label="حذف الرسالة">حذف</button>}</div><LongText text={m.body}/></div></article>;}):<div className="empty"><h3>مرحباً بك في Zero Day Chat</h3><p>ابدأ أول محادثة في غرفة المجتمع.</p></div>}<div ref={bottom}/></div>
    <form className="community-chat-compose" onSubmit={send}><textarea value={draft} onChange={e=>setDraft(e.target.value)} rows={2} maxLength={2000} placeholder="اكتب رسالة للمجتمع…"/><div><small className="muted">حتى 2000 حرف · حد إرسال تلقائي لمنع الإزعاج</small><button className="primary-btn" disabled={sending||!draft.trim()}>{sending?"إرسال…":"إرسال"}</button></div></form>
   </section>
   <p className="community-chat-disclaimer">تنبيه: هذه غرفة عامة؛ الرسائل ليست مشفّرة من طرف إلى طرف ويمكن للمشرفين مراجعتها وإزالة المحتوى المخالف. المحادثات الخاصة المشفّرة تبقى في صفحة الدردشة الخاصة.</p>
