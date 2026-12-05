@@ -8,8 +8,8 @@ function safeRankHtml(source:string){
   if(child.nodeType===Node.TEXT_NODE)return (child.textContent||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   if(!(child instanceof HTMLElement)||!ALLOWED_TAGS.has(child.tagName))return Array.from(child.childNodes).map(clean).join("");
   const attrs:string[]=[];
-  if(child.hasAttribute("class")){const cls=(child.getAttribute("class")||"").split(/\\s+/).filter(x=>/^[a-zA-Z0-9_-]{1,32}$/.test(x)).slice(0,4).join(" ");if(cls)attrs.push('class="'+cls+'"');}
-  if(child.hasAttribute("style")){const styles=(child.getAttribute("style")||"").split(";").map(part=>part.split(":" )).filter(pair=>pair.length>=2).map(([key,...value])=>[key.trim().toLowerCase(),value.join(":").trim()]).filter(([key,value])=>ALLOWED_STYLES.has(key)&&value.length<80&&!/url|expression|javascript|@import/i.test(value)&&/^[#(),.%\\w\\s-]+$/.test(value)).map(([key,value])=>key+":"+value).join(";");if(styles)attrs.push('style="'+styles+'"');}
+  if(child.hasAttribute("class")){const cls=(child.getAttribute("class")||"").split(/\s+/).filter(x=>/^[a-zA-Z0-9_-]{1,32}$/.test(x)).slice(0,4).join(" ");if(cls)attrs.push('class="'+cls+'"');}
+  if(child.hasAttribute("style")){const styles=(child.getAttribute("style")||"").split(";").map(part=>part.split(":" )).filter(pair=>pair.length>=2).map(([key,...value])=>[key.trim().toLowerCase(),value.join(":").trim()]).filter(([key,value])=>ALLOWED_STYLES.has(key)&&value.length<80&&!/url|expression|javascript|@import/i.test(value)&&/^[#(),.%\w\s-]+$/.test(value)).map(([key,value])=>key+":"+value).join(";");if(styles)attrs.push('style="'+styles+'"');}
   return "<"+child.tagName.toLowerCase()+(attrs.length?" "+attrs.join(" "):"")+">"+(child.tagName==="BR"?"":Array.from(child.childNodes).map(clean).join("")+"</"+child.tagName.toLowerCase()+">");
  }).join("");
  return clean(doc.body);
