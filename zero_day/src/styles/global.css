@@ -146,3 +146,11 @@
 .rank-emblem{display:inline-flex;align-items:center;justify-content:center;flex:0 0 22px;width:22px;height:22px;perspective:400px}.rank-emblem svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 5px var(--rank-color))}.rank-badge{gap:5px}
 
 .background-admin-item{align-items:center;gap:12px}.background-admin-item>span{min-width:120px}
+
+.policy-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;padding:18px}
+.policy-tabs{display:grid;align-content:start;gap:7px}
+.policy-tabs button{text-align:start;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#061426;color:#b8d7f0;cursor:pointer}
+.policy-tabs button.active{border-color:#1685d0;background:#08213a;color:#fff;box-shadow:0 0 15px #008cff18}
+.policy-content{min-height:320px;padding:4px 12px}
+.policy-content h2{margin-top:0}.policy-content ul{padding-inline-start:22px;line-height:2.1;color:#d6e8f7}
+@media(max-width:680px){.policy-layout{grid-template-columns:1fr}.policy-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.policy-tabs button{font-size:.8rem}.policy-content{padding:8px 0}}
