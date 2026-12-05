@@ -7,6 +7,7 @@ type Background={id:string;name_ar:string;name_en:string;image_url:string;active
 type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
 type Audit={id:string;action:string;target_type:string|null;target_id:string|null;created_at:string;metadata:Record<string,unknown>};
 type Report={id:string;reporter_id:string;target_type:string;target_id:string;reason:string;details:string;status:"open"|"reviewing"|"resolved"|"dismissed";created_at:string};
+type NewsSource={id:string;name:string;feed_url:string;language:"ar"|"en";enabled:boolean;last_fetched_at:string|null;last_error:string|null};
 
 export default function Admin(){
  const navigate=useNavigate();
@@ -20,6 +21,9 @@ export default function Admin(){
  const [backgrounds,setBackgrounds]=useState<Background[]>([]);
  const [audit,setAudit]=useState<Audit[]>([]);
  const [reports,setReports]=useState<Report[]>([]);
+ const [newsSources,setNewsSources]=useState<NewsSource[]>([]);
+ const [newsDraft,setNewsDraft]=useState({name:"",feed_url:"",language:"en" as "ar"|"en"});
+ const [syncingNews,setSyncingNews]=useState(false);
  const [adminId,setAdminId]=useState("");
  const [memberSearch,setMemberSearch]=useState("");
  const [rankDraft,setRankDraft]=useState({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10});
@@ -34,18 +38,20 @@ export default function Admin(){
   const {data:role,error:roleError}=await db.rpc("has_role",{_user_id:user.id,_role:"admin"});
   if(roleError||role!==true){setAuthorized(false);setChecking(false);return;}
   setAuthorized(true);
-  const [m,r,b,a,rep]=await Promise.all([
+  const [m,r,b,a,rep,ns]=await Promise.all([
    db.rpc("admin_list_members"),
    db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,active,is_system").order("priority",{ascending:true}),
    db.from("backgrounds").select("id,name_ar,name_en,image_url,active,sort_order").eq("section","profile").order("sort_order"),
    db.from("admin_audit_logs").select("id,action,target_type,target_id,created_at,metadata").order("created_at",{ascending:false}).limit(12),
-   db.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100)
+   db.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100),
+   db.from("news_sources").select("id,name,feed_url,language,enabled,last_fetched_at,last_error").order("created_at",{ascending:false})
   ]);
   if(m.error)setError(m.error.message);else setMembers((m.data??[]) as Member[]);
   if(r.error)setError(r.error.message);else setRanks((r.data??[]) as Rank[]);
   if(b.error)setError(b.error.message);else setBackgrounds((b.data??[]) as Background[]);
   if(a.error)setError(a.error.message);else setAudit((a.data??[]) as Audit[]);
   if(rep.error)setError(rep.error.message);else setReports((rep.data??[]) as Report[]);
+  if(ns.error)setError(ns.error.message);else setNewsSources((ns.data??[]) as NewsSource[]);
   setChecking(false);
  },[navigate]);
 
@@ -91,6 +97,28 @@ export default function Admin(){
   if(err)setError(err.message);else{setNotice("تم تعيين الشارة وتسجيل العملية.");await load();}setBusy(false);
  }
 
+ async function addNewsSource(e:FormEvent){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  const feed=new URL(newsDraft.feed_url);
+  if(feed.protocol!=="https:"){setError("يجب أن يبدأ رابط RSS بـ HTTPS.");setBusy(false);return;}
+  const {error:err}=await getSupabase().from("news_sources").insert({name:newsDraft.name.trim(),feed_url:feed.toString(),language:newsDraft.language,enabled:true});
+  if(err)setError(err.message);else{setNewsDraft({name:"",feed_url:"",language:"en"});setNotice("تمت إضافة مصدر الأخبار.");await load();}
+  setBusy(false);
+ }
+
+ async function toggleNewsSource(source:NewsSource){
+  setBusy(true);const {error:err}=await getSupabase().from("news_sources").update({enabled:!source.enabled}).eq("id",source.id);
+  if(err)setError(err.message);else{setNotice("تم تحديث حالة المصدر.");await load();}setBusy(false);
+ }
+
+ async function syncNews(){
+  setSyncingNews(true);setError("");setNotice("");
+  const {data,error:err}=await getSupabase().functions.invoke("sync-news",{body:{}});
+  if(err)setError(err.message);
+  else{setNotice(`اكتمل تحديث الأخبار: ${data?.processed??0} مادة، ${data?.failed??0} مصدر به خطأ.`);await load();}
+  setSyncingNews(false);
+ }
+
  async function reviewReport(report:Report,status:Report["status"]){
   setBusy(true);setError("");setNotice("");
   const db=getSupabase();
@@ -117,6 +145,15 @@ export default function Admin(){
     {visibleMembers.map(member=><tr key={member.id}><td><strong>{member.display_name||member.username}</strong><small>@{member.username}</small></td><td>{member.role==="admin"?"ADMIN":<select aria-label={`دور ${member.username}`} value={member.role} disabled={busy} onChange={e=>void changeRole(member,e.target.value as "member"|"moderator")}><option value="member">MEMBER</option><option value="moderator">MODERATOR</option></select>}</td><td><select aria-label={`حالة ${member.username}`} value={member.status} disabled={busy||member.role==="admin"} onChange={e=>void changeStatus(member,e.target.value)}><option value="active">نشط</option><option value="suspended">معلّق</option><option value="banned">محظور</option></select></td><td><select aria-label={`شارة ${member.username}`} value={member.rank_id||""} disabled={busy} onChange={e=>void assignRank(member,e.target.value)}><option value="" disabled>اختر شارة</option>{ranks.filter(x=>x.active).map(rank=><option key={rank.id} value={rank.id}>{rank.name_ar}</option>)}</select></td></tr>)}
     {!visibleMembers.length&&<tr><td colSpan={4}>لا توجد نتائج.</td></tr>}
    </tbody></table></div>
+  </section>
+  <section className="panel admin-section"><div className="admin-section-head"><div><h2>مصادر الأخبار RSS</h2><p className="muted tiny">إضافة مصادر HTTPS وتحديث الأخبار يدوياً عبر وظيفة آمنة تتحقق من جلسة ADMIN.</p></div><span className="admin-count">{newsSources.filter(x=>x.enabled).length}</span></div>
+   <form className="admin-form" onSubmit={addNewsSource}>
+    <div className="admin-form-row"><label>اسم المصدر<input required value={newsDraft.name} onChange={e=>setNewsDraft(v=>({...v,name:e.target.value}))} placeholder="GitHub Blog"/></label><label>اللغة<select value={newsDraft.language} onChange={e=>setNewsDraft(v=>({...v,language:e.target.value as "ar"|"en"}))}><option value="ar">العربية</option><option value="en">English</option></select></label></div>
+    <label>رابط RSS / Atom<input type="url" required value={newsDraft.feed_url} onChange={e=>setNewsDraft(v=>({...v,feed_url:e.target.value}))} placeholder="https://example.com/feed.xml"/></label>
+    <div className="admin-section-head"><button className="primary-btn small" disabled={busy}>إضافة المصدر</button><button className="ghost-btn small" type="button" disabled={syncingNews||busy||!newsSources.some(x=>x.enabled)} onClick={()=>void syncNews()}>{syncingNews?"جارٍ جلب الأخبار…":"تحديث الأخبار الآن"}</button></div>
+   </form>
+   <div className="admin-item-list">{newsSources.map(source=><div className="admin-item" key={source.id}><span><strong>{source.name}</strong><small>{source.feed_url}</small><small>{source.last_fetched_at?new Date(source.last_fetched_at).toLocaleString():"لم يتم التحديث بعد"}{source.last_error? ` · ${source.last_error}`:""}</small></span><button className="ghost-btn small" disabled={busy} onClick={()=>void toggleNewsSource(source)}>{source.enabled?"إيقاف":"تفعيل"}</button></div>)}</div>
+   {!newsSources.length&&<p className="muted tiny">لا توجد مصادر بعد. أضف رابط RSS/Atom موثوقاً ثم اضغط «تحديث الأخبار الآن».</p>}
   </section>
   <section className="panel admin-section"><div className="admin-section-head"><div><h2>بلاغات المجتمع</h2><p className="muted tiny">مراجعة البلاغات وتحديث حالتها مع تسجيل أثر المراجعة.</p></div><span className="admin-count">{reports.filter(x=>x.status==="open"||x.status==="reviewing").length}</span></div>
    {reports.length?reports.map(report=><article className="audit-row" key={report.id}><div><strong>{report.reason}</strong><p className="muted tiny">{report.target_type} · {report.target_id} · {new Date(report.created_at).toLocaleString()}</p>{report.details&&<p className="muted">{report.details}</p>}</div><select aria-label="حالة البلاغ" value={report.status} disabled={busy} onChange={e=>void reviewReport(report,e.target.value as Report["status"])}><option value="open">مفتوح</option><option value="reviewing">قيد المراجعة</option><option value="resolved">تم الحل</option><option value="dismissed">مرفوض</option></select></article>):<p className="muted">لا توجد بلاغات مسجلة.</p>}
