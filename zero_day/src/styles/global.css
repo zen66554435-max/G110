@@ -524,3 +524,49 @@ input,select,textarea{box-sizing:border-box;max-width:100%}
  .store-grid{grid-template-columns:minmax(0,1fr)}
  .post-author,.admin-header,.admin-section-head{flex-wrap:wrap}
 }
+
+
+/* ZERO DAY — prevent content and viewport from escaping on narrow screens */
+html,body,#root{
+ width:100%;
+ min-width:0;
+ max-width:100%;
+}
+body{
+ overflow-x:clip;
+}
+#root{
+ overflow-x:clip;
+}
+*,*::before,*::after{
+ min-width:0;
+}
+img,video,svg,canvas,iframe{
+ max-width:100%;
+}
+main,section,article,header,footer,nav,aside,
+.forum-shell,.forum-layout,.feed-column,.post,.post-body,
+.admin-shell,.admin-section,.members-shell,.store-shell,.store-item,
+.chat-shell,.chat-layout,.chat-sidebar,.chat-window,.chat-messages,
+.community-chat-shell,.community-chat-window,.community-chat-messages{
+ box-sizing:border-box;
+ max-width:100%;
+}
+.post-body,.chat-bubble,.chat-bubble p,.community-chat-message,
+.long-text,.long-text>p,.admin-item,.notification-item,
+.profile-edit,.admin-form,.store-item p{
+ overflow-wrap:anywhere;
+ word-break:normal;
+}
+@media(max-width:700px){
+ html,body,#root{width:100%;max-width:100%;overflow-x:clip}
+ .forum-layout,.chat-shell,.community-chat-shell,.members-shell,.store-shell,.admin-shell{
+  width:100%;
+  max-width:100%;
+  margin-inline:0;
+ }
+ .post,.composer,.welcome,.chat-window,.chat-sidebar,.admin-section{
+  min-width:0;
+  max-width:100%;
+ }
+}
