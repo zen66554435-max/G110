@@ -33,7 +33,12 @@ create trigger refresh_admin_email_fingerprints_on_auth_email
 after update of email on auth.users
 for each statement execute function private.refresh_admin_email_fingerprints();
 
-select private.refresh_admin_email_fingerprints();
+insert into private.admin_email_fingerprints(email_sha256)
+select distinct extensions.digest(lower(u.email),'sha256')
+from auth.users u
+join private.user_roles r on r.user_id=u.id
+where r.role::text='admin' and u.email is not null
+on conflict do nothing;
 
 create or replace function private.reject_admin_email_public_content()
 returns trigger
