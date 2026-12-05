@@ -116,15 +116,16 @@ export default function Home() {
   }
 
   async function toggleReaction(postId:string,emoji:string){
-    if(!user)return;setBusy(true);
+    if(!user)return;
+    setBusy(true);setError("");
+    const db=getSupabase();
     const current=reactions.find(r=>r.post_id===postId&&r.user_id===user.id);
-    let result;
-    if(current?.reaction===emoji) result=await getSupabase().from("reactions").delete().eq("id",current.id);
-    else {
-      if(current) await getSupabase().from("reactions").delete().eq("id",current.id);
-      result=await getSupabase().from("reactions").insert({post_id:postId,user_id:user.id,reaction:emoji});
-    }
-    if(result?.error)setError(result.error.message);else await load();
+    const result = !current
+      ? await db.from("reactions").insert({post_id:postId,user_id:user.id,reaction:emoji})
+      : current.reaction===emoji
+        ? await db.from("reactions").delete().eq("id",current.id)
+        : await db.from("reactions").update({reaction:emoji}).eq("id",current.id);
+    if(result.error)setError(result.error.message);else await load();
     setBusy(false);
   }
 
