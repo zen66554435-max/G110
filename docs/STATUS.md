@@ -166,3 +166,5 @@ Working branch: `zero-day/community-v2`. These changes are intentionally isolate
 - The Code Lab is a local editor/static checker, not a sandboxed compiler or remote execution service.
 - Full English localization, complete legal pages, Playwright end-to-end coverage, and a full security audit remain outstanding.
 - Supabase's leaked-password protection warning remains unresolved.
+
+- Current Supabase Security Advisor still reports two warnings: leaked-password protection is disabled, and `pg_net` is registered in the public extension namespace. The scheduled job is working; the extension warning was not changed because relocating a non-relocatable extension could break the live scheduler.
