@@ -52,7 +52,7 @@ const ALLOWED_FEED_HOSTS = [
   "aws.amazon.com",
   "www.cisa.gov",
   "blog.cloudflare.com",
-  "github.blog",
+  "github.blog",\n  "github.com",
   "www.microsoft.com",
   "alikhbariya.net",
   "www.tech-wd.com",
