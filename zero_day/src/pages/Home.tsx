@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Link,useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "../lib/supabase";
+import { getOrCreateIdentity } from "../lib/chat-crypto";
 
 type Rank = { id:string; slug:string; name_ar:string; name_en:string; color:string; frame_style:string; icon:string; animated:boolean; priority:number };
 type Background = { id:string; name_ar:string; name_en:string; image_url:string; section:string; sort_order:number };
@@ -115,6 +116,10 @@ export default function Home() {
     if(!following.error)setFollowed((following.data??[]).map((x:{following_id:string})=>x.following_id));
     setLoading(false);
   },[navigate]);
+
+  useEffect(()=>{
+    if(user?.id)void getOrCreateIdentity(user.id,getSupabase()).catch(()=>{});
+  },[user?.id]);
 
   useEffect(()=>{
     void load();
