@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
+import RankBadge from "../components/RankBadge";
 
 type Rank={id:string;slug:string;name_ar:string;color:string;frame_style:string;icon:string;animated:boolean;priority:number};
 type Person={id:string;username:string;display_name:string;avatar_url:string|null;bio:string;rank_id:string|null;ranks:Rank|null};
@@ -40,7 +41,7 @@ export default function Members(){
   {error&&<p className="notice" role="alert">{error}</p>}
   {loading?<div className="panel empty">جارٍ تحميل الأعضاء…</div>:filtered.length===0?<div className="panel empty">لا توجد نتائج مطابقة.</div>:<section className="members-grid">{filtered.map(p=><article className="panel member-card" key={p.id}>
    <Link className="member-main" to={"/profile/"+encodeURIComponent(p.username)}><span className="avatar member-avatar">{p.avatar_url?<img src={p.avatar_url} alt=""/>:(p.display_name||p.username).slice(0,1).toUpperCase()}</span><span className="member-copy"><strong>{p.display_name||p.username}</strong><small>@{p.username}</small></span></Link>
-   {p.ranks&&<span className={"rank-badge rank-"+p.ranks.frame_style+(p.ranks.animated?" rank-animated":"")} style={{"--rank-color":p.ranks.color} as React.CSSProperties}><span className="rank-emblem" aria-hidden="true">{p.ranks.icon==="crown"?"♛":p.ranks.icon==="star"?"✦":p.ranks.icon==="activity"?"⌁":"◈"}</span>{p.ranks.name_ar}</span>}
+   {p.ranks&&<RankBadge rank={p.ranks}/>}
    <p className="muted member-bio">{p.bio||"لم يضف نبذة بعد."}</p>
    <div className="member-actions"><Link className="ghost-btn small" to={"/profile/"+encodeURIComponent(p.username)}>عرض الملف</Link>{p.id!==userId&&<button className="primary-btn small" disabled={busy===p.id} onClick={()=>void toggle(p.id)}>{following.includes(p.id)?"إلغاء المتابعة":"متابعة"}</button>}</div>
   </article>)}</section>}
