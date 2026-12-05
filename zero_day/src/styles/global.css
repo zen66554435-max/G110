@@ -318,3 +318,6 @@ body:has(.community-chat-shell){overflow:hidden}
 
 .store-earn-note{padding:14px 18px;border-color:#1d6ca8;background:linear-gradient(100deg,#06203a99,#071321)}
 .store-earn-note p{margin:5px 0 0;line-height:1.6}
+
+/* Private chat member directory: pinned group followed by a vertical member list. */
+.chat-pinned-group{display:flex;align-items:center;justify-content:space-between;border-color:#1c78b9;background:linear-gradient(110deg,#0b3152,#0a1c30);text-decoration:none;position:relative}.chat-pinned-group>b{font-size:.8rem;color:#8fd4ff}.chat-people{display:grid!important;grid-template-columns:minmax(0,1fr);gap:7px;max-height:min(58dvh,620px)!important;overflow-y:auto!important;overflow-x:hidden!important}.chat-people .chat-person{width:100%!important;min-width:0!important;flex:0 0 auto}.chat-sidebar h3{margin:4px 0 0}
