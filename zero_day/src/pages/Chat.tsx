@@ -134,7 +134,7 @@ export default function Chat(){
    });
    if(insertError)throw insertError;
    setDraft("");await loadMessages(active,userId,identity.privateKey);
-   await db.from("conversations").update({updated_at:new Date().toISOString()}).eq("id",active.id);
+   await loadConversations(userId);
   }catch(e){setError(e instanceof Error?e.message:"تعذر إرسال الرسالة.");}
   setSending(false);
  }
