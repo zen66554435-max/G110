@@ -3,7 +3,8 @@ import { Link,useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 
 type Rank={id:string;slug:string;name_ar:string;name_en:string;color:string;frame_style:string;icon:string;priority:number;active:boolean;is_system:boolean};
-type Background={id:string;name_ar:string;name_en:string;image_url:string;active:boolean;sort_order:number};
+type Background={id:string;name_ar:string;name_en:string;image_url:string;storage_path?:string|null;active:boolean;sort_order:number};
+type NewsItem={id:string;title:string;summary:string;image_url:string|null;original_url:string;source_name:string;published_at:string|null;status:string;pinned:boolean};
 type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
 type Audit={id:string;action:string;target_type:string|null;target_id:string|null;created_at:string;metadata:Record<string,unknown>};
 type Report={id:string;reporter_id:string;target_type:string;target_id:string;reason:string;details:string;status:"open"|"reviewing"|"resolved"|"dismissed";created_at:string};
@@ -23,6 +24,9 @@ export default function Admin(){
  const [audit,setAudit]=useState<Audit[]>([]);
  const [reports,setReports]=useState<Report[]>([]);
  const [newsSources,setNewsSources]=useState<NewsSource[]>([]);
+ const [newsItems,setNewsItems]=useState<NewsItem[]>([]);
+ const [newsDraft,setNewsDraft]=useState({title:"",summary:"",original_url:""});
+ const [newsCover,setNewsCover]=useState<File|null>(null);
  const [categories,setCategories]=useState<Category[]>([]);
  const [categoryDraft,setCategoryDraft]=useState({slug:"",name_ar:"",name_en:"",icon:"code",sort_order:90});
  const [newsDraft,setNewsDraft]=useState({name:"",feed_url:"",language:"en" as "ar"|"en"});
@@ -30,7 +34,7 @@ export default function Admin(){
  const [adminId,setAdminId]=useState("");
  const [memberSearch,setMemberSearch]=useState("");
  const [rankDraft,setRankDraft]=useState({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10});
- const [backgroundDraft,setBackgroundDraft]=useState({name_ar:"",name_en:"",image_url:""});
+ const [backgroundDraft,setBackgroundDraft]=useState({name_ar:"",name_en:"",imageFile:null as File|null});
 
  const load=useCallback(async()=>{
   setChecking(true);setError("");
@@ -41,14 +45,15 @@ export default function Admin(){
   const {data:role,error:roleError}=await db.rpc("has_role",{_user_id:user.id,_role:"admin"});
   if(roleError||role!==true){setAuthorized(false);setChecking(false);return;}
   setAuthorized(true);
-  const [m,r,b,a,rep,ns,cats]=await Promise.all([
+  const [m,r,b,a,rep,ns,cats,news]=await Promise.all([
    db.rpc("admin_list_members"),
    db.from("ranks").select("id,slug,name_ar,name_en,color,frame_style,icon,priority,active,is_system").order("priority",{ascending:true}),
    db.from("backgrounds").select("id,name_ar,name_en,image_url,active,sort_order").eq("section","profile").order("sort_order"),
    db.from("admin_audit_logs").select("id,action,target_type,target_id,created_at,metadata").order("created_at",{ascending:false}).limit(12),
    db.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100),
    db.from("news_sources").select("id,name,feed_url,language,enabled,last_fetched_at,last_error").order("created_at",{ascending:false}),
-   db.from("forum_categories").select("id,slug,name_ar,name_en,icon,sort_order,active").order("sort_order")
+   db.from("forum_categories").select("id,slug,name_ar,name_en,icon,sort_order,active").order("sort_order"),
+   db.from("news").select("id,title,summary,image_url,original_url,source_name,published_at,status,pinned").order("published_at",{ascending:false}).limit(100)
   ]);
   if(m.error)setError(m.error.message);else setMembers((m.data??[]) as Member[]);
   if(r.error)setError(r.error.message);else setRanks((r.data??[]) as Rank[]);
@@ -57,6 +62,7 @@ export default function Admin(){
   if(rep.error)setError(rep.error.message);else setReports((rep.data??[]) as Report[]);
   if(ns.error)setError(ns.error.message);else setNewsSources((ns.data??[]) as NewsSource[]);
   if(cats.error)setError(cats.error.message);else setCategories((cats.data??[]) as Category[]);
+  if(news.error)setError(news.error.message);else setNewsItems((news.data??[]) as NewsItem[]);
   setChecking(false);
  },[navigate]);
 
@@ -77,8 +83,19 @@ export default function Admin(){
 
  async function createBackground(e:FormEvent){
   e.preventDefault();setBusy(true);setError("");setNotice("");
-  const {error:err}=await getSupabase().from("backgrounds").insert({...backgroundDraft,section:"profile",active:true,sort_order:backgrounds.length*10});
-  if(err)setError(err.message);else{setNotice("تمت إضافة الخلفية إلى المكتبة.");setBackgroundDraft({name_ar:"",name_en:"",image_url:""});await load();}
+  const file=backgroundDraft.imageFile;
+  if(!file){setError("اختر صورة أو GIF للخلفية.");setBusy(false);return;}
+  const allowed=["image/jpeg","image/png","image/webp","image/gif"];
+  if(!allowed.includes(file.type)||file.size>12*1024*1024){setError("الخلفية يجب أن تكون JPG/PNG/WebP/GIF وبحد أقصى 12MB.");setBusy(false);return;}
+  const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":file.type==="image/webp"?"webp":"gif";
+  const path="admin/"+crypto.randomUUID()+"."+ext;
+  const db=getSupabase();
+  const {error:uploadError}=await db.storage.from("profile-backgrounds").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+  if(uploadError){setError(uploadError.message);setBusy(false);return;}
+  const image_url=db.storage.from("profile-backgrounds").getPublicUrl(path).data.publicUrl;
+  const {error:err}=await db.from("backgrounds").insert({name_ar:backgroundDraft.name_ar.trim(),name_en:backgroundDraft.name_en.trim(),image_url,storage_path:path,section:"profile",active:true,sort_order:backgrounds.length*10});
+  if(err){await db.storage.from("profile-backgrounds").remove([path]);setError(err.message);}
+  else{setNotice("تم رفع الخلفية وإضافتها إلى المكتبة.");setBackgroundDraft({name_ar:"",name_en:"",imageFile:null});await load();}
   setBusy(false);
  }
 
@@ -113,6 +130,40 @@ export default function Admin(){
  async function toggleCategory(category:Category){
   setBusy(true);const {error:err}=await getSupabase().from("forum_categories").update({active:!category.active}).eq("id",category.id);
   if(err)setError(err.message);else{setNotice("تم تحديث حالة التصنيف.");await load();}setBusy(false);
+ }
+
+ async function publishNews(e:FormEvent){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  const db=getSupabase();let image_url:string|null=null;let path:string|null=null;
+  if(newsCover){
+   const allowed=["image/jpeg","image/png","image/webp","image/gif"];
+   if(!allowed.includes(newsCover.type)||newsCover.size>10*1024*1024){setError("غلاف الخبر يجب أن يكون JPG/PNG/WebP/GIF وبحد أقصى 10MB.");setBusy(false);return;}
+   const ext=newsCover.type==="image/jpeg"?"jpg":newsCover.type==="image/png"?"png":newsCover.type==="image/webp"?"webp":"gif";
+   path="admin/"+crypto.randomUUID()+"."+ext;
+   const {error:uploadError}=await db.storage.from("news-images").upload(path,newsCover,{contentType:newsCover.type,cacheControl:"3600",upsert:false});
+   if(uploadError){setError(uploadError.message);setBusy(false);return;}
+   image_url=db.storage.from("news-images").getPublicUrl(path).data.publicUrl;
+  }
+  const link=newsDraft.original_url.trim()||"https://zero-day-community.pages.dev/home#news";
+  const {error:err}=await db.from("news").insert({title:newsDraft.title.trim(),summary:newsDraft.summary.trim(),original_url:link,source_name:"ZERO DAY · الإدارة",external_id:"admin:"+crypto.randomUUID(),language:"ar",image_url,status:"published",pinned:false,published_at:new Date().toISOString()});
+  if(err){if(path)await db.storage.from("news-images").remove([path]);setError(err.message);}
+  else{setNewsDraft({title:"",summary:"",original_url:""});setNewsCover(null);setNotice("تم نشر الخبر في واجهة المجتمع.");await load();}
+  setBusy(false);
+ }
+
+ async function updateNewsCover(item:NewsItem,file:File){
+  setBusy(true);setError("");setNotice("");
+  const allowed=["image/jpeg","image/png","image/webp","image/gif"];
+  if(!allowed.includes(file.type)||file.size>10*1024*1024){setError("الصورة يجب أن تكون JPG/PNG/WebP/GIF وبحد أقصى 10MB.");setBusy(false);return;}
+  const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":file.type==="image/webp"?"webp":"gif";
+  const path="admin/"+crypto.randomUUID()+"."+ext;const db=getSupabase();
+  const {error:uploadError}=await db.storage.from("news-images").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+  if(uploadError){setError(uploadError.message);setBusy(false);return;}
+  const image_url=db.storage.from("news-images").getPublicUrl(path).data.publicUrl;
+  const {error:err}=await db.from("news").update({image_url}).eq("id",item.id);
+  if(err){await db.storage.from("news-images").remove([path]);setError(err.message);}
+  else{setNotice("تم تغيير صورة خلفية الخبر.");await load();}
+  setBusy(false);
  }
 
  async function addNewsSource(e:FormEvent){
@@ -173,6 +224,17 @@ export default function Admin(){
    </form>
    <div className="admin-item-list">{categories.map(category=><div className="admin-item" key={category.id}><span><strong>{category.name_ar}</strong><small>{category.name_en} · {category.slug}</small></span><button className="ghost-btn small" disabled={busy} onClick={()=>void toggleCategory(category)}>{category.active?"إيقاف":"تفعيل"}</button></div>)}</div>
   </section>
+  <section className="panel admin-section"><div className="admin-section-head"><div><h2>نشر الأخبار والتحكم في أغلفتها</h2><p className="muted tiny">هذه الأدوات للمدير فقط. يمكنك نشر خبر وتغيير صورة خلفيته برفع ملف من جهازك.</p></div><span className="admin-count">{newsItems.length}</span></div>
+   <form className="admin-form" onSubmit={publishNews}>
+    <label>عنوان الخبر<input required maxLength={240} value={newsDraft.title} onChange={e=>setNewsDraft(v=>({...v,title:e.target.value}))}/></label>
+    <label>ملخص الخبر<textarea rows={3} maxLength={5000} value={newsDraft.summary} onChange={e=>setNewsDraft(v=>({...v,summary:e.target.value}))}/></label>
+    <label>رابط الخبر (اختياري)<input type="url" value={newsDraft.original_url} onChange={e=>setNewsDraft(v=>({...v,original_url:e.target.value}))} placeholder="https://…"/></label>
+    <label>صورة غلاف الخبر<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>setNewsCover(e.target.files?.[0]??null)}/><small className="muted">JPG / PNG / WebP / GIF · حتى 10MB</small></label>
+    <button className="primary-btn small" disabled={busy}>نشر الخبر</button>
+   </form>
+   <div className="admin-news-list">{newsItems.map(item=><article className="admin-news-item" key={item.id}>{item.image_url&&<img src={item.image_url} alt="" loading="lazy"/>}<div><strong>{item.title}</strong><small>{item.source_name} · {item.published_at?new Date(item.published_at).toLocaleString():""}</small><label>تغيير صورة خلفية الخبر<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void updateNewsCover(item,file);e.currentTarget.value="";}}/></label></div></article>)}</div>
+   {!newsItems.length&&<p className="muted tiny">لا توجد أخبار حتى الآن. انشر أول خبر أو شغّل مزامنة RSS أدناه.</p>}
+  </section>
   <section className="panel admin-section"><div className="admin-section-head"><div><h2>مصادر الأخبار RSS</h2><p className="muted tiny">إضافة مصادر HTTPS وتحديث الأخبار يدوياً عبر وظيفة آمنة تتحقق من جلسة ADMIN.</p></div><span className="admin-count">{newsSources.filter(x=>x.enabled).length}</span></div>
    <form className="admin-form" onSubmit={addNewsSource}>
     <div className="admin-form-row"><label>اسم المصدر<input required value={newsDraft.name} onChange={e=>setNewsDraft(v=>({...v,name:e.target.value}))} placeholder="GitHub Blog"/></label><label>اللغة<select value={newsDraft.language} onChange={e=>setNewsDraft(v=>({...v,language:e.target.value as "ar"|"en"}))}><option value="ar">العربية</option><option value="en">English</option></select></label></div>
@@ -195,9 +257,8 @@ export default function Admin(){
     <div className="rank-preview"><span style={{color:rankDraft.color,borderColor:rankDraft.color}}>{rankDraft.icon} · {rankDraft.name_ar||"معاينة الشارة"}</span></div>
     <button className="primary-btn small" disabled={busy}>إنشاء الشارة</button>
    </form><div className="admin-item-list">{ranks.map(rank=><div className="admin-item" key={rank.id}><span style={{color:rank.color}}>◆ {rank.name_ar} <small>({rank.slug})</small></span><button className="ghost-btn small" disabled={busy||rank.is_system===true} onClick={()=>void toggleRank(rank)}>{rank.active?"تعطيل":"تفعيل"}</button></div>)}</div></section>
-   <section className="panel admin-section"><h2>مكتبة الخلفيات</h2><form className="admin-form" onSubmit={createBackground}><label>الاسم العربي<input required value={backgroundDraft.name_ar} onChange={e=>setBackgroundDraft(v=>({...v,name_ar:e.target.value}))}/></label><label>الاسم الإنجليزي<input required value={backgroundDraft.name_en} onChange={e=>setBackgroundDraft(v=>({...v,name_en:e.target.value}))}/></label><label>رابط الصورة<input type="url" required value={backgroundDraft.image_url} onChange={e=>setBackgroundDraft(v=>({...v,image_url:e.target.value}))} placeholder="https://…"/></label><button className="primary-btn small" disabled={busy}>إضافة خلفية</button></form>
+   <section className="panel admin-section"><h2>مكتبة الخلفيات المتحركة</h2><p className="muted tiny">رفع مباشر من الجهاز. صور GIF تحتفظ بالحركة عند عرض الخلفية.</p><form className="admin-form" onSubmit={createBackground}><label>الاسم العربي<input required value={backgroundDraft.name_ar} onChange={e=>setBackgroundDraft(v=>({...v,name_ar:e.target.value}))}/></label><label>الاسم الإنجليزي<input required value={backgroundDraft.name_en} onChange={e=>setBackgroundDraft(v=>({...v,name_en:e.target.value}))}/></label><label>تحميل صورة الخلفية<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" required onChange={e=>setBackgroundDraft(v=>({...v,imageFile:e.target.files?.[0]??null}))}/><small className="muted">JPG / PNG / WebP / GIF · حتى 12MB</small></label><button className="primary-btn small" disabled={busy}>رفع وإضافة الخلفية</button></form>
     <div className="admin-background-list">{backgrounds.map(bg=><div className="admin-background" key={bg.id} style={{backgroundImage:`linear-gradient(90deg,#020812ee,#02081266),url("${bg.image_url}")`}}><strong>{bg.name_ar}</strong><button className="ghost-btn small" disabled={busy} onClick={()=>void toggleBackground(bg)}>{bg.active?"تعطيل":"تفعيل"}</button></div>)}</div>
-    <p className="muted tiny">إضافة الخلفيات هنا تتم عبر رابط HTTPS؛ رفع الملفات المباشر إلى Storage سيُضاف ضمن خطوة إدارة الوسائط.</p>
    </section>
   </div>
   <section className="panel admin-section"><h2>سجل العمليات الإدارية</h2>{audit.length?audit.map(item=><div className="audit-row" key={item.id}><strong>{item.action}</strong><span className="muted tiny">{item.target_type||"—"} · {item.created_at?new Date(item.created_at).toLocaleString():""}</span></div>):<p className="muted">لا توجد عمليات مسجلة حتى الآن.</p>}</section>
