@@ -33,7 +33,7 @@ function safeFeedUrl(raw: string) {
   const url = new URL(raw);
   if (url.protocol !== "https:" || url.username || url.password) throw new Error("Feed URL must use HTTPS and cannot include credentials.");
   const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith("[")) throw new Error("Private or local feed hosts are not allowed.");
+  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith("[") || host === "metadata.google.internal") throw new Error("Private or local feed hosts are not allowed.");
   return url;
 }
 
