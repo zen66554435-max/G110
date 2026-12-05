@@ -3,7 +3,7 @@ import { Link,useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import RankBadge from "../components/RankBadge";
 
-type Rank={name_ar:string;color:string;frame_style:string;icon:string;animated:boolean};
+type Rank={slug:string;name_ar:string;color:string;frame_style:string;icon:string;animated:boolean};
 type Member={id:string;username:string;display_name:string;avatar_url:string|null;bio:string|null;rank_id:string|null;ranks:Rank|Rank[]|null};
 
 export default function Members(){
@@ -14,7 +14,7 @@ export default function Members(){
  const [error,setError]=useState("");
  useEffect(()=>{let alive=true;(async()=>{
   const db=getSupabase();const {data:{user}}=await db.auth.getUser();if(!user){navigate("/login",{replace:true});return;}
-  const {data,error:err}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,rank_id,ranks(name_ar,color,frame_style,icon,animated)").eq("status","active").order("username").limit(200);
+  const {data,error:err}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,rank_id,ranks(slug,name_ar,color,frame_style,icon,animated)").eq("status","active").order("username").limit(200);
   if(!alive)return;if(err)setError(err.message);else setMembers((data??[]) as unknown as Member[]);setLoading(false);
  })();return()=>{alive=false;};},[navigate]);
  const visible=members.filter(m=>(m.display_name+" "+m.username).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
