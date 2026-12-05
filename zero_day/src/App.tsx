@@ -9,6 +9,8 @@ import Chat from "./pages/Chat";
 import Members from "./pages/Members";
 import PublicProfile from "./pages/PublicProfile";
 import PublicChat from "./pages/PublicChat";
+import CodeLab from "./pages/CodeLab";
+import SecurityCenter from "./pages/SecurityCenter";
 
 export default function App() {
   return <Routes>
@@ -22,6 +24,8 @@ export default function App() {
       <Route path="/chat/public" element={<PublicChat />} />
       <Route path="/members" element={<Members />} />
       <Route path="/u/:username" element={<PublicProfile />} />
+      <Route path="/lab" element={<CodeLab />} />
+      <Route path="/security" element={<SecurityCenter />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
