@@ -3,7 +3,7 @@ import { Link,useNavigate,useParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import RankBadge from "../components/RankBadge";
 
-type Rank={id:string;slug:string;name_ar:string;color:string;frame_style:string;icon:string;animated:boolean;priority:number};
+type Rank={id:string;slug:string;name_ar:string;color:string;frame_style:string;icon:string;animated:boolean;priority:number;html_template?:string};
 type ProfileData={id:string;username:string;display_name:string;avatar_url:string|null;bio:string;created_at:string;profile_background_id:string|null;ranks:Rank|null};
 type Post={id:string;body:string;created_at:string;category_id:string|null};
 type Background={id:string;image_url:string;name_ar:string};
@@ -15,7 +15,7 @@ export default function Profile(){
  const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  useEffect(()=>{let alive=true;(async()=>{
   const db=getSupabase();const {data:{user}}=await db.auth.getUser();if(!user){navigate("/login",{replace:true});return;}setUserId(user.id);
-  const {data:p,error:pError}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,created_at,profile_background_id,ranks(id,slug,name_ar,color,frame_style,icon,animated,priority)").eq("username",username).eq("status","active").maybeSingle();
+  const {data:p,error:pError}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,created_at,profile_background_id,ranks(id,slug,name_ar,color,frame_style,icon,animated,priority,html_template)").eq("username",username).eq("status","active").maybeSingle();
   if(!alive)return;if(pError){setError(pError.message);setLoading(false);return;}if(!p){setLoading(false);return;}
   const [postsResult,followersResult,followingResult,mineResult,bgResult]=await Promise.all([
    db.from("posts").select("id,body,created_at,category_id",{count:"exact"}).eq("author_id",p.id).eq("status","published").eq("visibility","public").order("created_at",{ascending:false}).limit(50),
