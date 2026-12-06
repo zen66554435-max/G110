@@ -78,6 +78,7 @@ export default function IntroScreen() {
       </div>
       <div className="intro-blue-filter" />
       <div className="intro-blue-glow" />
+      <div className="intro-watermark-cover" aria-hidden="true">ZERO DAY</div>
       <section className="intro-content">
         <h1>ZERO DAY</h1>
         <p>مجتمع المطورين والتقنية والأمن السيبراني الدفاعي</p>
