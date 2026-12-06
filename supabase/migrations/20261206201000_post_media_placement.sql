@@ -1,0 +1,1 @@
+alter table public.post_media add column if not exists placement text not null default 'center' check(placement in ('left','center','right','full'));
