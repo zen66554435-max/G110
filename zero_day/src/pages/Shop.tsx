@@ -3,12 +3,12 @@ import { Link,useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import CosmeticAvatar from "../components/CosmeticAvatar";
 
-type Item={id:string;slug:string;name_ar:string;description:string;kind:"color"|"frame"|"effect";rarity:"common"|"rare"|"epic"|"legendary"|"exclusive";price_points:number;config:Record<string,string>;active:boolean;sort_order:number};
+type Item={id:string;slug:string;name_ar:string;description:string;kind:"color"|"frame"|"effect"|"post_background";rarity:"common"|"rare"|"epic"|"legendary"|"exclusive";price_points:number;config:Record<string,string>;active:boolean;sort_order:number};
 type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
 type Purchase={id:string;item_id:string;price_paid:number;purchased_at:string};
-type Cosmetics={equipped_name_color:string;equipped_avatar_frame:string;equipped_profile_effect:string;equipped_profile_background:string};
+type Cosmetics={equipped_name_color:string;equipped_avatar_frame:string;equipped_profile_effect:string;equipped_profile_background:string;equipped_post_background:string};
 
-const kindNames={all:"الكل",color:"ألوان الاسم",frame:"إطارات الصور",effect:"إطارات الأسماء"} as const;
+const kindNames={all:"الكل",color:"ألوان الاسم",frame:"إطارات الصور",effect:"إطارات الأسماء",post_background:"خلفيات بطاقة المنشور"} as const;
 const rarityNames={common:"عادي",rare:"نادر",epic:"ملحمي",legendary:"أسطوري",exclusive:"حصري"};
 const frameClass=(slug:string)=>"cosmetic-frame-"+slug.replace(/^frame-/,"");
 
@@ -42,7 +42,7 @@ export default function Shop(){
    db.rpc("get_store_wallet"),
    db.from("store_items").select("id,slug,name_ar,description,kind,rarity,price_points,config,active,sort_order").order("sort_order"),
    db.from("store_purchases").select("id,item_id,price_paid,purchased_at").eq("user_id",user.id).order("purchased_at",{ascending:false}),
-   db.from("member_cosmetics").select("equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background").eq("user_id",user.id).maybeSingle(),
+   db.from("member_cosmetics").select("equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background,equipped_post_background").eq("user_id",user.id).maybeSingle(),
    db.from("profiles").select("avatar_url,display_name,username").eq("id",user.id).maybeSingle()
   ]);
   if(admin.error)setError(admin.error.message);
@@ -64,7 +64,7 @@ export default function Shop(){
  const visibleItems=items.filter(item=>(tab==="all"||item.kind===tab)&&(isAdmin||item.active));
  const currentFrame=cosmetics?.equipped_avatar_frame||"none";
  const currentEffect=cosmetics?.equipped_profile_effect||"none";
- const currentColor=cosmetics?.equipped_name_color||"#EAF4FF";
+ const currentColor=cosmetics?.equipped_name_color||"#EAF4FF";\n const currentPostBackground=cosmetics?.equipped_post_background||"none";\n const ownedPostBgIds=useMemo(()=>new Set(purchases.filter(p=>items.find(i=>i.id===p.item_id)?.kind==="post_background").map(p=>p.item_id)),[purchases,items]);
 
  async function buy(item:Item){
   setBusy(true);setError("");setNotice("");
@@ -75,7 +75,7 @@ export default function Shop(){
  async function equip(item:Item){
   setBusy(true);setError("");setNotice("");
   const {error:err}=await getSupabase().rpc("equip_store_item",{_item_id:item.id});
-  if(err)setError(err.message);else{setNotice("تم تفعيل "+item.name_ar+" على ملفك الشخصي.");await load();}
+  if(err)setError(err.message);else{setNotice(item.kind==="post_background"?"تم تركيب خلفية بطاقة المنشور على منشوراتك.":"تم تفعيل "+item.name_ar+" على ملفك الشخصي.");await load();}
   setBusy(false);
  }
  async function createItem(e:FormEvent){
@@ -116,7 +116,7 @@ export default function Shop(){
   <section className="store-grid">
    {visibleItems.map(item=>{
     const owned=ownedIds.has(item.id);
-    const isEquipped=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:currentEffect===item.slug;
+    const isEquipped=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="post_background"?currentPostBackground===item.slug:currentEffect===item.slug;
     return <article className="panel store-item" key={item.id}>
      <div className="store-item-visual">
       {item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:<strong className={"store-name-frame-preview zd-name-frame zd-name-frame-"+item.slug.replace(/^name-frame-/,"")}>ZERO DAY</strong>}
@@ -131,8 +131,8 @@ export default function Shop(){
    })}
    {!visibleItems.length&&<div className="panel empty">لا توجد منتجات في هذا القسم حالياً.</div>}
   </section>
-  <section className="panel store-inventory"><div className="admin-section-head"><div><h2>مقتنياتي</h2><p className="muted tiny">كل المنتجات التي اشتريتها محفوظة في حسابك.</p></div><strong>{purchases.length}</strong></div>
-   {purchases.length?<div className="store-owned-list">{purchases.map(purchase=>{const item=items.find(x=>x.id===purchase.item_id);if(!item)return null;const active=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:currentEffect===item.slug;return <div className="store-owned-row" key={purchase.id}><div><strong>{item.name_ar}</strong><small>{kindNames[item.kind]} · {purchase.price_paid.toLocaleString("ar")} نقطة</small></div><span className={active?"store-active-state":"muted tiny"}>{active?"مفعّل":"في المقتنيات"}</span><button className="ghost-btn small" disabled={busy||active} onClick={()=>void equip(item)}>تفعيل</button>{active&&<button className="link-button" disabled={busy} onClick={()=>void resetCosmetic(item.kind)}>إلغاء التفعيل</button>}</div>;})}</div>:<p className="muted">لم تشترِ أي منتجات بعد.</p>}
+  <section className="panel store-inventory"><div className="admin-section-head"><div><h2>مقتنياتي</h2><p className="muted tiny">كل المنتجات التي اشتريتها محفوظة في حسابك. الخلفيات المملوكة: {ownedPostBgIds.size}/3</p></div><strong>{purchases.length}</strong></div>
+   {purchases.length?<div className="store-owned-list">{purchases.map(purchase=>{const item=items.find(x=>x.id===purchase.item_id);if(!item)return null;const active=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="post_background"?currentPostBackground===item.slug:currentEffect===item.slug;return <div className="store-owned-row" key={purchase.id}><div><strong>{item.name_ar}</strong><small>{kindNames[item.kind]} · {purchase.price_paid.toLocaleString("ar")} نقطة</small></div><span className={active?"store-active-state":"muted tiny"}>{active?"مفعّل":"في المقتنيات"}</span><button className="ghost-btn small" disabled={busy||active} onClick={()=>void equip(item)}>تفعيل</button>{active&&<button className="link-button" disabled={busy} onClick={()=>void resetCosmetic(item.kind)}>إلغاء التفعيل</button>}</div>;})}</div>:<p className="muted">لم تشترِ أي منتجات بعد.</p>}
   </section>
   {isAdmin&&<section className="panel store-admin">
    <div className="admin-section-head"><div><h2>إدارة المتجر</h2><p className="muted tiny">إضافة منتجات وتحديد أسعارها والتحكم في ظهورها.</p></div><span className="admin-count">ADMIN</span></div>
