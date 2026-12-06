@@ -1,8 +1,27 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
+function inline(text:string):ReactNode[]{
+ const pattern=/\*\*(.+?)\*\*|_(.+?)_|\[(.+?)\]\((https?:\/\/[^\s)]+)\)/g;
+ const nodes:ReactNode[]=[];let last=0;let match:RegExpExecArray|null;
+ while((match=pattern.exec(text))!==null){
+  if(match.index>last)nodes.push(text.slice(last,match.index));
+  if(match[1])nodes.push(<strong key={match.index}>{match[1]}</strong>);
+  else if(match[2])nodes.push(<em key={match.index}>{match[2]}</em>);
+  else if(match[3]&&match[4])nodes.push(<a key={match.index} href={match[4]} target="_blank" rel="noreferrer">{match[3]}</a>);
+  last=pattern.lastIndex;
+ }
+ if(last<text.length)nodes.push(text.slice(last));
+ return nodes;
+}
+function formatted(text:string){
+ return text.split("\n").map((line,index)=>{
+  if(line.startsWith("# "))return <h3 key={index}>{inline(line.slice(2))}</h3>;
+  if(line.startsWith("- "))return <p className="post-list-line" key={index}>• {inline(line.slice(2))}</p>;
+  return <p key={index}>{inline(line)}</p>;
+ });
+}
 export default function LongText({text,limit=420}:{text:string;limit?:number}){
  const [expanded,setExpanded]=useState(false);
- if(text.length<=limit)return <p className="post-body">{text}</p>;
- const preview=text.slice(0,Math.ceil(text.length/2));
- return <div className="post-body long-text"><p>{expanded?text:preview+ "…"}</p><button type="button" className="long-text-toggle" onClick={()=>setExpanded(v=>!v)}>{expanded?"عرض أقل":"عرض المزيد"}</button></div>;
+ const value=text.length<=limit||expanded?text:text.slice(0,Math.ceil(text.length/2))+"…";
+ return <div className="post-body long-text">{formatted(value)}{text.length>limit&&<button type="button" className="long-text-toggle" onClick={()=>setExpanded(v=>!v)}>{expanded?"عرض أقل":"عرض المزيد"}</button>}</div>;
 }
