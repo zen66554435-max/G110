@@ -655,3 +655,5 @@ main,section,article,header,footer,nav,aside,
 .post-bg-preview-card strong{font-size:.9rem}.post-bg-preview-card span,.post-bg-preview-card small{font-size:.7rem;color:#a9c8e3}
 .store-item-visual.post-bg-preview{background-color:#071321}
 @media(max-width:520px){.post.has-post-background{padding:15px}.post.has-post-background .post-author{gap:8px}}
+
+.post-background-shop-intro{padding:16px 18px;margin-bottom:14px}.post-background-shop-intro h2{margin:0 0 6px;font-size:1.05rem}.post-background-shop-intro p{margin:0;line-height:1.8}
