@@ -1,0 +1,99 @@
+/* Keep the intro's white title and Arabic subtitle together directly above the status line. */
+.intro-content .intro-actions {
+  position: fixed;
+  left: 50%;
+  bottom: 10%;
+  transform: translateX(-50%);
+  z-index: 5;
+  width: 100%;
+  max-width: 430px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0;
+}
+.intro-content .intro-lowered-title {
+  position: static !important;
+  top: auto !important;
+  width: 100%;
+  margin: 0 !important;
+  color: #eaf6ff;
+  font-family: Orbitron, sans-serif;
+  font-size: clamp(2.4rem, 9vw, 5.2rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 4px;
+  text-align: center;
+  text-shadow: 0 0 20px #008cff99;
+}
+.intro-content .intro-lowered-subtitle {
+  position: static !important;
+  top: auto !important;
+  width: 100%;
+  max-width: 92%;
+  margin: 0 0 3px !important;
+  color: #d6e9fb;
+  font-size: clamp(.82rem, 3.4vw, 1.05rem);
+  line-height: 1.7;
+  text-align: center;
+  text-wrap: balance;
+}
+.intro-content .intro-actions .intro-enter-eyebrow {
+  display: block;
+  width: 100%;
+  margin: 0 0 2px;
+  color: #70d5ff;
+  font-family: Orbitron, sans-serif;
+  font-size: clamp(.58rem, 2.3vw, .82rem);
+  letter-spacing: 1.5px;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .intro-content .intro-actions {
+    bottom: 8%;
+    padding: 12px;
+    gap: 9px;
+  }
+  .intro-content .intro-lowered-title {
+    font-size: clamp(2.1rem, 11vw, 3.5rem);
+    letter-spacing: 3px;
+  }
+  .intro-content .intro-lowered-subtitle {
+    font-size: clamp(.78rem, 3.35vw, .98rem);
+    line-height: 1.6;
+  }
+  .intro-content .intro-actions .intro-enter-eyebrow {
+    font-size: clamp(.52rem, 2.1vw, .7rem);
+    letter-spacing: 1px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .intro-content .intro-actions {
+    bottom: 2%;
+    padding: 6px 16px;
+    gap: 5px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .intro-content .intro-lowered-title {
+    flex: 0 0 100%;
+    font-size: clamp(1.5rem, 6vh, 2.3rem);
+  }
+  .intro-content .intro-lowered-subtitle,
+  .intro-content .intro-actions .intro-enter-eyebrow {
+    flex: 0 0 100%;
+    font-size: .72rem;
+  }
+  .intro-content .intro-actions .primary-btn,
+  .intro-content .intro-actions .ghost-btn {
+    width: min(43vw, 320px);
+    min-height: 42px;
+    padding: 8px;
+  }
+}
