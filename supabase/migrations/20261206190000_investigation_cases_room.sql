@@ -33,6 +33,7 @@ create policy "Read replies for visible cases" on public.community_case_replies 
 drop policy if exists "Members reply to published cases" on public.community_case_replies;
 create policy "Members reply to published cases" on public.community_case_replies for insert to authenticated with check(author_id=(select auth.uid()) and (exists(select 1 from public.community_cases c where c.id=case_id and c.status in ('approved','in_progress','resolved')) or (is_official and has_role((select auth.uid()),'admin'::app_role))));
 grant select,insert on public.community_case_replies to authenticated;
+grant usage on schema private to authenticated;
 create or replace function private.submit_community_case(_title text,_category text,_severity text,_details text,_impact text default '',_evidence_text text default '',_service_tier text default 'free') returns uuid language plpgsql security definer set search_path='' as $$
 declare v_user uuid:=(select auth.uid());v_price integer:=0;v_balance integer;v_id uuid;
 begin
@@ -61,7 +62,7 @@ grant execute on function public.submit_community_case(text,text,text,text,text,
 create or replace function private.review_community_case(_case_id uuid,_decision text,_admin_note text default '') returns void language plpgsql security definer set search_path='' as $$
 declare v_user uuid:=(select auth.uid());
 begin
- if v_user is null or not has_role(v_user,'admin'::app_role) then raise exception 'غير مصرح: هذه الميزة للإدارة فقط';end if;
+ if v_user is null or not public.has_role(v_user,'admin'::public.app_role) then raise exception 'غير مصرح: هذه الميزة للإدارة فقط';end if;
  if _decision not in ('approved','rejected','in_progress','resolved') then raise exception 'قرار غير صالح';end if;
  update public.community_cases set status=_decision,admin_note=left(coalesce(_admin_note,''),3000),reviewed_by=v_user,reviewed_at=now(),updated_at=now() where id=_case_id;
  if not found then raise exception 'القضية غير موجودة';end if;
