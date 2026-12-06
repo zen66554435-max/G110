@@ -128,7 +128,7 @@ export default function Shop(){
      <div className="store-item-meta"><span className={"rarity rarity-"+item.rarity}>{rarityNames[item.rarity]}</span><span className="muted tiny">{kindNames[item.kind]}</span></div>
      <h3>{item.name_ar}</h3><p className="muted tiny">{item.description}</p>
      <div className="store-item-foot"><strong>{item.price_points.toLocaleString("ar")} نقطة</strong>
-      {owned?<button className={isEquipped?"ghost-btn small":"primary-btn small"} disabled={busy||isEquipped} onClick={()=>void equip(item)}>{isEquipped?"مفعّل حالياً":"تفعيل"}</button>:<button className="primary-btn small" disabled={busy||balance<item.price_points||!item.active} onClick={()=>void buy(item)}>{balance<item.price_points?"نقاط غير كافية":"شراء"}</button>}
+      {owned?<button className={isEquipped?"ghost-btn small":"primary-btn small"} disabled={busy||isEquipped} onClick={()=>void equip(item)}>{isEquipped?"مفعّل حالياً":"تفعيل"}</button>:<button className="primary-btn small" disabled={busy||!item.active} onClick={()=>void buy(item)}>{balance<item.price_points?"نقاط غير كافية":"شراء"}</button>}
      </div>
      {isAdmin&&<button className="link-button store-admin-toggle" disabled={busy} onClick={()=>void toggleItem(item)}>{item.active?"إيقاف المنتج":"تفعيل المنتج"}</button>}
     </article>;
