@@ -9,7 +9,7 @@ import CosmeticAvatar, { getMemberNameColor, getMemberNameFrameClass, type Membe
 
 type Rank = { id:string; slug:string; name_ar:string; name_en:string; color:string; frame_style:string; icon:string; animated:boolean; priority:number; html_template?:string };
 type Background = { id:string; name_ar:string; name_en:string; image_url:string; section:string; sort_order:number };
-type Profile = { id:string; username:string; display_name:string; avatar_url:string|null; bio:string; rank_id:string|null; profile_background_id:string|null; ranks:Rank|null; member_cosmetics:MemberCosmetics };
+type Profile = { id:string; username:string; display_name:string; avatar_url:string|null; bio:string; rank_id:string|null; profile_background_id:string|null; ranks:Rank|null; member_cosmetics:MemberCosmetics & {equipped_post_background?:string} };
 type Post = { id:string; author_id:string; category_id:string|null; body:string; created_at:string; profiles:Profile|null };
 type Comment = { id:string; post_id:string; author_id:string; body:string; created_at:string; profiles:Profile|null };
 type Reaction = { id:string; post_id:string|null; comment_id:string|null; user_id:string; reaction:string };
@@ -20,7 +20,7 @@ type PostMedia = { id:string; post_id:string; storage_path:string; media_type:"i
 
 
 const EMOJIS = ["❤️","👍","😂","😮","😢","🔥","👏"];
-const PROFILE_SELECT = "id,username,display_name,avatar_url,bio,rank_id,profile_background_id,ranks(id,slug,name_ar,name_en,color,frame_style,icon,animated,priority,html_template),member_cosmetics(equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background)";
+const PROFILE_SELECT = "id,username,display_name,avatar_url,bio,rank_id,profile_background_id,ranks(id,slug,name_ar,name_en,color,frame_style,icon,animated,priority,html_template),member_cosmetics(equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background,equipped_post_background)";
 
 export default function Home() {
   const navigate = useNavigate();
@@ -365,7 +365,7 @@ export default function Home() {
         {loading?<div className="panel empty">جارٍ تحميل المنشورات…</div>:filteredPosts.length===0?<div className="panel empty"><h3>لا توجد منشورات مطابقة</h3><p className="muted">كن أول من يشارك في المجتمع.</p></div>:filteredPosts.map(post=>{
           const postComments=comments.filter(c=>c.post_id===post.id);
           const postReactions=reactions.filter(r=>r.post_id===post.id);
-          return <article className="post panel" key={post.id}>
+          const postBackground=post.profiles?.member_cosmetics?.equipped_post_background||"none";\n          return <article className={"post panel"+(postBackground!=="none"?" has-post-background post-bg-"+postBackground:"")} key={post.id}>
             <div className="post-author"><CosmeticAvatar src={post.profiles?.avatar_url} fallback={post.profiles?.display_name||post.profiles?.username||"Z"} cosmetics={post.profiles?.member_cosmetics}/><div className="author-meta"><Link to={post.profiles?.username?"/profile/"+encodeURIComponent(post.profiles.username):"/members"}><strong className={getMemberNameFrameClass(post.profiles?.member_cosmetics)} style={{color:getMemberNameColor(post.profiles?.member_cosmetics)}}>{post.profiles?.display_name||post.profiles?.username||"عضو"}</strong></Link><p className="muted tiny">@{post.profiles?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p><RankBadge rank={post.profiles?.ranks}/></div>
               {user&&post.author_id!==user.id&&<button className="ghost-btn small" disabled={busy} onClick={()=>void toggleFollow(post.author_id)}>{followed.includes(post.author_id)?"إلغاء المتابعة":"متابعة"}</button>}
               <button className="icon-btn" title={savedPostIds.includes(post.id)?"إزالة من المحفوظات":"حفظ المنشور"} onClick={()=>void savePost(post.id)}>{savedPostIds.includes(post.id)?"★":"☆"}</button>
