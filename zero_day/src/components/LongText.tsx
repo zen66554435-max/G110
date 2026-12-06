@@ -7,7 +7,7 @@ function inline(text:string):ReactNode[]{
   if(match.index>last)nodes.push(text.slice(last,match.index));
   if(match[1])nodes.push(<strong key={match.index}>{match[1]}</strong>);
   else if(match[2])nodes.push(<em key={match.index}>{match[2]}</em>);
-  else if(match[3]&&match[4])nodes.push(<a key={match.index} href={match[4]} target="_blank" rel="noreferrer">{match[3]}</a>);
+  else if(match[3]&&match[4])nodes.push(<a key={match.index} href={match[4]} target="_blank" rel="noreferrer">{match[3]}</a>);\n  else if(match[5]&&match[6])nodes.push(<span key={match.index} style={{color:match[5]}}>{match[6]}</span>);\n  else if(match[7]&&match[8])nodes.push(<span key={match.index} style={{fontSize:match[7]+"px"}}>{match[8]}</span>);
   last=pattern.lastIndex;
  }
  if(last<text.length)nodes.push(text.slice(last));
