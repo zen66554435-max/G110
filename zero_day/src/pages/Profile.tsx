@@ -13,7 +13,7 @@ export default function Profile(){
  const [profile,setProfile]=useState<ProfileData|null>(null);const [posts,setPosts]=useState<Post[]>([]);
  const [background,setBackground]=useState<Background|null>(null);const [userId,setUserId]=useState("");
  const [followers,setFollowers]=useState(0);const [followingCount,setFollowingCount]=useState(0);const [postCount,setPostCount]=useState(0);const [isFollowing,setIsFollowing]=useState(false);
- const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
+ const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [previewMode,setPreviewMode]=useState(false);
  useEffect(()=>{let alive=true;(async()=>{
   const db=getSupabase();const {data:{user}}=await db.auth.getUser();if(!user){navigate("/login",{replace:true});return;}setUserId(user.id);
   const {data:p,error:pError}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,created_at,profile_background_id,ranks(id,slug,name_ar,color,frame_style,icon,animated,priority,html_template),member_cosmetics(equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background,equipped_post_background)").eq("username",username).eq("status","active").maybeSingle();
@@ -34,7 +34,8 @@ export default function Profile(){
  return <main className="members-shell">
   <header className="chat-header"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">MEMBER PROFILE</span><h1>الملف الشخصي</h1></div><Link className="ghost-btn small" to="/members">الأعضاء</Link></header>
   {error&&<p className="notice">{error}</p>}
-  <section className="panel public-profile">
+  {profile.id===userId&&<div className="public-profile-preview-bar"><p><strong>كيف يراني الآخرون؟</strong><br/><span className="muted tiny">اعرض ملفك كما يظهر للأعضاء، دون أدوات الإدارة أو التعديل.</span></p><button type="button" className="primary-btn small" onClick={()=>setPreviewMode(v=>!v)}>{previewMode?"إنهاء المعاينة":"معاينة ملفي كعضو آخر"}</button></div>}
+  <section className={"panel public-profile"+(previewMode?" public-profile-preview-mode":"")}>
    <div className="public-profile-cover" style={background?{backgroundImage:"linear-gradient(90deg,#030914dd,#03091477),url("+JSON.stringify(background.image_url)+")"}:undefined}/>
    <div className="public-profile-main"><CosmeticAvatar size={84} src={profile.avatar_url} fallback={profile.display_name||profile.username} cosmetics={profile.member_cosmetics}/><div className="public-profile-meta"><h2 className={getMemberNameFrameClass(profile.member_cosmetics)} style={{color:getMemberNameColor(profile.member_cosmetics)}}>{profile.display_name||profile.username}</h2><p className="muted">@{profile.username}</p>{profile.ranks&&<RankBadge rank={profile.ranks}/>}<p>{profile.bio||"لم يضف العضو نبذة تعريفية بعد."}</p><small className="muted">انضم في {new Date(profile.created_at).toLocaleDateString()}</small></div>
    <div className="profile-actions">{profile.id!==userId&&<><button className="primary-btn small" disabled={busy} onClick={()=>void toggleFollow()}>{isFollowing?"إلغاء المتابعة":"متابعة"}</button><Link className="ghost-btn small" to={"/chat?user="+encodeURIComponent(profile.username)}>مراسلة</Link></>}</div></div>
