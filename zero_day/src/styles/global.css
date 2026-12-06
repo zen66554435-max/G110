@@ -790,3 +790,16 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .post-media-grid,.cases-grid,.cases-form-grid,.admin-two-col,.admin-form-row{min-width:0}
 .case-card>p,.case-long-text,.case-replies article p{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 @media(max-width:640px){.cases-grid,.cases-form-grid,.admin-two-col,.admin-form-row{grid-template-columns:minmax(0,1fr)}.cases-page,.admin-shell{padding-inline:12px}.cases-hero,.cases-controls,.cases-workspace-head{flex-wrap:wrap}.cases-hero>*{min-width:0;max-width:100%}.cases-top{flex-wrap:wrap}}
+
+/* Private compensation discussion for completed cases */
+.case-fee-private{display:grid;gap:12px;min-width:0;max-width:100%;padding:16px;margin:16px 0;border:1px solid #24608a;border-radius:14px;background:#061a2b}
+.case-fee-private>h3,.case-fee-private>p{margin:0;min-width:0;overflow-wrap:anywhere}
+.case-fee-thread{display:grid;gap:9px;min-width:0;max-height:360px;overflow:auto}
+.case-fee-thread article{min-width:0;max-width:min(92%,620px);padding:10px 12px;border:1px solid #24415f;border-radius:12px;background:#0a2135;overflow-wrap:anywhere}
+.case-fee-thread article.mine{justify-self:start;border-color:#1674ad}
+.case-fee-thread article.theirs{justify-self:end}
+.case-fee-thread article p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.case-fee-thread article small,.case-fee-thread article time{display:block;color:#91b6d2;font-size:.72rem}
+.case-fee-private .case-reply-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-width:0}
+.case-fee-private .case-reply-form textarea{min-width:0;width:100%}
+@media(max-width:560px){.case-fee-private .case-reply-form{grid-template-columns:minmax(0,1fr)}.case-fee-thread article{max-width:100%}}
