@@ -31,8 +31,8 @@ export default function Shop(){
  const [draft,setDraft]=useState({slug:"",name_ar:"",description:"",kind:"color" as Item["kind"],rarity:"common" as Item["rarity"],price_points:300,color:"#20BFFF"});
  const [grant,setGrant]=useState({userId:"",amount:500,reason:"مكافأة من الإدارة"});
 
- const load=useCallback(async()=>{
-  setLoading(true);setError("");
+ const load=useCallback(async(showLoading=true)=>{
+  if(showLoading)setLoading(true);setError("");
   const db=getSupabase();
   const {data:{user},error:authError}=await db.auth.getUser();
   if(authError||!user){navigate("/login",{replace:true});return;}
@@ -73,13 +73,13 @@ export default function Shop(){
   if(balance<item.price_points){setError("رصيدك غير كافٍ. تحتاج إلى "+item.price_points.toLocaleString("ar")+" نقطة لشراء هذه الخلفية.");return;}
   setBusy(true);setError("");setNotice("");
   const {error:err}=await getSupabase().rpc("purchase_store_item",{_item_id:item.id});
-  if(err)setError(err.message);else{setNotice("تم شراء "+item.name_ar+" وإضافته إلى مقتنياتك.");await load();}
+  if(err)setError(err.message);else{setNotice("تم شراء "+item.name_ar+" وإضافته إلى مقتنياتك.");await load(false);}
   setBusy(false);
  }
  async function equip(item:Item){
   setBusy(true);setError("");setNotice("");
   const {error:err}=await getSupabase().rpc("equip_store_item",{_item_id:item.id});
-  if(err)setError(err.message);else{setNotice(item.kind==="post_background"?"تم تركيب خلفية بطاقة المنشور على منشوراتك.":"تم تفعيل "+item.name_ar+" على ملفك الشخصي.");await load();}
+  if(err)setError(err.message);else{setNotice(item.kind==="post_background"?"تم تركيب خلفية بطاقة المنشور على منشوراتك.":"تم تفعيل "+item.name_ar+" على ملفك الشخصي.");await load(false);}
   setBusy(false);
  }
  async function createItem(e:FormEvent){
@@ -92,7 +92,7 @@ export default function Shop(){
  }
  async function toggleItem(item:Item){
   setBusy(true);const {error:err}=await getSupabase().from("store_items").update({active:!item.active}).eq("id",item.id);
-  if(err)setError(err.message);else{setNotice("تم تحديث توفر المنتج.");await load();}setBusy(false);
+  if(err)setError(err.message);else{setNotice("تم تحديث توفر المنتج.");await load(false);}setBusy(false);
  }
  async function resetCosmetic(kind:Item["kind"]){
   setBusy(true);setError("");setNotice("");
