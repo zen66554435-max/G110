@@ -1130,3 +1130,20 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @media(orientation:landscape) and (max-height:520px){
  .intro-content>h1,.intro-content>p{top:8px}
 }
+
+/* Intro title placement: move ZERO DAY and Arabic subtitle directly above SYSTEM ONLINE */
+.intro-content>h1,
+.intro-content>p{
+  position:relative!important;
+  top:clamp(76px,13vh,112px)!important;
+}
+@media(max-width:600px){
+  .intro-content>h1,
+  .intro-content>p{
+    top:clamp(76px,13vh,104px)!important;
+  }
+}
+@media(orientation:landscape) and (max-height:520px){
+  .intro-content>h1,
+  .intro-content>p{top:34px!important}
+}
