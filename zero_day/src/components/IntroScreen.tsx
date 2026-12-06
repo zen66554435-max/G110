@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import "./IntroScreen.css";
 
 const LOGO = "https://raw.githubusercontent.com/zen66554435-max/G110/main/Photoroom_20261119_101146.png";
 const VIDEO = "https://cdn.jsdelivr.net/gh/zen66554435-max/G110@main/1796029842195504_oV431aoI.mp4";
@@ -80,9 +81,9 @@ export default function IntroScreen() {
       <div className="intro-blue-glow" />
       <div className="intro-watermark-cover" aria-hidden="true">ZERO DAY</div>
       <section className="intro-content">
-        <h1>ZERO DAY</h1>
-        <p>مجتمع المطورين والتقنية والأمن السيبراني الدفاعي</p>
         <div className="intro-actions">
+          <h1 className="intro-lowered-title">ZERO DAY</h1>
+          <p className="intro-lowered-subtitle">مجتمع المطورين والتقنية والأمن السيبراني الدفاعي</p>
           <span className="eyebrow intro-enter-eyebrow">SYSTEM ONLINE · DEVELOPER COMMUNITY</span>
           <button className="primary-btn" onClick={enter}>
             <span className="intro-arabic-title">الدخول للمنتدى</span>
