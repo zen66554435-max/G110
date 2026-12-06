@@ -36,7 +36,7 @@ export default function CasesRoom(){
  async function submitCase(e:FormEvent){
   e.preventDefault();setBusy(true);setMessage("");
   const {data,error}=await db.rpc("submit_community_case",{_title:title,_category:category,_severity:severity,_details:details,_impact:impact,_evidence_text:evidence,_service_tier:tier});
-  if(error)setMessage(error.message);else{setMessage("وصلت قضيتك للإدارة وهي الآن بانتظار المراجعة. ستظهر للأعضاء بعد الموافقة.");setShowForm(false);setTitle("");setDetails("");setImpact("");setEvidence("");setTier("free");await load();}
+  if(error)setMessage(error.message);else{setMessage(tier==="priority"?"وصل طلب الأولوية. تواصل مع الإدارة بشكل خاص للاتفاق على المبلغ وطريقة الدفع؛ لن تُفعّل الأولوية إلا بعد تأكيد الإدارة استلام المبلغ.":"وصلت قضيتك للإدارة وهي الآن بانتظار المراجعة. ستظهر للأعضاء بعد الموافقة.");setShowForm(false);setTitle("");setDetails("");setImpact("");setEvidence("");setTier("free");await load();}
   setBusy(false);
  }
  async function loadReplies(caseId:string){
@@ -68,8 +68,8 @@ export default function CasesRoom(){
    <label>اشرح القضية بالكامل<textarea required minLength={30} maxLength={10000} rows={7} value={details} onChange={e=>setDetails(e.target.value)} placeholder="ماذا حدث؟ متى بدأ؟ ما الأنظمة أو الحسابات المتأثرة؟ ما الذي جربته حتى الآن؟"/></label>
    <label>الأثر أو الضرر (اختياري)<textarea maxLength={2000} rows={3} value={impact} onChange={e=>setImpact(e.target.value)} placeholder="مثلاً: فقدان الوصول للحساب أو توقف الموقع..."/></label>
    <label>الأدلة أو المؤشرات (اختياري)<textarea maxLength={5000} rows={3} value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="أضف رسائل الخطأ أو مؤشرات منقحة. لا تضع أسراراً أو بيانات ضحايا."/></label>
-   <div className="cases-tier"><strong>طريقة تقديم القضية</strong><label><input type="radio" name="tier" checked={tier==="free"} onChange={()=>setTier("free")}/><span><b>تقديم مجاني</b><small>مراجعة حسب ترتيب وصول القضايا</small></span></label><label><input type="radio" name="tier" checked={tier==="priority"} onChange={()=>setTier("priority")}/><span><b>مراجعة بأولوية — 500 نقطة</b><small>تُعلّم القضية للأولوية، ولا تضمن قبولها أو حلها</small></span></label></div>
-   <div className="cases-form-foot"><span>رصيدك: {wallet===null?"—":wallet.toLocaleString("ar")} نقطة</span><button className="primary-btn" disabled={busy}>{busy?"جارٍ الإرسال...":tier==="priority"?"إرسال مع خصم 500 نقطة":"إرسال القضية مجاناً"}</button></div>
+   <div className="cases-tier"><strong>طريقة تقديم القضية</strong><label><input type="radio" name="tier" checked={tier==="free"} onChange={()=>setTier("free")}/><span><b>تقديم مجاني</b><small>مراجعة حسب ترتيب وصول القضايا</small></span></label><label><input type="radio" name="tier" checked={tier==="priority"} onChange={()=>setTier("priority")}/><span><b>طلب أولوية — اتفاق خاص مع الإدارة</b><small>المبلغ بالدولار وطريقة الدفع يتم الاتفاق عليهما في محادثة خاصة مع الإدارة. الأولوية لا تضمن قبول القضية أو حلها.</small></span></label></div>
+   <div className="cases-form-foot"><span>المتجر ورصيد النقاط لا يتأثران بهذا الطلب.</span><button className="primary-btn" disabled={busy}>{busy?"جارٍ الإرسال...":tier==="priority"?"إرسال طلب الأولوية":"إرسال القضية مجاناً"}</button></div>
   </form>}
   {selected&&active?<section className="cases-workspace panel"><div className="cases-workspace-head"><button className="case-back" onClick={()=>{setSelected(null);setReplies([]);}}>← قائمة القضايا</button><span className={"case-status "+STATUS_CLASS[active.status]}>{STATUS[active.status]}</span></div>
    <div className="case-detail-top"><span className={"case-severity "+severityClass(active.severity)}>{active.severity} الخطورة</span><span>{active.category}</span><span>{new Date(active.created_at).toLocaleString("ar")}</span></div><h2>{active.title}</h2><p className="case-author">مقدم القضية: {active.profiles?.display_name||active.profiles?.username||"عضو المنتدى"}</p>
