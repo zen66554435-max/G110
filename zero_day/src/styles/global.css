@@ -697,3 +697,41 @@ main,section,article,header,footer,nav,aside,
 .cyberlab-unavailable strong{font-size:1.2rem;color:#ffda8b}
 .cyberlab-unavailable p{margin:0;max-width:850px}
 @media(max-width:650px){.cyberhub-expanded{inset:6px;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);padding:14px}.cyberhub-expanded .cyberhub-chat{height:calc(100dvh - 320px);min-height:180px}.cyberhub-heading-actions{width:100%;justify-content:space-between}}
+
+/* ZERO DAY Global Threat Map */
+.threat-map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 13px}
+.threat-map-switch{display:flex;gap:7px;flex-wrap:wrap;padding:5px;border:1px solid #24415f;border-radius:12px;background:#040d18}
+.threat-map-switch button{border:1px solid transparent;border-radius:8px;background:transparent;color:#9dbbd4;padding:9px 13px;font:inherit;font-size:.82rem;font-weight:800;cursor:pointer}
+.threat-map-switch button.active{background:#0b3452;border-color:#2d8fc0;color:#e6f7ff;box-shadow:0 0 18px #008cff22}
+.threat-map-live{display:flex;align-items:center;gap:8px;color:#9bb6ce;font-size:.78rem}
+.threat-map-live i{width:8px;height:8px;border-radius:50%;background:#56d99a;box-shadow:0 0 12px #56d99a;display:inline-block}
+.threat-map-stage{position:relative;min-height:350px;display:grid;place-items:center;overflow:hidden;border:1px solid #1e4564;border-radius:16px;background:radial-gradient(ellipse at 50% 48%,#0c3150 0,#06182a 48%,#030a13 100%);isolation:isolate}
+.threat-map-stage:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#2f83b31a 1px,transparent 1px),linear-gradient(90deg,#2f83b31a 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
+.threat-globe{width:min(66vw,390px);aspect-ratio:1;position:relative;display:grid;place-items:center;filter:drop-shadow(0 0 35px #007acb38)}
+.threat-globe-inner{width:88%;height:88%;border-radius:50%;overflow:hidden;position:relative;border:1px solid #4bc9ff9c;background:radial-gradient(circle at 32% 28%,#174b70 0,#0b2c49 45%,#041321 78%);box-shadow:inset -28px -12px 50px #000b,inset 12px 8px 35px #58caff20,0 0 45px #008dce25}
+.threat-globe-inner:before{content:"";position:absolute;inset:0;z-index:2;border-radius:50%;background:linear-gradient(100deg,transparent 25%,#53caff1c 48%,transparent 72%),radial-gradient(ellipse at 50% 50%,transparent 52%,#020914bb 100%);pointer-events:none}
+.threat-world-svg{width:100%;height:auto;display:block;color:#45baff}
+.threat-world-svg-globe{position:absolute;width:155%;max-width:none;left:-27%;top:12%;opacity:.95;animation:threat-map-drift 35s linear infinite}
+.threat-globe-scan{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 45%,#45c8ff13 50%,transparent 55%);animation:threat-scan 5s ease-in-out infinite}
+.threat-globe-orbit{position:absolute;inset:12% -5%;border:1px solid #47bfff55;border-radius:50%;transform:rotate(-23deg);pointer-events:none}
+.threat-globe-orbit.orbit-two{inset:4% 5%;transform:rotate(62deg);border-color:#47bfff30}
+.threat-flat-map{width:100%;position:relative;padding:35px 5% 48px;color:#43bfff}
+.threat-flat-map .threat-world-svg{filter:drop-shadow(0 0 8px #21a9f544)}
+.threat-map-corner{position:absolute;bottom:15px;left:18px;color:#4aa9d4;font:700 .62rem ui-monospace,monospace;letter-spacing:2px}
+.threat-map-caption{position:absolute;bottom:12px;right:16px;display:grid;gap:3px;z-index:3}
+.threat-map-caption strong{color:#83d8ff;font:700 .65rem ui-monospace,monospace;letter-spacing:1.5px}
+.threat-map-caption span{color:#91a9bd;font-size:.68rem}
+.threat-map-integrity{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin:13px 0 22px;border:1px solid #5a4b2b;border-radius:11px;background:#211b103d;color:#e6d4a8}
+.threat-map-integrity>span{font-size:1.1rem;color:#ffd47e}
+.threat-map-integrity p{margin:0;font-size:.8rem;line-height:1.9}
+.threat-map-integrity strong{color:#ffe0a0}
+.threat-data-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:20px 0 12px}
+.threat-data-heading h3{font-size:1.25rem;margin:5px 0}
+.threat-data-heading p{margin:0;color:#91a6be;font-size:.84rem}
+.threat-feed-count{padding:5px 10px;border:1px solid #285475;border-radius:20px;color:#8ddaff;font-size:.75rem;white-space:nowrap}
+.threat-feed-filters{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:9px;margin:12px 0 15px}
+.threat-feed-filters input,.threat-feed-filters select{width:100%;min-width:0;border:1px solid #24415f;border-radius:9px;background:#061321;color:#eaf5ff;padding:10px 12px;font:inherit;font-size:.84rem}
+@keyframes threat-map-drift{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
+@keyframes threat-scan{0%,100%{transform:translateY(-55%);opacity:.25}50%{transform:translateY(55%);opacity:.9}}
+@media(max-width:650px){.threat-map-stage{min-height:285px}.threat-globe{width:min(78vw,310px)}.threat-flat-map{padding:55px 2%}.threat-map-caption{right:10px;bottom:8px}.threat-map-caption span{max-width:220px}.threat-feed-filters{grid-template-columns:1fr}.threat-map-toolbar{align-items:flex-start;flex-direction:column}.threat-map-switch{width:100%}.threat-map-switch button{flex:1;padding:9px 6px;font-size:.74rem}}
+@media(prefers-reduced-motion:reduce){.threat-world-svg-globe,.threat-globe-scan{animation:none}}
