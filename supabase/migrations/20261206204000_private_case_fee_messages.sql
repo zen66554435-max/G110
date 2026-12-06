@@ -1,0 +1,8 @@
+create table if not exists public.case_fee_messages(id uuid primary key default gen_random_uuid(),case_id uuid not null references public.community_cases(id) on delete cascade,sender_id uuid not null references public.profiles(id) on delete cascade,body text not null check(char_length(btrim(body)) between 1 and 3000),created_at timestamptz not null default now());
+create index if not exists case_fee_messages_case_created_idx on public.case_fee_messages(case_id,created_at);
+alter table public.case_fee_messages enable row level security;
+drop policy if exists "Case owner and admins read fee messages" on public.case_fee_messages;
+create policy "Case owner and admins read fee messages" on public.case_fee_messages for select to authenticated using(exists(select 1 from public.community_cases c where c.id=case_id and (c.author_id=(select auth.uid()) or public.has_role((select auth.uid()),'admin'::public.app_role))));
+drop policy if exists "Case owner and admins send fee messages" on public.case_fee_messages;
+create policy "Case owner and admins send fee messages" on public.case_fee_messages for insert to authenticated with check(sender_id=(select auth.uid()) and exists(select 1 from public.community_cases c where c.id=case_id and c.status='resolved' and (c.author_id=(select auth.uid()) or public.has_role((select auth.uid()),'admin'::public.app_role))));
+grant select,insert on public.case_fee_messages to authenticated;
