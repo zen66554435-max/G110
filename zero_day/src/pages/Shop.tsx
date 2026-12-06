@@ -64,9 +64,13 @@ export default function Shop(){
  const visibleItems=items.filter(item=>(tab==="all"||item.kind===tab)&&(isAdmin||item.active));
  const currentFrame=cosmetics?.equipped_avatar_frame||"none";
  const currentEffect=cosmetics?.equipped_profile_effect||"none";
- const currentColor=cosmetics?.equipped_name_color||"#EAF4FF";\n const currentPostBackground=cosmetics?.equipped_post_background||"none";\n const ownedPostBgIds=useMemo(()=>new Set(purchases.filter(p=>items.find(i=>i.id===p.item_id)?.kind==="post_background").map(p=>p.item_id)),[purchases,items]);
+ const currentColor=cosmetics?.equipped_name_color||"#EAF4FF";
+ const currentPostBackground=cosmetics?.equipped_post_background||"none";
+ const ownedPostBgIds=useMemo(()=>new Set(purchases.filter(p=>items.find(i=>i.id===p.item_id)?.kind==="post_background").map(p=>p.item_id)),[purchases,items]);
 
  async function buy(item:Item){
+  if(ownedIds.has(item.id)){setNotice("أنت تملك هذا المظهر بالفعل.");return;}
+  if(balance<item.price_points){setError("رصيدك غير كافٍ. تحتاج إلى "+item.price_points.toLocaleString("ar")+" نقطة لشراء هذه الخلفية.");return;}
   setBusy(true);setError("");setNotice("");
   const {error:err}=await getSupabase().rpc("purchase_store_item",{_item_id:item.id});
   if(err)setError(err.message);else{setNotice("تم شراء "+item.name_ar+" وإضافته إلى مقتنياتك.");await load();}
@@ -118,8 +122,8 @@ export default function Shop(){
     const owned=ownedIds.has(item.id);
     const isEquipped=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="post_background"?currentPostBackground===item.slug:currentEffect===item.slug;
     return <article className="panel store-item" key={item.id}>
-     <div className="store-item-visual">
-      {item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:<strong className={"store-name-frame-preview zd-name-frame zd-name-frame-"+item.slug.replace(/^name-frame-/,"")}>ZERO DAY</strong>}
+     <div className={"store-item-visual"+(item.kind==="post_background"?" post-bg-preview post-bg-"+item.slug:"")}>
+      {item.kind==="post_background"?<div className="post-bg-preview-card"><strong>خلية النشر</strong><span>ZERO DAY · @thegeneral</span><small>معاينة الخلفية</small></div>:item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:<strong className={"store-name-frame-preview zd-name-frame zd-name-frame-"+item.slug.replace(/^name-frame-/,"")}>ZERO DAY</strong>}
      </div>
      <div className="store-item-meta"><span className={"rarity rarity-"+item.rarity}>{rarityNames[item.rarity]}</span><span className="muted tiny">{kindNames[item.kind]}</span></div>
      <h3>{item.name_ar}</h3><p className="muted tiny">{item.description}</p>
