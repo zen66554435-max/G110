@@ -17,7 +17,7 @@ alter table public.community_cases enable row level security;
 drop policy if exists "Members see approved cases and own submissions" on public.community_cases;
 create policy "Members see approved cases and own submissions" on public.community_cases for select to authenticated using(status in ('approved','in_progress','resolved') or author_id=(select auth.uid()) or has_role((select auth.uid()),'admin'::app_role));
 drop policy if exists "Members submit own cases" on public.community_cases;
-create policy "Members submit own cases" on public.community_cases for insert to authenticated with check(author_id=(select auth.uid()) and status='pending' and reviewed_by is null and reviewed_at is null);
+create policy "Members submit own cases" on public.community_cases for insert to authenticated with check(author_id=(select auth.uid()) and status='pending' and reviewed_by is null and reviewed_at is null and service_tier='free');
 drop policy if exists "Admins manage cases" on public.community_cases;
 create policy "Admins manage cases" on public.community_cases for update to authenticated using(has_role((select auth.uid()),'admin'::app_role)) with check(has_role((select auth.uid()),'admin'::app_role));
 grant select,insert,update on public.community_cases to authenticated;
@@ -31,7 +31,7 @@ alter table public.community_case_replies enable row level security;
 drop policy if exists "Read replies for visible cases" on public.community_case_replies;
 create policy "Read replies for visible cases" on public.community_case_replies for select to authenticated using(exists(select 1 from public.community_cases c where c.id=case_id and (c.status in ('approved','in_progress','resolved') or c.author_id=(select auth.uid()) or has_role((select auth.uid()),'admin'::app_role))));
 drop policy if exists "Members reply to published cases" on public.community_case_replies;
-create policy "Members reply to published cases" on public.community_case_replies for insert to authenticated with check(author_id=(select auth.uid()) and (exists(select 1 from public.community_cases c where c.id=case_id and c.status in ('approved','in_progress','resolved')) or (is_official and has_role((select auth.uid()),'admin'::app_role))));
+create policy "Members reply to published cases" on public.community_case_replies for insert to authenticated with check(author_id=(select auth.uid()) and ((is_official=false and exists(select 1 from public.community_cases c where c.id=case_id and c.status in ('approved','in_progress','resolved'))) or (is_official=true and public.has_role((select auth.uid()),'admin'::public.app_role))));
 grant select,insert on public.community_case_replies to authenticated;
 grant usage on schema private to authenticated;
 create or replace function private.submit_community_case(_title text,_category text,_severity text,_details text,_impact text default '',_evidence_text text default '',_service_tier text default 'free') returns uuid language plpgsql security definer set search_path='' as $$
