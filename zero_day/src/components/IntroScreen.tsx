@@ -53,7 +53,6 @@ export default function IntroScreen() {
     if (!video) return;
     video.muted = true;
     void startVideo();
-
     const onCanPlay = () => { void startVideo(); };
     video.addEventListener("canplay", onCanPlay);
     return () => video.removeEventListener("canplay", onCanPlay);
@@ -87,7 +86,6 @@ export default function IntroScreen() {
         <div className="intro-actions">
           <button className="primary-btn" onClick={enter}>
             <span className="intro-arabic-title">الدخول للمنتدى</span>
-            <span className="intro-english-title">ZERO DAY — ENTER THE SYSTEM</span>
           </button>
           <button className="ghost-btn" onClick={() => navigate("/register")}>إنشاء حساب جديد</button>
         </div>
