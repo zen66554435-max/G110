@@ -16,7 +16,7 @@ alter table public.case_priority_payment_requests enable row level security;
 drop policy if exists "Case priority request owner and admin read" on public.case_priority_payment_requests;
 create policy "Case priority request owner and admin read" on public.case_priority_payment_requests for select to authenticated using(author_id=(select auth.uid()) or public.has_role((select auth.uid()),'admin'::public.app_role));
 drop policy if exists "Case owner opens priority request" on public.case_priority_payment_requests;
-create policy "Case owner opens priority request" on public.case_priority_payment_requests for insert to authenticated with check(author_id=(select auth.uid()) and exists(select 1 from public.community_cases c where c.id=case_id and c.author_id=(select auth.uid()) and c.service_tier='priority'));
+create policy "Case owner opens priority request" on public.case_priority_payment_requests for insert to authenticated with check(author_id=(select auth.uid()) and member_message is not null and admin_reply='' and agreed_amount_usd is null and payment_status='discussion' and admin_verified_by is null and admin_verified_at is null and exists(select 1 from public.community_cases c where c.id=case_id and c.author_id=(select auth.uid()) and c.service_tier='priority'));
 drop policy if exists "Admins manage priority payment requests" on public.case_priority_payment_requests;
 create policy "Admins manage priority payment requests" on public.case_priority_payment_requests for update to authenticated using(public.has_role((select auth.uid()),'admin'::public.app_role)) with check(public.has_role((select auth.uid()),'admin'::public.app_role));
 grant select,insert,update on public.case_priority_payment_requests to authenticated;
