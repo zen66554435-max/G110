@@ -9,12 +9,12 @@ type CveResponse = { source: string; count: number; items: Cve[]; error?: string
 const starter: ChatMessage[] = [{ role: "assistant", content: "مرحباً! أنا Zero Day Mentor. اسألني عن الشبكات أو Linux أو أمن الويب أو التحليل الدفاعي. أساعدك بالتعلّم والاختبار المصرّح به فقط." }];
 
 export default function CyberHub() {
-  const [tab, setTab] = useState<"assistant" | "lab" | "intel">("assistant");
+  const [tab, setTab] = useState<"assistant" | "intel">("assistant");
   const [messages, setMessages] = useState<ChatMessage[]>(starter);
   const [prompt, setPrompt] = useState("");
   const [asking, setAsking] = useState(false);
   const [assistantError, setAssistantError] = useState("");
-  const [expandedPanel, setExpandedPanel] = useState<"assistant" | "lab" | null>(null);
+  const [expandedPanel, setExpandedPanel] = useState<"assistant" | null>(null);
   const [assistantStatus, setAssistantStatus] = useState<"checking" | "online" | "offline">("checking");
   const [cves, setCves] = useState<Cve[]>([]);
   const [intelLoading, setIntelLoading] = useState(false);
@@ -90,12 +90,11 @@ export default function CyberHub() {
       <nav><Link to="/home">المنتدى</Link><Link to="/academy">الأكاديمية</Link><Link to="/store">المتجر</Link></nav>
     </header>
     <section className="cyberhub-hero panel">
-      <div><span className="eyebrow">ZERO DAY · ADVANCED SECURITY CENTER</span><h1>مركز <span>Cyber Hub</span></h1><p>مساعد تعليمي ذكي، مختبر تفاعلي آمن، ومتابعة للثغرات المنشورة من المصدر الرسمي NVD.</p></div>
+      <div><span className="eyebrow">ZERO DAY · ADVANCED SECURITY CENTER</span><h1>مركز <span>Cyber Hub</span></h1><p>مساعد تعليمي ذكي ومتابعة للثغرات الأمنية المنشورة من المصدر الرسمي NVD.</p></div>
       <div className="cyberhub-orb" aria-hidden="true">ZD<span>SECURITY</span></div>
     </section>
     <div className="cyberhub-tabs" role="tablist" aria-label="أقسام مركز الأمن السيبراني">
       <button className={tab === "assistant" ? "active" : ""} onClick={() => setTab("assistant")}>🤖 المساعد الذكي</button>
-      <button className={tab === "lab" ? "active" : ""} onClick={() => setTab("lab")}>⌘ المختبر العملي</button>
       <button className={tab === "intel" ? "active" : ""} onClick={() => setTab("intel")}>🛡️ استخبارات التهديدات</button>
     </div>
 
@@ -114,14 +113,6 @@ export default function CyberHub() {
       <small className="muted">لا ترسل كلمات مرور أو مفاتيح API أو بيانات شخصية. المساعد مخصص للتعلم والاختبار المصرّح به.</small>
     </section>}
 
-    {tab === "lab" && <section className={`cyberhub-panel panel ${expandedPanel === "lab" ? "cyberhub-expanded" : ""}`}>
-      <div className="cyberhub-section-heading"><div><span className="eyebrow">ISOLATED LINUX ENVIRONMENT</span><h2>مختبر Cyber Lab</h2><p>طرفية Linux تفاعلية داخل حاوية معزولة — وليست محاكاة أوامر داخل المتصفح.</p></div><div className="cyberhub-heading-actions"><span className="cyberhub-status offline">● الطرفية الحقيقية غير مفعّلة</span><button className="cyberhub-expand-btn" type="button" onClick={() => setExpandedPanel(expandedPanel === "lab" ? null : "lab")}>{expandedPanel === "lab" ? "↙ تصغير" : "⛶ تكبير"}</button></div></div>
-      <div className="cyberlab-unavailable" role="status">
-        <strong>لم يتم تشغيل الطرفية الحقيقية بعد</strong>
-        <p>لن أضع لك محاكاة مكانها. تشغيل طرفية Linux حقيقية يتطلب Cloudflare Containers مع Cloudflare Sandbox وWebSocket PTY. فحص الحساب الحالي أعاد أن ميزة Containers تتطلب ترقية Workers إلى الخطة المدفوعة؛ لذلك لم أفعّل طرفية وهمية أو أدّعِ أنها تعمل.</p>
-        <p className="muted">بعد تفعيل Workers Paid يمكنني ربط جلسة Linux مستقلة لكل مستخدم، مع حدود موارد وعزل للشبكة.</p>
-      </div>
-    </section>}
     {tab === "intel" && <section className="cyberhub-panel panel">
       <div className="cyberhub-section-heading"><div><span className="eyebrow">THREAT INTELLIGENCE</span><h2>الثغرات الأمنية الحديثة</h2><p>ثغرات CVE المنشورة خلال آخر 7 أيام عبر قاعدة NVD التابعة لـ NIST.</p></div><button className="ghost-btn" type="button" onClick={() => void loadIntel()} disabled={intelLoading}>{intelLoading ? "جارٍ التحديث..." : "↻ تحديث"}</button></div>
       <div className="cyberintel-meta"><span>المصدر: <a href="https://nvd.nist.gov/" target="_blank" rel="noreferrer">NVD / NIST</a></span>{intelUpdated && <span>آخر تحديث: {intelUpdated}</span>}</div>
