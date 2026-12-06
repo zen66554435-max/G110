@@ -109,7 +109,7 @@ export default function Shop(){
 
  if(loading)return <main className="store-shell"><section className="panel empty">جارٍ تجهيز المتجر…</section></main>;
  return <main className="store-shell">
-  <header className="store-header"><div><span className="eyebrow">ZERO DAY REWARDS</span><h1>متجر النقاط</h1><p className="muted">خصص هويتك، واقتنِ إطارات وألواناً تميز حضورك في المجتمع.</p></div><Link className="ghost-btn small" to="/home">العودة للمنتدى</Link></header>
+  <header className="store-header"><div><span className="eyebrow">ZERO DAY REWARDS</span><h1>متجر النقاط</h1><p className="muted">خصص هويتك، واقتنِ إطارات وألواناً وخلفيات لبطاقات منشوراتك.</p></div><Link className="ghost-btn small" to="/home">العودة للمنتدى</Link></header>
   {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}
   <section className="store-hero panel">
    <div><span className="eyebrow">رصيدك الحالي</span><strong className="store-balance">{balance.toLocaleString("ar")} <small>نقطة</small></strong><p className="muted tiny">تظهر مشترياتك في مقتنياتي ويمكنك تفعيلها في أي وقت.</p></div>
@@ -117,6 +117,7 @@ export default function Shop(){
   </section>
   <section className="panel store-earn-note"><strong>كيف تجمع النقاط؟</strong><p className="muted tiny">+10 نقاط لكل منشور عام منشور، حتى 3 منشورات يومياً. +2 نقطة لكل تعليق، حتى 5 تعليقات يومياً.</p></section>
   <nav className="store-tabs" aria-label="تصنيفات المتجر">{(Object.keys(kindNames) as Array<keyof typeof kindNames>).map(key=><button type="button" key={key} className={tab===key?"category-chip active":"category-chip"} onClick={()=>setTab(key)}>{kindNames[key]}</button>)}</nav>
+  {tab==="post_background"&&<section className="panel post-background-shop-intro"><h2>خلفيات بطاقة المنشور</h2><p className="muted tiny">اشترِ الخلفية مرة واحدة، ثم ركّبها على جميع بطاقات منشوراتك. السعر ثابت: 3,000 نقطة لكل خلفية.</p></section>}
   <section className="store-grid">
    {visibleItems.map(item=>{
     const owned=ownedIds.has(item.id);
@@ -128,7 +129,7 @@ export default function Shop(){
      <div className="store-item-meta"><span className={"rarity rarity-"+item.rarity}>{rarityNames[item.rarity]}</span><span className="muted tiny">{kindNames[item.kind]}</span></div>
      <h3>{item.name_ar}</h3><p className="muted tiny">{item.description}</p>
      <div className="store-item-foot"><strong>{item.price_points.toLocaleString("ar")} نقطة</strong>
-      {owned?<button className={isEquipped?"ghost-btn small":"primary-btn small"} disabled={busy||isEquipped} onClick={()=>void equip(item)}>{isEquipped?"مفعّل حالياً":"تفعيل"}</button>:<button className="primary-btn small" disabled={busy||!item.active} onClick={()=>void buy(item)}>{balance<item.price_points?"نقاط غير كافية":"شراء"}</button>}
+      {owned?<button className={isEquipped?"ghost-btn small":"primary-btn small"} disabled={busy||isEquipped} onClick={()=>void equip(item)}>{isEquipped?(item.kind==="post_background"?"مركّبة حالياً":"مفعّل حالياً"):(item.kind==="post_background"?"تركيب":"تفعيل")}</button>:<button className="primary-btn small" disabled={busy||!item.active} onClick={()=>void buy(item)}>{balance<item.price_points?"نقاط غير كافية":"شراء"}</button>}
      </div>
      {isAdmin&&<button className="link-button store-admin-toggle" disabled={busy} onClick={()=>void toggleItem(item)}>{item.active?"إيقاف المنتج":"تفعيل المنتج"}</button>}
     </article>;
@@ -136,7 +137,7 @@ export default function Shop(){
    {!visibleItems.length&&<div className="panel empty">لا توجد منتجات في هذا القسم حالياً.</div>}
   </section>
   <section className="panel store-inventory"><div className="admin-section-head"><div><h2>مقتنياتي</h2><p className="muted tiny">كل المنتجات التي اشتريتها محفوظة في حسابك. الخلفيات المملوكة: {ownedPostBgIds.size}/3</p></div><strong>{purchases.length}</strong></div>
-   {purchases.length?<div className="store-owned-list">{purchases.map(purchase=>{const item=items.find(x=>x.id===purchase.item_id);if(!item)return null;const active=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="post_background"?currentPostBackground===item.slug:currentEffect===item.slug;return <div className="store-owned-row" key={purchase.id}><div><strong>{item.name_ar}</strong><small>{kindNames[item.kind]} · {purchase.price_paid.toLocaleString("ar")} نقطة</small></div><span className={active?"store-active-state":"muted tiny"}>{active?"مفعّل":"في المقتنيات"}</span><button className="ghost-btn small" disabled={busy||active} onClick={()=>void equip(item)}>تفعيل</button>{active&&<button className="link-button" disabled={busy} onClick={()=>void resetCosmetic(item.kind)}>إلغاء التفعيل</button>}</div>;})}</div>:<p className="muted">لم تشترِ أي منتجات بعد.</p>}
+   {purchases.length?<div className="store-owned-list">{purchases.map(purchase=>{const item=items.find(x=>x.id===purchase.item_id);if(!item)return null;const active=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="post_background"?currentPostBackground===item.slug:currentEffect===item.slug;return <div className="store-owned-row" key={purchase.id}><div><strong>{item.name_ar}</strong><small>{kindNames[item.kind]} · {purchase.price_paid.toLocaleString("ar")} نقطة</small></div><span className={active?"store-active-state":"muted tiny"}>{active?"مفعّل":"في المقتنيات"}</span><button className="ghost-btn small" disabled={busy||active} onClick={()=>void equip(item)}>{item.kind==="post_background"?"تركيب":"تفعيل"}</button>{active&&<button className="link-button" disabled={busy} onClick={()=>void resetCosmetic(item.kind)}>{item.kind==="post_background"?"إزالة التركيب":"إلغاء التفعيل"}</button>}</div>;})}</div>:<p className="muted">لم تشترِ أي منتجات بعد.</p>}
   </section>
   {isAdmin&&<section className="panel store-admin">
    <div className="admin-section-head"><div><h2>إدارة المتجر</h2><p className="muted tiny">إضافة منتجات وتحديد أسعارها والتحكم في ظهورها.</p></div><span className="admin-count">ADMIN</span></div>
