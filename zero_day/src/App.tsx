@@ -12,6 +12,7 @@ import CommunityChat from "./pages/CommunityChat";
 import Shop from "./pages/Shop";
 import Academy from "./pages/Academy";
 import CyberHub from "./pages/CyberHub";
+import Tools from "./pages/Tools";
 
 export default function App() {
   return <Routes>
@@ -27,6 +28,7 @@ export default function App() {
       <Route path="/store" element={<Shop />} />
       <Route path="/academy" element={<Academy />} />
       <Route path="/cyber-hub" element={<CyberHub />} />
+      <Route path="/tools" element={<Tools />} />
       <Route path="/profile/:username" element={<Profile />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
