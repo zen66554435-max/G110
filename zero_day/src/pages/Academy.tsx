@@ -76,7 +76,7 @@ export default function Academy(){
  const doneCount=completed.length;
  const markDone=()=>{if(lessonKey&&!completed.includes(lessonKey))setCompleted(old=>[...old,lessonKey]);};
  return <main className="academy-shell">
-  <header className="academy-top"><Link className="brand" to="/home">ZERO DAY</Link><nav><Link to="/home">المنتدى</Link><Link to="/chat/group">الدردشة العامة</Link></nav></header>
+  <header className="academy-top"><Link className="brand" to="/home">ZERO DAY</Link><nav><Link to="/home">المنتدى</Link><Link to="/chat/group">الدردشة العامة</Link><Link to="/cyber-hub">Cyber Hub</Link></nav></header>
   <section className="academy-hero panel"><div className="academy-hero-copy"><span className="eyebrow">ZERO DAY COMMUNITY · LEARN & PRACTICE</span><h1>أكاديمية <span>ZERO DAY</span></h1><p>دروس عربية واضحة، بأهداف وأمثلة وتمارين وأسئلة مراجعة. تعلّم خطوة بخطوة وطبّق داخل بيئات تملكها أو لديك تصريح لاختبارها.</p><div className="academy-actions"><a className="primary-btn" href="#courses">ابدأ التعلّم ←</a><Link className="ghost-btn" to="/home">العودة للمجتمع</Link></div></div><div className="academy-orbit" aria-hidden="true"><div>ZD</div><span>LEARN</span><span>PRACTICE</span><span>SECURE</span></div></section>
   <section className="academy-stats"><div className="panel"><strong>{courses.length}</strong><span>مسارات تعليمية</span></div><div className="panel"><strong>{courses.reduce((n,c)=>n+c.lessons.length,0)}</strong><span>درس مشروح</span></div><div className="panel"><strong>{doneCount}</strong><span>دروس أنهيتها في هذا المتصفح</span></div></section>
   {active&&lesson?<section className="academy-section academy-learning">
