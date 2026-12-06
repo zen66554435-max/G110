@@ -8,36 +8,14 @@ type CveResponse = { source: string; count: number; items: Cve[]; error?: string
 
 const starter: ChatMessage[] = [{ role: "assistant", content: "مرحباً! أنا Zero Day Mentor. اسألني عن الشبكات أو Linux أو أمن الويب أو التحليل الدفاعي. أساعدك بالتعلّم والاختبار المصرّح به فقط." }];
 
-const labFiles: Record<string, string> = {
-  "notes.txt": "ZERO DAY TRAINING LAB\nTarget: 192.0.2.10 (TEST-NET documentation address)\nServices: 22/tcp ssh, 80/tcp http\nReminder: all output in this terminal is simulated.",
-  "readme.txt": "هذا مختبر محاكاة داخل المتصفح. لا توجد أوامر نظام حقيقية ولا يتم إرسال أي فحص إلى الشبكة."
-};
-
-function runLabCommand(raw: string): string {
-  const command = raw.trim().replace(/\s+/g, " ");
-  const lower = command.toLowerCase();
-  if (!command) return "";
-  if (lower === "help") return "الأوامر المتاحة:\nhelp · pwd · whoami · ls · ip a · ip route · cat notes.txt · cat readme.txt · nmap -sV 192.0.2.10 · clear";
-  if (lower === "pwd") return "/home/learner";
-  if (lower === "whoami") return "learner";
-  if (lower === "ls") return "labs/  notes.txt  readme.txt  reports/";
-  if (lower === "ip a") return "1: lo: <LOOPBACK,UP>\n    inet 127.0.0.1/8\n2: eth0: <BROADCAST,UP>\n    inet 192.0.2.25/24 (SIMULATED)";
-  if (lower === "ip route") return "default via 192.0.2.1 dev eth0 (SIMULATED)\n192.0.2.0/24 dev eth0 proto kernel";
-  if (lower === "cat notes.txt") return labFiles["notes.txt"];
-  if (lower === "cat readme.txt") return labFiles["readme.txt"];
-  if (lower === "nmap -sv 192.0.2.10") return "Starting Nmap (SIMULATION ONLY)\nNmap scan report for 192.0.2.10\nHost is up (simulated).\nPORT   STATE SERVICE VERSION\n22/tcp open  ssh     OpenSSH 9.2 (training fixture)\n80/tcp open  http    nginx 1.24 (training fixture)\n\n2 services shown from fixed sample data. No packets were sent.";
-  if (lower.startsWith("nmap") || lower.startsWith("curl ") || lower.startsWith("ping ") || lower.startsWith("ssh ") || lower.startsWith("sudo ") || lower.includes(";") || lower.includes("&&") || lower.includes("|")) return "تم إيقاف الأمر: هذا المختبر محاكاة تعليمية ولا ينفذ أوامر عامة أو يتصل بأهداف حقيقية. استخدم help لرؤية الأوامر المسموحة.";
-  return "الأمر غير موجود في بيئة المحاكاة. اكتب help لعرض الأوامر المتاحة.";
-}
-
 export default function CyberHub() {
   const [tab, setTab] = useState<"assistant" | "lab" | "intel">("assistant");
   const [messages, setMessages] = useState<ChatMessage[]>(starter);
   const [prompt, setPrompt] = useState("");
   const [asking, setAsking] = useState(false);
   const [assistantError, setAssistantError] = useState("");
-  const [terminalInput, setTerminalInput] = useState("");
-  const [terminalLines, setTerminalLines] = useState<string[]>(["ZERO DAY CYBER LAB v1.0", "بيئة تدريب افتراضية آمنة — لا يتم تنفيذ أوامر نظام حقيقية.", "اكتب help للبدء."]);
+  const [expandedPanel, setExpandedPanel] = useState<"assistant" | "lab" | null>(null);
+  const [assistantStatus, setAssistantStatus] = useState<"checking" | "online" | "offline">("checking");
   const [cves, setCves] = useState<Cve[]>([]);
   const [intelLoading, setIntelLoading] = useState(false);
   const [intelError, setIntelError] = useState("");
@@ -45,6 +23,18 @@ export default function CyberHub() {
   const chatEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, asking]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(API + "/api/assistant/health")
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || "AI health check failed");
+        if (active) setAssistantStatus("online");
+      })
+      .catch(() => { if (active) setAssistantStatus("offline"); });
+    return () => { active = false; };
+  }, []);
 
   async function askAssistant(event: FormEvent) {
     event.preventDefault();
@@ -89,16 +79,6 @@ export default function CyberHub() {
 
   useEffect(() => { void loadIntel(); }, []);
 
-  function submitLab(event: FormEvent) {
-    event.preventDefault();
-    const command = terminalInput.trim();
-    if (!command) return;
-    if (command.toLowerCase() === "clear") { setTerminalLines(["ZERO DAY CYBER LAB v1.0", "تم مسح سجل الطرفية."]); setTerminalInput(""); return; }
-    const result = runLabCommand(command);
-    setTerminalLines(old => [...old, "learner@zero-day:~$ " + command, result].slice(-36));
-    setTerminalInput("");
-  }
-
   const severityClass = (severity: string) => {
     const value = severity.toUpperCase();
     return value === "CRITICAL" ? "critical" : value === "HIGH" ? "high" : value === "MEDIUM" ? "medium" : "low";
@@ -119,8 +99,8 @@ export default function CyberHub() {
       <button className={tab === "intel" ? "active" : ""} onClick={() => setTab("intel")}>🛡️ استخبارات التهديدات</button>
     </div>
 
-    {tab === "assistant" && <section className="cyberhub-panel panel">
-      <div className="cyberhub-section-heading"><div><span className="eyebrow">AI CYBER MENTOR</span><h2>اسأل Zero Day Mentor</h2><p>شرح عربي للمفاهيم والأكواد والتعلم الدفاعي.</p></div><span className="cyberhub-status">● متصل بالخدمة</span></div>
+    {tab === "assistant" && <section className={`cyberhub-panel panel ${expandedPanel === "assistant" ? "cyberhub-expanded" : ""}`}>
+      <div className="cyberhub-section-heading"><div><span className="eyebrow">AI CYBER MENTOR</span><h2>اسأل Zero Day Mentor</h2><p>شرح عربي للمفاهيم والأكواد والتعلم الدفاعي.</p></div><div className="cyberhub-heading-actions"><span className={`cyberhub-status ${assistantStatus}`}>● {assistantStatus === "online" ? "المساعد متصل" : assistantStatus === "checking" ? "يفحص الاتصال..." : "المساعد غير متصل"}</span><button className="cyberhub-expand-btn" type="button" onClick={() => setExpandedPanel(expandedPanel === "assistant" ? null : "assistant")}>{expandedPanel === "assistant" ? "↙ تصغير" : "⛶ تكبير"}</button></div></div>
       <div className="cyberhub-chat">
         {messages.map((message, index) => <div key={index} className={"cyberhub-message " + message.role}><b>{message.role === "assistant" ? "ZERO DAY MENTOR" : "أنت"}</b><p>{message.content}</p></div>)}
         {asking && <div className="cyberhub-message assistant"><b>ZERO DAY MENTOR</b><p>يفكر الآن...</p></div>}
@@ -134,17 +114,14 @@ export default function CyberHub() {
       <small className="muted">لا ترسل كلمات مرور أو مفاتيح API أو بيانات شخصية. المساعد مخصص للتعلم والاختبار المصرّح به.</small>
     </section>}
 
-    {tab === "lab" && <section className="cyberhub-panel panel">
-      <div className="cyberhub-section-heading"><div><span className="eyebrow">ISOLATED TRAINING SIMULATOR</span><h2>مختبر Cyber Lab</h2><p>تدرّب على أوامر الشبكات وLinux من خلال نتائج تجريبية ثابتة.</p></div><span className="cyberhub-status">● محاكاة محلية</span></div>
-      <div className="cyberlab-notice">هذا الطرفية محاكاة داخل الصفحة فقط؛ لا تشغّل أوامر نظام، ولا تتصل بأجهزة أو عناوين IP حقيقية.</div>
-      <div className="cyberlab-terminal" aria-label="طرفية المختبر">
-        <div className="cyberlab-terminal-bar"><span/><span/><span/><b>learner@zero-day: ~</b></div>
-        <div className="cyberlab-output">{terminalLines.map((line, index) => <pre key={index}>{line}</pre>)}</div>
-        <form className="cyberlab-input" onSubmit={submitLab}><label htmlFor="cyberlab-command">learner@zero-day:~$</label><input id="cyberlab-command" value={terminalInput} onChange={event => setTerminalInput(event.target.value)} autoComplete="off" spellCheck={false} placeholder="اكتب help ثم Enter"/><button type="submit">تنفيذ</button></form>
+    {tab === "lab" && <section className={`cyberhub-panel panel ${expandedPanel === "lab" ? "cyberhub-expanded" : ""}`}>
+      <div className="cyberhub-section-heading"><div><span className="eyebrow">ISOLATED LINUX ENVIRONMENT</span><h2>مختبر Cyber Lab</h2><p>طرفية Linux تفاعلية داخل حاوية معزولة — وليست محاكاة أوامر داخل المتصفح.</p></div><div className="cyberhub-heading-actions"><span className="cyberhub-status offline">● الطرفية الحقيقية غير مفعّلة</span><button className="cyberhub-expand-btn" type="button" onClick={() => setExpandedPanel(expandedPanel === "lab" ? null : "lab")}>{expandedPanel === "lab" ? "↙ تصغير" : "⛶ تكبير"}</button></div></div>
+      <div className="cyberlab-unavailable" role="status">
+        <strong>لم يتم تشغيل الطرفية الحقيقية بعد</strong>
+        <p>لن أضع لك محاكاة مكانها. تشغيل طرفية Linux حقيقية يتطلب Cloudflare Containers مع Cloudflare Sandbox وWebSocket PTY. فحص الحساب الحالي أعاد أن ميزة Containers تتطلب ترقية Workers إلى الخطة المدفوعة؛ لذلك لم أفعّل طرفية وهمية أو أدّعِ أنها تعمل.</p>
+        <p className="muted">بعد تفعيل Workers Paid يمكنني ربط جلسة Linux مستقلة لكل مستخدم، مع حدود موارد وعزل للشبكة.</p>
       </div>
-      <div className="cyberlab-exercises"><h3>تمارين مقترحة</h3><button type="button" onClick={() => { setTerminalInput("ip a"); }}>اعرض واجهات الشبكة</button><button type="button" onClick={() => { setTerminalInput("cat notes.txt"); }}>اقرأ ملف الملاحظات</button><button type="button" onClick={() => { setTerminalInput("nmap -sV 192.0.2.10"); }}>شاهد نتيجة فحص افتراضية</button></div>
     </section>}
-
     {tab === "intel" && <section className="cyberhub-panel panel">
       <div className="cyberhub-section-heading"><div><span className="eyebrow">THREAT INTELLIGENCE</span><h2>الثغرات الأمنية الحديثة</h2><p>ثغرات CVE المنشورة خلال آخر 7 أيام عبر قاعدة NVD التابعة لـ NIST.</p></div><button className="ghost-btn" type="button" onClick={() => void loadIntel()} disabled={intelLoading}>{intelLoading ? "جارٍ التحديث..." : "↻ تحديث"}</button></div>
       <div className="cyberintel-meta"><span>المصدر: <a href="https://nvd.nist.gov/" target="_blank" rel="noreferrer">NVD / NIST</a></span>{intelUpdated && <span>آخر تحديث: {intelUpdated}</span>}</div>
