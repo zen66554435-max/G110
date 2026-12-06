@@ -4,6 +4,7 @@ import { getSupabase } from "../lib/supabase";
 
 type CaseRow={id:string;author_id:string;title:string;category:string;severity:string;details:string;impact:string;evidence_text:string;service_tier:string;status:string;admin_note:string;created_at:string;profiles?:{username?:string;display_name?:string;avatar_url?:string|null}|null};
 type Reply={id:string;case_id:string;author_id:string;body:string;is_official:boolean;created_at:string;profiles?:{username?:string;display_name?:string}|null};
+type PriorityRequest={id:string;case_id:string;author_id:string;member_message:string;admin_reply:string;agreed_amount_usd:number|null;payment_status:string;created_at:string};
 const CATEGORIES=["اختراق حساب","احتيال إلكتروني","ابتزاز إلكتروني","تسريب بيانات","اختراق موقع","برمجية خبيثة","مشكلة أمنية","أخرى"];
 const SEVERITIES=["منخفضة","متوسطة","عالية","حرجة"];
 const STATUS:Record<string,string>={pending:"بانتظار مراجعة الإدارة",approved:"مقبولة ومنشورة",rejected:"مرفوضة",in_progress:"قيد المعالجة",resolved:"تم الحل"};
@@ -15,7 +16,7 @@ export default function CasesRoom(){
  const [title,setTitle]=useState("");const [category,setCategory]=useState(CATEGORIES[0]);const [severity,setSeverity]=useState("متوسطة");
  const [details,setDetails]=useState("");const [impact,setImpact]=useState("");const [evidence,setEvidence]=useState("");const [tier,setTier]=useState("free");
  const [replyDraft,setReplyDraft]=useState("");const [adminNote,setAdminNote]=useState("");const [filter,setFilter]=useState("all");
- const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [message,setMessage]=useState("");const [wallet,setWallet]=useState<number|null>(null);
+ const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [message,setMessage]=useState("");const [wallet,setWallet]=useState<number|null>(null);const [priorityMessage,setPriorityMessage]=useState("");const [priorityRequests,setPriorityRequests]=useState<PriorityRequest[]>([]);
  const db=getSupabase();
  const load=useCallback(async()=>{
   setLoading(true);setMessage("");
@@ -23,12 +24,13 @@ export default function CasesRoom(){
   if(authError||!user){setMessage("يرجى تسجيل الدخول لعرض غرفة القضايا.");setLoading(false);return;}
   setUserId(user.id);
   const {data:admin}=await db.rpc("has_role",{_user_id:user.id,_role:"admin"});setIsAdmin(admin===true);
-  const [list,w]=await Promise.all([
+  const [list,w,priority]=await Promise.all([
    db.from("community_cases").select("*,profiles(username,display_name,avatar_url)").order("created_at",{ascending:false}).limit(100),
-   db.from("store_wallets").select("balance").eq("user_id",user.id).maybeSingle()
+   db.from("store_wallets").select("balance").eq("user_id",user.id).maybeSingle(),
+   db.from("case_priority_payment_requests").select("*").order("created_at",{ascending:false})
   ]);
   if(list.error)setMessage("تعذر تحميل القضايا: "+list.error.message);else setCases((list.data??[]) as CaseRow[]);
-  setWallet(w.error?null:Number(w.data?.balance??0));setLoading(false);
+  setWallet(w.error?null:Number(w.data?.balance??0));if(!priority.error)setPriorityRequests((priority.data??[]) as PriorityRequest[]);setLoading(false);
  },[]);
  useEffect(()=>{void load();},[load]);
  const active=cases.find(c=>c.id===selected)??null;
@@ -36,7 +38,7 @@ export default function CasesRoom(){
  async function submitCase(e:FormEvent){
   e.preventDefault();setBusy(true);setMessage("");
   const {data,error}=await db.rpc("submit_community_case",{_title:title,_category:category,_severity:severity,_details:details,_impact:impact,_evidence_text:evidence,_service_tier:tier});
-  if(error)setMessage(error.message);else{setMessage(tier==="priority"?"وصل طلب الأولوية. تواصل مع الإدارة بشكل خاص للاتفاق على المبلغ وطريقة الدفع؛ لن تُفعّل الأولوية إلا بعد تأكيد الإدارة استلام المبلغ.":"وصلت قضيتك للإدارة وهي الآن بانتظار المراجعة. ستظهر للأعضاء بعد الموافقة.");setShowForm(false);setTitle("");setDetails("");setImpact("");setEvidence("");setTier("free");await load();}
+  if(error)setMessage(error.message);else{if(tier==="priority"&&data){const {error:requestError}=await db.from("case_priority_payment_requests").insert({case_id:data,author_id:userId,member_message:priorityMessage.trim()});if(requestError)setMessage("تم إنشاء القضية، لكن تعذر فتح طلب الدفع الخاص: "+requestError.message);else setMessage("تم إرسال طلب الاتفاق الخاص إلى الإدارة. لن تظهر تفاصيل الدفع للأعضاء.");}else setMessage("وصلت قضيتك للإدارة وهي الآن بانتظار المراجعة. ستظهر للأعضاء بعد الموافقة.");setShowForm(false);setTitle("");setDetails("");setImpact("");setEvidence("");setTier("free");setPriorityMessage("");await load();}
   setBusy(false);
  }
  async function loadReplies(caseId:string){
@@ -69,9 +71,9 @@ export default function CasesRoom(){
    <label>الأثر أو الضرر (اختياري)<textarea maxLength={2000} rows={3} value={impact} onChange={e=>setImpact(e.target.value)} placeholder="مثلاً: فقدان الوصول للحساب أو توقف الموقع..."/></label>
    <label>الأدلة أو المؤشرات (اختياري)<textarea maxLength={5000} rows={3} value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="أضف رسائل الخطأ أو مؤشرات منقحة. لا تضع أسراراً أو بيانات ضحايا."/></label>
    <div className="cases-tier"><strong>طريقة تقديم القضية</strong><label><input type="radio" name="tier" checked={tier==="free"} onChange={()=>setTier("free")}/><span><b>تقديم مجاني</b><small>مراجعة حسب ترتيب وصول القضايا</small></span></label><label><input type="radio" name="tier" checked={tier==="priority"} onChange={()=>setTier("priority")}/><span><b>طلب أولوية — اتفاق خاص مع الإدارة</b><small>المبلغ بالدولار وطريقة الدفع يتم الاتفاق عليهما في محادثة خاصة مع الإدارة. الأولوية لا تضمن قبول القضية أو حلها.</small></span></label></div>
-   <div className="cases-form-foot"><span>المتجر ورصيد النقاط لا يتأثران بهذا الطلب.</span><button className="primary-btn" disabled={busy}>{busy?"جارٍ الإرسال...":tier==="priority"?"إرسال طلب الأولوية":"إرسال القضية مجاناً"}</button></div>
+   <label>رسالتك الخاصة للإدارة (اختياري)<textarea maxLength={3000} rows={3} value={priorityMessage} onChange={e=>setPriorityMessage(e.target.value)} placeholder="اكتب استفسارك حول الاتفاق والدفع. هذه الرسالة لا تظهر للأعضاء."/></label><div className="cases-form-foot"><span>المتجر ورصيد النقاط لا يتأثران بهذا الطلب.</span><button className="primary-btn" disabled={busy}>{busy?"جارٍ الإرسال...":tier==="priority"?"إرسال طلب الأولوية":"إرسال القضية مجاناً"}</button></div>
   </form>}
-  {selected&&active?<section className="cases-workspace panel"><div className="cases-workspace-head"><button className="case-back" onClick={()=>{setSelected(null);setReplies([]);}}>← قائمة القضايا</button><span className={"case-status "+STATUS_CLASS[active.status]}>{STATUS[active.status]}</span></div>
+  {isAdmin&&priorityRequests.length>0&&<section className="cases-workspace panel"><h2>طلبات أولوية القضايا — خاص بالإدارة</h2>{priorityRequests.map(request=><article className="case-replies" key={request.id}><b>طلب خاص للقضية: {cases.find(item=>item.id===request.case_id)?.title||request.case_id}</b><p className="case-long-text">{request.member_message||"لا توجد رسالة إضافية."}</p><p>الحالة: {request.payment_status} · المبلغ المتفق عليه: {request.agreed_amount_usd==null?"لم يُحدد":request.agreed_amount_usd+" USD"}</p><button className="case-refresh" onClick={async()=>{const reply=window.prompt("اكتب رد الإدارة الخاص:");if(reply===null)return;const amount=window.prompt("المبلغ المتفق عليه بالدولار (اتركه فارغاً إذا لم يتم الاتفاق بعد):");const parsed=amount?.trim()?Number(amount):null;if(amount?.trim()&&(!Number.isFinite(parsed)||parsed!<=0)){setMessage("المبلغ غير صالح.");return;}const {error}=await db.from("case_priority_payment_requests").update({admin_reply:reply,agreed_amount_usd:parsed,payment_status:parsed?"awaiting_payment":"discussion",updated_at:new Date().toISOString()}).eq("id",request.id);if(error)setMessage(error.message);else{setMessage("تم حفظ رد الإدارة والاتفاق.");await load();}}}>الرد وتحديد المبلغ</button><button className="case-refresh" disabled={request.payment_status==="payment_confirmed"} onClick={async()=>{if(!window.confirm("تأكيد أنك استلمت المبلغ فعلياً؟"))return;const {error}=await db.from("case_priority_payment_requests").update({payment_status:"payment_confirmed",admin_verified_by:userId,admin_verified_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",request.id);if(error)setMessage(error.message);else{setMessage("تم تأكيد استلام الدفع وتفعيل حالة الدفع للقضية.");await load();}}}>تأكيد استلام الدفع</button>{request.admin_reply&&<p className="case-admin-note">{request.admin_reply}</p>}</article>)}</section>}{selected&&active?<section className="cases-workspace panel"><div className="cases-workspace-head"><button className="case-back" onClick={()=>{setSelected(null);setReplies([]);}}>← قائمة القضايا</button><span className={"case-status "+STATUS_CLASS[active.status]}>{STATUS[active.status]}</span></div>
    <div className="case-detail-top"><span className={"case-severity "+severityClass(active.severity)}>{active.severity} الخطورة</span><span>{active.category}</span><span>{new Date(active.created_at).toLocaleString("ar")}</span></div><h2>{active.title}</h2><p className="case-author">مقدم القضية: {active.profiles?.display_name||active.profiles?.username||"عضو المنتدى"}</p>
    <h3>تفاصيل القضية</h3><p className="case-long-text">{active.details}</p>{active.impact&&<><h3>الأثر أو الضرر</h3><p className="case-long-text">{active.impact}</p></>}{active.evidence_text&&<><h3>الأدلة والمؤشرات</h3><p className="case-long-text">{active.evidence_text}</p></>}
    {active.admin_note&&<div className="case-admin-note"><b>ملاحظة الإدارة</b><p>{active.admin_note}</p></div>}
