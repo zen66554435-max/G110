@@ -682,3 +682,18 @@ main,section,article,header,footer,nav,aside,
 .cyberintel-list{display:grid;gap:11px;margin-bottom:18px}.cyberintel-card{border:1px solid #1e3d5a;border-radius:12px;background:rgba(4,14,25,.72);padding:14px;min-width:0}.cyberintel-card-head,.cyberintel-card-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.cyberintel-card-head>a{font-weight:900;color:#77d1ff}.cyberintel-card p{line-height:1.9;color:#c2d4e6;margin:10px 0}.cyberintel-card-foot{font-size:.75rem;color:#91a6be}.cyberintel-severity{font-size:.7rem;font-weight:900;padding:4px 9px;border-radius:99px;border:1px solid}.cyberintel-severity.critical{color:#ff9aa5;border-color:#a63b4b;background:#3a1018}.cyberintel-severity.high{color:#ffc18c;border-color:#98542c;background:#351b0d}.cyberintel-severity.medium{color:#ffe08c;border-color:#8c742c;background:#30280d}.cyberintel-severity.low{color:#9dd8ff;border-color:#326b91;background:#0b2437}
 .cyberhub-empty{padding:28px;text-align:center;color:#91a6be}.cyberhub-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#64caff;font:700 .75rem Orbitron,sans-serif;letter-spacing:1px;padding:24px 2px 0}.cyberhub-footer span{font-family:system-ui,sans-serif;letter-spacing:0;color:var(--muted);font-weight:400}
 @media(max-width:650px){.cyberhub-shell{padding:0 13px 28px}.cyberhub-top{height:62px}.cyberhub-top nav{gap:10px;font-size:.78rem}.cyberhub-orb{display:none}.cyberhub-hero{min-height:0}.cyberhub-section-heading{align-items:flex-start;flex-direction:column}.cyberhub-chat-form{grid-template-columns:1fr}.cyberhub-chat-form button{min-height:44px}.cyberhub-message{max-width:96%}.cyberlab-input{flex-wrap:wrap}.cyberlab-input label{width:100%}.cyberintel-meta{align-items:flex-start;flex-direction:column}}
+
+
+/* Cyber Hub panel controls and honest lab provisioning state */
+.cyberhub-heading-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cyberhub-expand-btn{border:1px solid #28618a;border-radius:9px;background:#09233a;color:#bfeaff;padding:8px 12px;font-weight:800;white-space:nowrap}
+.cyberhub-expand-btn:hover{background:#0d3555;border-color:#49c5ff}
+.cyberhub-status.online{color:#8ee0a5}
+.cyberhub-status.checking{color:#ffd27b}
+.cyberhub-status.offline{color:#ff9eaa}
+.cyberhub-expanded{position:fixed!important;inset:12px;z-index:1000;width:auto!important;height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);overflow:auto;margin:0;border-color:#168ed2;background:#040c17;box-shadow:0 0 0 9999px rgba(0,0,0,.78),0 20px 90px #000}
+.cyberhub-expanded .cyberhub-chat{height:calc(100dvh - 275px);max-height:none;min-height:220px}
+.cyberlab-unavailable{display:grid;gap:12px;min-height:280px;align-content:center;padding:clamp(20px,5vw,44px);border:1px dashed #8d6c38;border-radius:14px;background:linear-gradient(135deg,#211b0e,#0a111b 70%);color:#f4dca7;line-height:1.9}
+.cyberlab-unavailable strong{font-size:1.2rem;color:#ffda8b}
+.cyberlab-unavailable p{margin:0;max-width:850px}
+@media(max-width:650px){.cyberhub-expanded{inset:6px;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);padding:14px}.cyberhub-expanded .cyberhub-chat{height:calc(100dvh - 320px);min-height:180px}.cyberhub-heading-actions{width:100%;justify-content:space-between}}
