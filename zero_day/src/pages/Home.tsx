@@ -32,6 +32,8 @@ export default function Home() {
   const [postMedia,setPostMedia] = useState<PostMedia[]>([]);
   const [selectedMedia,setSelectedMedia] = useState<File[]>([]);
   const [mediaPlacement,setMediaPlacement] = useState<"left"|"center"|"right"|"full">("center");
+  const [editorColor,setEditorColor] = useState("#63caff");
+  const [editorFontSize,setEditorFontSize] = useState("18");
   const [reactions,setReactions] = useState<Reaction[]>([]);
   const [news,setNews] = useState<News[]>([]);
   const [categories,setCategories] = useState<Category[]>([]);
