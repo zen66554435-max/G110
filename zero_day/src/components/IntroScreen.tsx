@@ -79,11 +79,10 @@ export default function IntroScreen() {
       <div className="intro-blue-filter" />
       <div className="intro-blue-glow" />
       <section className="intro-content">
-        <img className="brand-logo" src={LOGO} alt="ZERO DAY" />
-        <span className="eyebrow">SYSTEM ONLINE · DEVELOPER COMMUNITY</span>
         <h1>ZERO DAY</h1>
         <p>مجتمع المطورين والتقنية والأمن السيبراني الدفاعي</p>
         <div className="intro-actions">
+          <span className="eyebrow intro-enter-eyebrow">SYSTEM ONLINE · DEVELOPER COMMUNITY</span>
           <button className="primary-btn" onClick={enter}>
             <span className="intro-arabic-title">الدخول للمنتدى</span>
           </button>
