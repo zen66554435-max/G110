@@ -1117,3 +1117,16 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
  .intro-content>p{margin-top:4px!important;font-size:clamp(.82rem,3.4vw,1rem);line-height:1.7}
  .intro-watermark-cover{right:12px;bottom:max(9px,env(safe-area-inset-bottom));min-width:104px;padding:4px 9px;font-size:.7rem}
 }
+
+
+/* Intro layout refinement: keep watermark mask behind audio control and lower title block */
+.intro-watermark-cover{z-index:4!important;pointer-events:none!important}
+.intro-sound-btn{z-index:30!important}
+.intro-sound-error{z-index:31!important}
+.intro-content>h1,.intro-content>p{position:relative;top:clamp(18px,3.5vh,38px)}
+@media(max-width:600px){
+ .intro-content>h1,.intro-content>p{top:clamp(22px,4vh,42px)}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .intro-content>h1,.intro-content>p{top:8px}
+}
