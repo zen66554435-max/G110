@@ -5,8 +5,27 @@ const API = "https://zero-day-cyber-hub.zen66554435.workers.dev";
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type Cve = { id: string; description: string; published: string; modified: string; severity: string; score: number | null; vector: string; references: string[] };
 type CveResponse = { source: string; count: number; items: Cve[]; error?: string };
+type MapView = "globe" | "flat";
 
 const starter: ChatMessage[] = [{ role: "assistant", content: "مرحباً! أنا Zero Day Mentor. اسألني عن الشبكات أو Linux أو أمن الويب أو التحليل الدفاعي. أساعدك بالتعلّم والاختبار المصرّح به فقط." }];
+
+function WorldMapArt({ globe = false }: { globe?: boolean }) {
+  return <svg className={globe ? "threat-world-svg threat-world-svg-globe" : "threat-world-svg"} viewBox="0 0 1000 500" role="img" aria-label="رسم توضيحي لخريطة العالم">
+    <defs><pattern id="threat-grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M 42 0 L 0 0 0 42" fill="none" stroke="currentColor" strokeOpacity=".12" strokeWidth="1"/></pattern></defs>
+    <rect width="1000" height="500" fill="url(#threat-grid)"/>
+    <g fill="currentColor" fillOpacity=".28" stroke="#51caff" strokeOpacity=".55" strokeWidth="2" strokeLinejoin="round">
+      <path d="M72 105 112 70 166 54 205 70 237 95 228 122 199 137 188 165 162 181 153 218 126 241 108 219 111 186 89 164 69 133Z"/>
+      <path d="M207 244 239 257 258 292 251 333 230 374 216 420 196 397 188 358 172 324 178 286Z"/>
+      <path d="M355 102 392 78 433 83 457 103 482 105 499 130 477 149 447 147 432 170 404 162 388 141 361 137Z"/>
+      <path d="M420 174 462 164 502 183 522 224 510 269 485 317 460 343 438 311 426 271 405 232Z"/>
+      <path d="M480 94 525 66 589 57 650 69 704 58 767 80 816 106 858 139 836 164 797 159 770 181 733 171 708 197 672 188 650 164 614 171 589 148 552 158 527 133 493 132Z"/>
+      <path d="M722 224 755 210 796 223 829 250 815 281 783 290 751 272 730 251Z"/>
+      <path d="M861 343 891 332 916 348 905 371 876 376 858 361Z"/>
+      <path d="M300 60 319 48 337 58 330 78 309 82Z"/>
+    </g>
+    <g fill="none" stroke="#43bfff" strokeOpacity=".18" strokeWidth="1.5"><path d="M0 250H1000M0 125H1000M0 375H1000M250 0V500M500 0V500M750 0V500"/></g>
+  </svg>;
+}
 
 export default function CyberHub() {
   const [tab, setTab] = useState<"assistant" | "intel">("assistant");
@@ -20,6 +39,9 @@ export default function CyberHub() {
   const [intelLoading, setIntelLoading] = useState(false);
   const [intelError, setIntelError] = useState("");
   const [intelUpdated, setIntelUpdated] = useState("");
+  const [mapView, setMapView] = useState<MapView>("globe");
+  const [cveSearch, setCveSearch] = useState("");
+  const [severityFilter, setSeverityFilter] = useState("ALL");
   const chatEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, asking]);
@@ -83,6 +105,10 @@ export default function CyberHub() {
     const value = severity.toUpperCase();
     return value === "CRITICAL" ? "critical" : value === "HIGH" ? "high" : value === "MEDIUM" ? "medium" : "low";
   };
+  const filteredCves = cves.filter(cve => {
+    const matchesSearch = !cveSearch || (cve.id + " " + cve.description).toLowerCase().includes(cveSearch.toLowerCase());
+    return matchesSearch && (severityFilter === "ALL" || cve.severity.toUpperCase() === severityFilter);
+  });
 
   return <main className="cyberhub-shell" dir="rtl">
     <header className="cyberhub-top">
@@ -95,7 +121,7 @@ export default function CyberHub() {
     </section>
     <div className="cyberhub-tabs" role="tablist" aria-label="أقسام مركز الأمن السيبراني">
       <button className={tab === "assistant" ? "active" : ""} onClick={() => setTab("assistant")}>🤖 المساعد الذكي</button>
-      <button className={tab === "intel" ? "active" : ""} onClick={() => setTab("intel")}>🛡️ استخبارات التهديدات</button>
+      <button className={tab === "intel" ? "active" : ""} onClick={() => setTab("intel")}>🌐 خريطة التهديدات العالمية</button>
     </div>
 
     {tab === "assistant" && <section className={`cyberhub-panel panel ${expandedPanel === "assistant" ? "cyberhub-expanded" : ""}`}>
@@ -114,12 +140,26 @@ export default function CyberHub() {
     </section>}
 
     {tab === "intel" && <section className="cyberhub-panel panel">
-      <div className="cyberhub-section-heading"><div><span className="eyebrow">THREAT INTELLIGENCE</span><h2>الثغرات الأمنية الحديثة</h2><p>ثغرات CVE المنشورة خلال آخر 7 أيام عبر قاعدة NVD التابعة لـ NIST.</p></div><button className="ghost-btn" type="button" onClick={() => void loadIntel()} disabled={intelLoading}>{intelLoading ? "جارٍ التحديث..." : "↻ تحديث"}</button></div>
+      <div className="cyberhub-section-heading"><div><span className="eyebrow">GLOBAL THREAT INTELLIGENCE</span><h2>خريطة التهديدات العالمية</h2><p>استكشف المشهد العالمي، وانتقل بين الكرة الأرضية والخريطة المسطحة، وتابع أحدث الثغرات المنشورة.</p></div><button className="ghost-btn" type="button" onClick={() => void loadIntel()} disabled={intelLoading}>{intelLoading ? "جارٍ التحديث..." : "↻ تحديث البيانات"}</button></div>
+      <div className="threat-map-toolbar">
+        <div className="threat-map-switch" role="group" aria-label="طريقة عرض الخريطة">
+          <button type="button" className={mapView === "globe" ? "active" : ""} onClick={() => setMapView("globe")}>🌐 الكرة الأرضية 3D</button>
+          <button type="button" className={mapView === "flat" ? "active" : ""} onClick={() => setMapView("flat")}>🗺️ الخريطة المسطحة</button>
+        </div>
+        <span className="threat-map-live"><i/> مصدر البيانات: NVD / NIST</span>
+      </div>
+      <div className={`threat-map-stage ${mapView === "globe" ? "is-globe" : "is-flat"}`}>
+        {mapView === "globe" ? <div className="threat-globe"><div className="threat-globe-inner"><WorldMapArt globe/><span className="threat-globe-scan"/></div><div className="threat-globe-orbit orbit-one"/><div className="threat-globe-orbit orbit-two"/></div> : <div className="threat-flat-map"><WorldMapArt/><div className="threat-map-corner">WORLD VIEW · ZERO DAY</div></div>}
+        <div className="threat-map-caption"><strong>{mapView === "globe" ? "GLOBAL SPHERE" : "GLOBAL MAP"}</strong><span>عرض جغرافي توضيحي · لا تُعرض مواقع هجمات غير مؤكدة</span></div>
+      </div>
+      <div className="threat-map-integrity"><span>ⓘ</span><p><strong>شفافية تحديد المواقع:</strong> مصدر NVD ينشر بيانات الثغرات ودرجات الخطورة، لكنه لا يحدد دولة وقوع الهجوم. لذلك لا نضع نقاطاً جغرافية مضللة. ستظهر المواقع فقط عند ربط مصدر موثوق يقدم بيانات جغرافية صريحة.</p></div>
+      <div className="threat-data-heading"><div><span className="eyebrow">LIVE VULNERABILITY FEED</span><h3>أحدث الثغرات الأمنية</h3><p>بيانات منشورة خلال آخر 7 أيام من قاعدة NVD.</p></div><span className="threat-feed-count">{cves.length} سجل</span></div>
       <div className="cyberintel-meta"><span>المصدر: <a href="https://nvd.nist.gov/" target="_blank" rel="noreferrer">NVD / NIST</a></span>{intelUpdated && <span>آخر تحديث: {intelUpdated}</span>}</div>
+      <div className="threat-feed-filters"><input value={cveSearch} onChange={event => setCveSearch(event.target.value)} placeholder="ابحث عن CVE أو كلمة..." aria-label="البحث في الثغرات"/><select value={severityFilter} onChange={event => setSeverityFilter(event.target.value)} aria-label="تصفية حسب الخطورة"><option value="ALL">كل مستويات الخطورة</option><option value="CRITICAL">حرجة</option><option value="HIGH">عالية</option><option value="MEDIUM">متوسطة</option><option value="LOW">منخفضة</option></select></div>
       {intelError && <p className="cyberhub-error" role="alert">{intelError}</p>}
       {intelLoading && cves.length === 0 && <div className="cyberhub-empty">جارٍ تحميل أحدث الثغرات...</div>}
-      {!intelLoading && !intelError && cves.length === 0 && <div className="cyberhub-empty">لا توجد نتائج ضمن الفترة الحالية، أو أن مصدر NVD لم يُرجع بيانات بعد.</div>}
-      <div className="cyberintel-list">{cves.map(cve => <article className="cyberintel-card" key={cve.id}>
+      {!intelLoading && !intelError && filteredCves.length === 0 && <div className="cyberhub-empty">{cves.length ? "لا توجد ثغرات تطابق عوامل التصفية." : "لا توجد نتائج ضمن الفترة الحالية، أو أن مصدر NVD لم يُرجع بيانات بعد."}</div>}
+      <div className="cyberintel-list">{filteredCves.map(cve => <article className="cyberintel-card" key={cve.id}>
         <div className="cyberintel-card-head"><a href={"https://nvd.nist.gov/vuln/detail/" + encodeURIComponent(cve.id)} target="_blank" rel="noreferrer">{cve.id}</a><span className={"cyberintel-severity " + severityClass(cve.severity)}>{cve.severity}{cve.score !== null ? " · " + cve.score : ""}</span></div>
         <p>{cve.description || "لا يوجد وصف متاح."}</p>
         <div className="cyberintel-card-foot"><span>النشر: {cve.published ? new Date(cve.published).toLocaleDateString("ar") : "غير متاح"}</span>{cve.references?.[0] && <a href={cve.references[0]} target="_blank" rel="noreferrer">مرجع إضافي ↗</a>}</div>
