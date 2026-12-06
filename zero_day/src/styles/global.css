@@ -871,3 +871,28 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
  .public-profile-preview-bar{align-items:stretch;flex-direction:column}
 }
 @media(max-width:380px){.store-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Admin/feed post layout and selection-based rich-text editor */
+.post-author{min-width:0;max-width:100%;align-items:flex-start;flex-wrap:wrap}
+.post-author .author-meta{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.post-author .author-meta p{margin:5px 0;line-height:1.55;overflow-wrap:anywhere;word-break:break-word}
+.post-author .author-meta a{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.post-author>button{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.post-body,.post-body p,.post-body h3,.post-body a{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.post-body p{white-space:pre-wrap}
+.post{min-width:0;max-width:100%;overflow:hidden}
+@media(max-width:700px){
+ .post-author{display:grid;grid-template-columns:44px minmax(0,1fr);gap:9px;align-items:start}
+ .post-author>:first-child{grid-column:1;grid-row:1}
+ .post-author .author-meta{grid-column:2;grid-row:1}
+ .post-author>button{grid-row:2;grid-column:auto;justify-self:stretch;width:100%;min-height:40px;padding:8px 7px;font-size:.82rem}
+ .post-author .author-meta p{font-size:.78rem;line-height:1.55}
+ .post-author .author-meta strong{font-size:1rem}
+ .composer-tools{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+ .composer-tools button{flex:0 1 auto;min-width:0;max-width:100%;padding:8px 10px;white-space:normal;line-height:1.35}
+ .composer-tools label{display:flex;align-items:center;gap:7px;flex:1 1 140px;min-width:0;max-width:100%;flex-wrap:wrap}
+ .composer-tools select{min-width:0;max-width:100%}
+ .composer textarea,.admin-content-edit textarea{display:block;width:100%;min-width:0;max-width:100%;min-height:210px;padding:14px;line-height:1.9;overflow-wrap:anywhere;word-break:break-word}
+ .admin-content-edit{display:grid;gap:10px;min-width:0;max-width:100%}
+ .admin-content-edit>div:last-child{display:flex;gap:8px;flex-wrap:wrap}
+}
