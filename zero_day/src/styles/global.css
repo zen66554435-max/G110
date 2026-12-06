@@ -775,3 +775,18 @@ main,section,article,header,footer,nav,aside,
 
 /* Persisted post media placement */
 .post-media-grid{align-items:start}.post-media-grid .post-media-placement-left{justify-self:start}.post-media-grid .post-media-placement-center{justify-self:center}.post-media-grid .post-media-placement-right{justify-self:end}.post-media-grid .post-media-placement-full{grid-column:1/-1;width:100%}.post-media-grid .post-media-placement-full img{width:100%;max-height:520px;object-fit:contain}.composer-attachments select{background:#071321;color:#eaf4ff;border:1px solid #24415f;border-radius:8px;padding:8px;margin-inline-start:8px}
+
+
+/* Global content containment: prevent long user content from escaping cards and panels. */
+*,*::before,*::after{box-sizing:border-box}
+html,body,#root{width:100%;min-width:0;max-width:100%;overflow-x:clip}
+main,section,article,aside,header,footer,nav,form,.panel,.card,.post-card,.case-card,.cases-workspace,.cases-form,.admin-section,.profile-card,.notification-drawer{min-width:0;max-width:100%}
+p,h1,h2,h3,h4,h5,h6,small,strong,span,label,a,li,td,th,.post-body,.case-long-text,.case-author,.case-meta,.notification-item{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+img,video,iframe,canvas,svg{max-width:100%;height:auto}
+input,select,textarea{min-width:0;max-width:100%;font:inherit}
+textarea{width:100%;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical}
+pre,code,.code-block,.terminal-output{max-width:100%;overflow-x:auto;white-space:pre}
+button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.post-media-grid,.cases-grid,.cases-form-grid,.admin-two-col,.admin-form-row{min-width:0}
+.case-card>p,.case-long-text,.case-replies article p{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:640px){.cases-grid,.cases-form-grid,.admin-two-col,.admin-form-row{grid-template-columns:minmax(0,1fr)}.cases-page,.admin-shell{padding-inline:12px}.cases-hero,.cases-controls,.cases-workspace-head{flex-wrap:wrap}.cases-hero>*{min-width:0;max-width:100%}.cases-top{flex-wrap:wrap}}
