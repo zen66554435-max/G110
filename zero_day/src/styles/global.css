@@ -772,3 +772,6 @@ main,section,article,header,footer,nav,aside,
 
 /* Stable cosmetic equip transitions */
 .store-item,.store-item-visual,.store-preview,.store-frame-preview{transition:transform .22s ease,opacity .22s ease,filter .22s ease,border-color .22s ease,box-shadow .22s ease}.store-item:hover .store-item-visual{transform:translateY(-2px);filter:brightness(1.06)}.store-item-visual{will-change:transform;backface-visibility:hidden}@media(prefers-reduced-motion:reduce){.store-item,.store-item-visual,.store-preview,.store-frame-preview{transition:none!important}}
+
+/* Persisted post media placement */
+.post-media-grid{align-items:start}.post-media-grid .post-media-placement-left{justify-self:start}.post-media-grid .post-media-placement-center{justify-self:center}.post-media-grid .post-media-placement-right{justify-self:end}.post-media-grid .post-media-placement-full{grid-column:1/-1;width:100%}.post-media-grid .post-media-placement-full img{width:100%;max-height:520px;object-fit:contain}.composer-attachments select{background:#071321;color:#eaf4ff;border:1px solid #24415f;border-radius:8px;padding:8px;margin-inline-start:8px}
