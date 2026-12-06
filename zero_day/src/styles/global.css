@@ -769,3 +769,6 @@ main,section,article,header,footer,nav,aside,
 
 /* Rich post composer controls */
 .composer-tools{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.composer-tools button{border:1px solid #245276;border-radius:8px;background:#081b2c;color:#bfe7ff;padding:7px 11px;font-weight:700;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}.composer-tools button:hover{background:#0c3552;border-color:#269de0;transform:translateY(-1px)}.composer textarea,.admin-content-edit textarea{font:inherit;line-height:1.9}
+
+/* Stable cosmetic equip transitions */
+.store-item,.store-item-visual,.store-preview,.store-frame-preview{transition:transform .22s ease,opacity .22s ease,filter .22s ease,border-color .22s ease,box-shadow .22s ease}.store-item:hover .store-item-visual{transform:translateY(-2px);filter:brightness(1.06)}.store-item-visual{will-change:transform;backface-visibility:hidden}@media(prefers-reduced-motion:reduce){.store-item,.store-item-visual,.store-preview,.store-frame-preview{transition:none!important}}
