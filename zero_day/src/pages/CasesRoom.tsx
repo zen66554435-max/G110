@@ -26,7 +26,6 @@ export default function CasesRoom(){
   const {data:admin}=await db.rpc("has_role",{_user_id:user.id,_role:"admin"});setIsAdmin(admin===true);
   const [list,priority]=await Promise.all([
    db.from("community_cases").select("*,profiles!community_cases_author_id_fkey(username,display_name,avatar_url)").order("created_at",{ascending:false}).limit(100),
-   db.from("store_wallets").select("balance").eq("user_id",user.id).maybeSingle(),
    db.from("case_priority_payment_requests").select("*").order("created_at",{ascending:false})
   ]);
   if(list.error)setMessage("تعذر تحميل القضايا: "+list.error.message);else setCases((list.data??[]) as CaseRow[]);
