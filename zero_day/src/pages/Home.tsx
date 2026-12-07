@@ -46,6 +46,7 @@ export default function Home() {
   const [reportDetails,setReportDetails] = useState("");
   const [notifications,setNotifications] = useState<Notification[]>([]);
   const [showNotifications,setShowNotifications] = useState(false);
+  const [pendingNotificationTarget,setPendingNotificationTarget] = useState<{postId:string;commentId:string|null}|null>(null);
   const [showSectionsMenu,setShowSectionsMenu] = useState(false);
   const [showAccountMenu,setShowAccountMenu] = useState(false);
   const [showComposer,setShowComposer] = useState(false);
@@ -197,6 +198,28 @@ export default function Home() {
   const currentBackground=backgrounds.find(b=>b.id===profile?.profile_background_id);
   const postsRef=useRef<Post[]>([]);
   useEffect(()=>{postsRef.current=posts;},[posts]);
+
+  useEffect(()=>{
+    if(!pendingNotificationTarget)return;
+    let frame=0;
+    let cancelled=false;
+    const scrollToTarget=()=>{
+      if(cancelled)return;
+      const id=pendingNotificationTarget.commentId?"comment-"+pendingNotificationTarget.commentId:"post-"+pendingNotificationTarget.postId;
+      const element=document.getElementById(id)||document.getElementById("post-"+pendingNotificationTarget.postId);
+      if(element){
+        element.scrollIntoView({behavior:"smooth",block:"center"});
+        element.classList.add("notification-target-highlight");
+        window.setTimeout(()=>element.classList.remove("notification-target-highlight"),2400);
+        setPendingNotificationTarget(null);
+        return;
+      }
+      if(frame++<12)window.requestAnimationFrame(scrollToTarget);
+      else setPendingNotificationTarget(null);
+    };
+    const first=window.requestAnimationFrame(scrollToTarget);
+    return ()=>{cancelled=true;window.cancelAnimationFrame(first);};
+  },[pendingNotificationTarget,posts,comments]);
 
   async function publish(e:FormEvent){
     e.preventDefault();if(!body.trim()||!user)return;
@@ -367,28 +390,33 @@ export default function Home() {
       navigate("/profile/"+encodeURIComponent(person.username));return;
     }
     const payload=item.payload||{};
-    const postId=typeof payload.post_id==="string"?payload.post_id:item.entity_id;
+    const postId=typeof payload.post_id==="string"?payload.post_id:item.entity_type==="post"?item.entity_id:null;
     const commentId=typeof payload.comment_id==="string"?payload.comment_id:(item.entity_type==="comment"?item.entity_id:null);
+    if(!postId){setError("هذا الإشعار لا يحتوي على رابط منشور صالح.");return;}
+    const db=getSupabase();
     const currentPost=posts.find(post=>post.id===postId);
     if(!currentPost){
-      const {data,error:postError}=await getSupabase().from("posts").select(`id,author_id,category_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("id",postId).eq("status","published").eq("visibility","public").maybeSingle();
-      if(postError||!data){setError(postError?.message||"المنشور لم يعد متاحاً.");return;}
-      const target=data as unknown as Post;
-      setPosts(items=>[target,...items.filter(post=>post.id!==target.id)]);
+      const {data,error:postError}=await db.from("posts").select(`id,author_id,category_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("id",postId).eq("status","published").eq("visibility","public").maybeSingle();
+      if(postError||!data){setError(postError?.message||"المنشور لم يعد متاحاً أو لم يعد عاماً.");return;}
+      setPosts(items=>[data as unknown as Post,...items.filter(post=>post.id!==postId)]);
       const [commentRows,reactionRows,mediaRows]=await Promise.all([
-        getSupabase().from("comments").select(`id,post_id,author_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("post_id",postId).eq("status","published").order("created_at",{ascending:true}).limit(120),
-        getSupabase().from("reactions").select("id,post_id,comment_id,user_id,reaction").eq("post_id",postId),
-        getSupabase().from("post_media").select("id,post_id,storage_path,media_type,mime_type,byte_size,sort_order,placement").eq("post_id",postId).order("sort_order")
+        db.from("comments").select(`id,post_id,author_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("post_id",postId).eq("status","published").order("created_at",{ascending:true}).limit(200),
+        db.from("reactions").select("id,post_id,comment_id,user_id,reaction").eq("post_id",postId),
+        db.from("post_media").select("id,post_id,storage_path,media_type,mime_type,byte_size,sort_order,placement").eq("post_id",postId).order("sort_order")
       ]);
       if(!commentRows.error)setComments(items=>[...items.filter(comment=>comment.post_id!==postId),...((commentRows.data??[]) as unknown as Comment[])]);
       if(!reactionRows.error)setReactions(items=>[...items.filter(reaction=>reaction.post_id!==postId),...((reactionRows.data??[]) as Reaction[])]);
       if(!mediaRows.error)setPostMedia(items=>[...items.filter(media=>media.post_id!==postId),...((mediaRows.data??[]) as PostMedia[])]);
     }
-    window.setTimeout(()=>{
-      const element=document.getElementById(commentId?"comment-"+commentId:"post-"+postId);
-      element?.scrollIntoView({behavior:"smooth",block:"center"});
-      if(element){element.classList.add("notification-target-highlight");window.setTimeout(()=>element.classList.remove("notification-target-highlight"),2200);}
-    },220);
+    if(commentId&&!comments.some(comment=>comment.id===commentId)){
+      const {data:commentRow,error:commentError}=await db.from("comments").select(`id,post_id,author_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("id",commentId).eq("post_id",postId).eq("status","published").maybeSingle();
+      if(commentError){setError(commentError.message);return;}
+      if(commentRow)setComments(items=>[...items.filter(comment=>comment.id!==commentId),commentRow as unknown as Comment]);
+    }
+    setShowSavedOnly(false);
+    setSelectedCategory("");
+    setSearch("");
+    setPendingNotificationTarget({postId,commentId});
   }
 
   async function deleteNotification(id:string){
