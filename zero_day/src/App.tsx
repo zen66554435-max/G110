@@ -14,6 +14,8 @@ import Academy from "./pages/Academy";
 import CyberHub from "./pages/CyberHub";
 import Tools from "./pages/Tools";
 import CasesRoom from "./pages/CasesRoom";
+import News from "./pages/News";
+import Reels from "./pages/Reels";
 
 export default function App() {
   return <Routes>
@@ -31,6 +33,8 @@ export default function App() {
       <Route path="/cyber-hub" element={<CyberHub />} />
       <Route path="/tools" element={<Tools />} />
       <Route path="/cases" element={<CasesRoom />} />
+      <Route path="/news" element={<News />} />
+      <Route path="/reels" element={<Reels />} />
       <Route path="/profile/:username" element={<Profile />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
