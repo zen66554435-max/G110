@@ -16,6 +16,7 @@ import Tools from "./pages/Tools";
 import CasesRoom from "./pages/CasesRoom";
 import News from "./pages/News";
 import Reels from "./pages/Reels";
+import ZeroApp from "./pages/ZeroApp";
 
 export default function App() {
   return <Routes>
@@ -36,6 +37,7 @@ export default function App() {
       <Route path="/news" element={<News />} />
       <Route path="/reels" element={<Reels />} />
       <Route path="/reels/:username" element={<Reels />} />
+      <Route path="/zero-app" element={<ZeroApp />} />
       <Route path="/profile/:username" element={<Profile />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
