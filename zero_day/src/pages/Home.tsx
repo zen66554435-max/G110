@@ -353,14 +353,42 @@ export default function Home() {
     setBusy(false);
   }
 
-  async function openDirectMessageNotification(item:Notification){
+  async function openNotification(item:Notification){
     if(!user||!item.entity_id)return;
     const readAt=new Date().toISOString();
-    const {error:err}=await getSupabase().from("notifications").update({read_at:readAt}).eq("id",item.id).eq("user_id",user.id);
-    if(err){setError(err.message);return;}
+    const {error:readError}=await getSupabase().from("notifications").update({read_at:readAt}).eq("id",item.id).eq("user_id",user.id);
+    if(readError){setError(readError.message);return;}
     setNotifications(items=>items.map(entry=>entry.id===item.id?{...entry,read_at:readAt}:entry));
     setShowNotifications(false);
-    navigate("/chat?conversation="+encodeURIComponent(item.entity_id));
+    if(item.kind==="direct_message"){navigate("/chat?conversation="+encodeURIComponent(item.entity_id));return;}
+    if(item.kind==="follow"||item.entity_type==="profile"){
+      const {data:person,error:profileError}=await getSupabase().from("profiles").select("username").eq("id",item.entity_id).maybeSingle();
+      if(profileError||!person?.username){setError(profileError?.message||"تعذر العثور على ملف العضو.");return;}
+      navigate("/profile/"+encodeURIComponent(person.username));return;
+    }
+    const payload=item.payload||{};
+    const postId=typeof payload.post_id==="string"?payload.post_id:item.entity_id;
+    const commentId=typeof payload.comment_id==="string"?payload.comment_id:(item.entity_type==="comment"?item.entity_id:null);
+    const currentPost=posts.find(post=>post.id===postId);
+    if(!currentPost){
+      const {data,error:postError}=await getSupabase().from("posts").select(`id,author_id,category_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("id",postId).eq("status","published").eq("visibility","public").maybeSingle();
+      if(postError||!data){setError(postError?.message||"المنشور لم يعد متاحاً.");return;}
+      const target=data as unknown as Post;
+      setPosts(items=>[target,...items.filter(post=>post.id!==target.id)]);
+      const [commentRows,reactionRows,mediaRows]=await Promise.all([
+        getSupabase().from("comments").select(`id,post_id,author_id,body,created_at,profiles(${PROFILE_SELECT})`).eq("post_id",postId).eq("status","published").order("created_at",{ascending:true}).limit(120),
+        getSupabase().from("reactions").select("id,post_id,comment_id,user_id,reaction").eq("post_id",postId),
+        getSupabase().from("post_media").select("id,post_id,storage_path,media_type,mime_type,byte_size,sort_order,placement").eq("post_id",postId).order("sort_order")
+      ]);
+      if(!commentRows.error)setComments(items=>[...items.filter(comment=>comment.post_id!==postId),...((commentRows.data??[]) as unknown as Comment[])]);
+      if(!reactionRows.error)setReactions(items=>[...items.filter(reaction=>reaction.post_id!==postId),...((reactionRows.data??[]) as Reaction[])]);
+      if(!mediaRows.error)setPostMedia(items=>[...items.filter(media=>media.post_id!==postId),...((mediaRows.data??[]) as PostMedia[])]);
+    }
+    window.setTimeout(()=>{
+      const element=document.getElementById(commentId?"comment-"+commentId:"post-"+postId);
+      element?.scrollIntoView({behavior:"smooth",block:"center"});
+      if(element){element.classList.add("notification-target-highlight");window.setTimeout(()=>element.classList.remove("notification-target-highlight"),2200);}
+    },220);
   }
 
   async function deleteNotification(id:string){
@@ -387,7 +415,7 @@ export default function Home() {
       {showBackgrounds&&<div className="background-picker"><h4>مكتبة الخلفيات</h4><div className="background-grid">{backgrounds.map(bg=><button type="button" className={bg.id===profile?.profile_background_id?"background-option selected":"background-option"} key={bg.id} onClick={()=>void chooseBackground(bg.id)} disabled={busy} style={{backgroundImage:`linear-gradient(0deg,#020812dd,#02081222),url("${bg.image_url}")`}}><span>{bg.name_ar}</span></button>)}</div></div>}
       <button className="link-button account-logout" onClick={logout}>تسجيل الخروج</button>
     </section>}
-    {showNotifications&&<section className="notification-drawer panel"><div className="notification-head"><strong>الإشعارات</strong><button className="link-button" disabled={busy||!notifications.some(n=>!n.read_at)} onClick={()=>void markNotificationsRead()}>تحديد الكل كمقروء</button></div>{notifications.length?notifications.map(item=>item.kind==="direct_message"?<div className={item.read_at?"notification-item":"notification-item unread"} key={item.id}><button className="notification-open-message" onClick={()=>void openDirectMessageNotification(item)}><strong>✉ رسالة خاصة جديدة</strong><p className="muted tiny">{new Date(item.created_at).toLocaleString()} · اضغط لفتح المحادثة</p></button><button className="icon-btn" title="حذف الإشعار" onClick={()=>void deleteNotification(item.id)}>×</button></div>:<div className={item.read_at?"notification-item":"notification-item unread"} key={item.id}><div><strong>{item.kind==="follow"?"متابع جديد":item.kind==="comment"?"تعليق جديد":item.kind==="reply"?"رد جديد":item.kind==="reaction"?"تفاعل جديد":item.kind==="comment_reaction"?"تفاعل على تعليق":item.kind}</strong><p className="muted tiny">{new Date(item.created_at).toLocaleString()}</p></div><button className="icon-btn" title="حذف الإشعار" onClick={()=>void deleteNotification(item.id)}>×</button></div>):<p className="muted">لا توجد إشعارات حالياً.</p>}</section>}
+    {showNotifications&&<section className="notification-drawer panel"><div className="notification-head"><strong>الإشعارات</strong><button className="link-button" disabled={busy||!notifications.some(n=>!n.read_at)} onClick={()=>void markNotificationsRead()}>تحديد الكل كمقروء</button></div>{notifications.length?notifications.map(item=><div className={item.read_at?"notification-item":"notification-item unread"} key={item.id}><button type="button" className="notification-open-target" onClick={()=>void openNotification(item)}><strong>{item.kind==="direct_message"?"✉ رسالة خاصة جديدة":item.kind==="follow"?"متابع جديد":item.kind==="comment"?"تعليق جديد":item.kind==="reply"?"رد جديد":item.kind==="reaction"?"تفاعل جديد":item.kind==="comment_reaction"?"تفاعل على تعليق":item.kind}</strong><p className="muted tiny">{new Date(item.created_at).toLocaleString()} · اضغط للانتقال إلى المحتوى</p></button><button className="icon-btn" title="حذف الإشعار" onClick={()=>void deleteNotification(item.id)}>×</button></div>):<p className="muted">لا توجد إشعارات حالياً.</p>}</section>}
     <div className="forum-layout">
       <aside className="sidebar panel"><h3>مساحة المجتمع</h3><a href="#feed">◈ آخر المنشورات</a><a href="#news">◈ الأخبار التقنية</a><a href="#lab">◈ مختبر المطورين</a><a href="#security">◈ الأمن الدفاعي</a><p className="muted tiny">ZERO DAY · الإصدار 2.0</p></aside>
       <section className="feed-column" id="feed">
@@ -400,7 +428,7 @@ export default function Home() {
           const postComments=comments.filter(c=>c.post_id===post.id);
           const postReactions=reactions.filter(r=>r.post_id===post.id);
           const postBackground=post.profiles?.member_cosmetics?.equipped_post_background||"none";
-          return <article className={"post panel"+(postBackground!=="none"?" has-post-background post-bg-"+postBackground:"")} key={post.id}>
+          return <article id={"post-"+post.id} className={"post panel"+(postBackground!=="none"?" has-post-background post-bg-"+postBackground:"")} key={post.id}>
             <div className="post-author"><CosmeticAvatar src={post.profiles?.avatar_url} fallback={post.profiles?.display_name||post.profiles?.username||"Z"} cosmetics={post.profiles?.member_cosmetics}/><div className="author-meta"><Link to={post.profiles?.username?"/profile/"+encodeURIComponent(post.profiles.username):"/members"}><strong className={getMemberNameFrameClass(post.profiles?.member_cosmetics)} style={{color:getMemberNameColor(post.profiles?.member_cosmetics)}}>{post.profiles?.display_name||post.profiles?.username||"عضو"}</strong></Link><p className="muted tiny">@{post.profiles?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p><RankBadge rank={post.profiles?.ranks}/></div>
               {user&&post.author_id!==user.id&&<button className="ghost-btn small" disabled={busy} onClick={()=>void toggleFollow(post.author_id)}>{followed.includes(post.author_id)?"إلغاء المتابعة":"متابعة"}</button>}
               <button className="icon-btn" title={savedPostIds.includes(post.id)?"إزالة من المحفوظات":"حفظ المنشور"} onClick={()=>void savePost(post.id)}>{savedPostIds.includes(post.id)?"★":"☆"}</button>
@@ -412,7 +440,7 @@ export default function Home() {
             {!!postMedia.filter(media=>media.post_id===post.id).length&&<div className="post-media-grid">{postMedia.filter(media=>media.post_id===post.id).map(media=>{const url=getSupabase().storage.from("post-media").getPublicUrl(media.storage_path).data.publicUrl;return media.media_type==="image"?<a key={media.id} className={"post-media-placement-"+(media.placement||"center")} href={url} target="_blank" rel="noreferrer"><img src={url} alt="مرفق المنشور" loading="lazy"/></a>:media.media_type==="video"?<video key={media.id} src={url} controls preload="metadata"/>:<a key={media.id} className="file-attachment" href={url} target="_blank" rel="noreferrer">فتح ملف PDF</a>;})}</div>}
             <div className="reaction-row">{EMOJIS.map(emoji=>{const count=postReactions.filter(r=>r.reaction===emoji).length;const mine=postReactions.some(r=>r.user_id===user?.id&&r.reaction===emoji);return <button key={emoji} className={mine?"reaction active":"reaction"} disabled={busy} onClick={()=>void toggleReaction(post.id,emoji)}>{emoji} <span>{count}</span></button>;})}</div>
             {reportingPost===post.id&&<form className="report-form" onSubmit={e=>{e.preventDefault();void submitReport(post.id);}}><label>سبب البلاغ<select value={reportReason} onChange={e=>setReportReason(e.target.value)}><option>محتوى غير مناسب</option><option>تحرش أو إساءة</option><option>معلومات مضللة</option><option>انتهاك خصوصية</option><option>رسائل مزعجة أو احتيال</option><option>محتوى ضار أو مخالف</option></select></label><label>تفاصيل إضافية<textarea value={reportDetails} onChange={e=>setReportDetails(e.target.value)} rows={2} maxLength={4000} placeholder="اشرح سبب البلاغ (اختياري)…"/></label><div><button className="primary-btn small" disabled={busy}>إرسال البلاغ</button><button className="ghost-btn small" type="button" onClick={()=>setReportingPost(null)}>إلغاء</button></div></form>}
-            <div className="comment-list">{postComments.map(c=><div className="comment" key={c.id}><strong className={getMemberNameFrameClass(c.profiles?.member_cosmetics)}>{c.profiles?.display_name||c.profiles?.username||"عضو"}</strong><RankBadge rank={c.profiles?.ranks}/>{editingCommentId===c.id&&isAdmin?<div className="admin-content-edit"><textarea value={editingCommentBody} onChange={e=>setEditingCommentBody(e.target.value)} rows={2} maxLength={8000}/><button className="primary-btn small" type="button" disabled={busy||!editingCommentBody.trim()} onClick={()=>void saveCommentEdit(c.id)}>حفظ</button><button className="ghost-btn small" type="button" onClick={()=>{setEditingCommentId(null);setEditingCommentBody("");}}>إلغاء</button></div>:<span>{c.body}</span>}<time>{new Date(c.created_at).toLocaleTimeString()}</time>{isAdmin&&<span className="admin-comment-actions"><button className="link-button" type="button" onClick={()=>{setEditingCommentId(c.id);setEditingCommentBody(c.body);}}>تعديل</button><button className="link-button" type="button" onClick={()=>void deleteComment(c.id)}>حذف</button></span>}</div>)}</div>
+            <div className="comment-list">{postComments.map(c=><div id={"comment-"+c.id} className="comment" key={c.id}><strong className={getMemberNameFrameClass(c.profiles?.member_cosmetics)}>{c.profiles?.display_name||c.profiles?.username||"عضو"}</strong><RankBadge rank={c.profiles?.ranks}/>{editingCommentId===c.id&&isAdmin?<div className="admin-content-edit"><textarea value={editingCommentBody} onChange={e=>setEditingCommentBody(e.target.value)} rows={2} maxLength={8000}/><button className="primary-btn small" type="button" disabled={busy||!editingCommentBody.trim()} onClick={()=>void saveCommentEdit(c.id)}>حفظ</button><button className="ghost-btn small" type="button" onClick={()=>{setEditingCommentId(null);setEditingCommentBody("");}}>إلغاء</button></div>:<span>{c.body}</span>}<time>{new Date(c.created_at).toLocaleTimeString()}</time>{isAdmin&&<span className="admin-comment-actions"><button className="link-button" type="button" onClick={()=>{setEditingCommentId(c.id);setEditingCommentBody(c.body);}}>تعديل</button><button className="link-button" type="button" onClick={()=>void deleteComment(c.id)}>حذف</button></span>}</div>)}</div>
             <form className="comment-form" onSubmit={e=>{e.preventDefault();void addComment(post.id);}}><input value={commentDrafts[post.id]||""} onChange={e=>setCommentDrafts(v=>({...v,[post.id]:e.target.value}))} maxLength={8000} placeholder="اكتب تعليقاً…" /><button className="ghost-btn small" disabled={busy||!(commentDrafts[post.id]||"").trim()}>تعليق</button></form>
           </article>;
         })}
