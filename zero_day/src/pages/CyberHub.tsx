@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { Bot, Globe, Maximize2, Minimize2, Wifi, WifiOff, LoaderCircle, Map, Info, RefreshCw, Send } from "lucide-react";
 
 const API = "https://zero-day-cyber-hub.zen66554435.workers.dev";
 type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -120,12 +121,12 @@ export default function CyberHub() {
       <div className="cyberhub-orb" aria-hidden="true">ZD<span>SECURITY</span></div>
     </section>
     <div className="cyberhub-tabs" role="tablist" aria-label="أقسام مركز الأمن السيبراني">
-      <button className={tab === "assistant" ? "active" : ""} onClick={() => setTab("assistant")}>🤖 المساعد الذكي</button>
-      <button className={tab === "intel" ? "active" : ""} onClick={() => setTab("intel")}>🌐 خريطة التهديدات العالمية</button>
+      <button className={tab === "assistant" ? "active" : ""} onClick={() => setTab("assistant")}><Bot size={18}/> المساعد الذكي</button>
+      <button className={tab === "intel" ? "active" : ""} onClick={() => setTab("intel")}><Globe size={18}/> خريطة التهديدات العالمية</button>
     </div>
 
     {tab === "assistant" && <section className={`cyberhub-panel panel ${expandedPanel === "assistant" ? "cyberhub-expanded" : ""}`}>
-      <div className="cyberhub-section-heading"><div><span className="eyebrow">AI CYBER MENTOR</span><h2>اسأل Zero Day Mentor</h2><p>شرح عربي للمفاهيم والأكواد والتعلم الدفاعي.</p></div><div className="cyberhub-heading-actions"><span className={`cyberhub-status ${assistantStatus}`}>● {assistantStatus === "online" ? "المساعد متصل" : assistantStatus === "checking" ? "يفحص الاتصال..." : "المساعد غير متصل"}</span><button className="cyberhub-expand-btn" type="button" onClick={() => setExpandedPanel(expandedPanel === "assistant" ? null : "assistant")}>{expandedPanel === "assistant" ? "↙ تصغير" : "⛶ تكبير"}</button></div></div>
+      <div className="cyberhub-section-heading"><div><span className="eyebrow">AI CYBER MENTOR</span><h2>اسأل Zero Day Mentor</h2><p>شرح عربي للمفاهيم والأكواد والتعلم الدفاعي.</p></div><div className="cyberhub-heading-actions"><span className={`cyberhub-status ${assistantStatus}`}>{assistantStatus === "online" ? <Wifi size={15}/> : assistantStatus === "checking" ? <LoaderCircle size={15}/> : <WifiOff size={15}/>} {assistantStatus === "online" ? "المساعد متصل" : assistantStatus === "checking" ? "يفحص الاتصال..." : "المساعد غير متصل"}</span><button className="cyberhub-expand-btn" type="button" onClick={() => setExpandedPanel(expandedPanel === "assistant" ? null : "assistant")}>{expandedPanel === "assistant" ? <><Minimize2 size={16}/> تصغير</> : <><Maximize2 size={16}/> تكبير</>}</button></div></div>
       <div className="cyberhub-chat">
         {messages.map((message, index) => <div key={index} className={"cyberhub-message " + message.role}><b>{message.role === "assistant" ? "ZERO DAY MENTOR" : "أنت"}</b><p>{message.content}</p></div>)}
         {asking && <div className="cyberhub-message assistant"><b>ZERO DAY MENTOR</b><p>يفكر الآن...</p></div>}
@@ -134,17 +135,17 @@ export default function CyberHub() {
       {assistantError && <p className="cyberhub-error" role="alert">{assistantError}</p>}
       <form className="cyberhub-chat-form" onSubmit={askAssistant}>
         <textarea value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="مثلاً: اشرح لي الفرق بين XSS وCSRF..." rows={2} maxLength={3000}/>
-        <button className="primary-btn" type="submit" disabled={asking || !prompt.trim()}>{asking ? "جارٍ الإرسال..." : "إرسال السؤال ←"}</button>
+        <button className="primary-btn" type="submit" disabled={asking || !prompt.trim()}>{asking ? "جارٍ الإرسال..." : <><Send size={16}/> إرسال السؤال</>}</button>
       </form>
       <small className="muted">لا ترسل كلمات مرور أو مفاتيح API أو بيانات شخصية. المساعد مخصص للتعلم والاختبار المصرّح به.</small>
     </section>}
 
     {tab === "intel" && <section className="cyberhub-panel panel">
-      <div className="cyberhub-section-heading"><div><span className="eyebrow">GLOBAL THREAT INTELLIGENCE</span><h2>خريطة التهديدات العالمية</h2><p>استكشف المشهد العالمي، وانتقل بين الكرة الأرضية والخريطة المسطحة، وتابع أحدث الثغرات المنشورة.</p></div><button className="ghost-btn" type="button" onClick={() => void loadIntel()} disabled={intelLoading}>{intelLoading ? "جارٍ التحديث..." : "↻ تحديث البيانات"}</button></div>
+      <div className="cyberhub-section-heading"><div><span className="eyebrow">GLOBAL THREAT INTELLIGENCE</span><h2>خريطة التهديدات العالمية</h2><p>استكشف المشهد العالمي، وانتقل بين الكرة الأرضية والخريطة المسطحة، وتابع أحدث الثغرات المنشورة.</p></div><button className="ghost-btn" type="button" onClick={() => void loadIntel()} disabled={intelLoading}>{intelLoading ? "جارٍ التحديث..." : <><RefreshCw size={16}/> تحديث البيانات</>}</button></div>
       <div className="threat-map-toolbar">
         <div className="threat-map-switch" role="group" aria-label="طريقة عرض الخريطة">
-          <button type="button" className={mapView === "globe" ? "active" : ""} onClick={() => setMapView("globe")}>🌐 الكرة الأرضية 3D</button>
-          <button type="button" className={mapView === "flat" ? "active" : ""} onClick={() => setMapView("flat")}>🗺️ الخريطة المسطحة</button>
+          <button type="button" className={mapView === "globe" ? "active" : ""} onClick={() => setMapView("globe")}><Globe size={16}/> الكرة الأرضية 3D</button>
+          <button type="button" className={mapView === "flat" ? "active" : ""} onClick={() => setMapView("flat")}><Map size={16}/> الخريطة المسطحة</button>
         </div>
         <span className="threat-map-live"><i/> مصدر البيانات: NVD / NIST</span>
       </div>
@@ -152,7 +153,7 @@ export default function CyberHub() {
         {mapView === "globe" ? <div className="threat-globe"><div className="threat-globe-inner"><WorldMapArt globe/><span className="threat-globe-scan"/></div><div className="threat-globe-orbit orbit-one"/><div className="threat-globe-orbit orbit-two"/></div> : <div className="threat-flat-map"><WorldMapArt/><div className="threat-map-corner">WORLD VIEW · ZERO DAY</div></div>}
         <div className="threat-map-caption"><strong>{mapView === "globe" ? "GLOBAL SPHERE" : "GLOBAL MAP"}</strong><span>عرض جغرافي توضيحي · لا تُعرض مواقع هجمات غير مؤكدة</span></div>
       </div>
-      <div className="threat-map-integrity"><span>ⓘ</span><p><strong>شفافية تحديد المواقع:</strong> مصدر NVD ينشر بيانات الثغرات ودرجات الخطورة، لكنه لا يحدد دولة وقوع الهجوم. لذلك لا نضع نقاطاً جغرافية مضللة. ستظهر المواقع فقط عند ربط مصدر موثوق يقدم بيانات جغرافية صريحة.</p></div>
+      <div className="threat-map-integrity"><span><Info size={16}/></span><p><strong>شفافية تحديد المواقع:</strong> مصدر NVD ينشر بيانات الثغرات ودرجات الخطورة، لكنه لا يحدد دولة وقوع الهجوم. لذلك لا نضع نقاطاً جغرافية مضللة. ستظهر المواقع فقط عند ربط مصدر موثوق يقدم بيانات جغرافية صريحة.</p></div>
       <div className="threat-data-heading"><div><span className="eyebrow">LIVE VULNERABILITY FEED</span><h3>أحدث الثغرات الأمنية</h3><p>بيانات منشورة خلال آخر 7 أيام من قاعدة NVD.</p></div><span className="threat-feed-count">{cves.length} سجل</span></div>
       <div className="cyberintel-meta"><span>المصدر: <a href="https://nvd.nist.gov/" target="_blank" rel="noreferrer">NVD / NIST</a></span>{intelUpdated && <span>آخر تحديث: {intelUpdated}</span>}</div>
       <div className="threat-feed-filters"><input value={cveSearch} onChange={event => setCveSearch(event.target.value)} placeholder="ابحث عن CVE أو كلمة..." aria-label="البحث في الثغرات"/><select value={severityFilter} onChange={event => setSeverityFilter(event.target.value)} aria-label="تصفية حسب الخطورة"><option value="ALL">كل مستويات الخطورة</option><option value="CRITICAL">حرجة</option><option value="HIGH">عالية</option><option value="MEDIUM">متوسطة</option><option value="LOW">منخفضة</option></select></div>
