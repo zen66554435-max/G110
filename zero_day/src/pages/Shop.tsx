@@ -2,6 +2,7 @@ import { useCallback,useEffect,useMemo,useState,type FormEvent } from "react";
 import { Link,useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import CosmeticAvatar from "../components/CosmeticAvatar";
+import { Gem } from "lucide-react";
 
 type Item={id:string;slug:string;name_ar:string;description:string;kind:"color"|"frame"|"effect"|"post_background"|"chat_frame";rarity:"common"|"rare"|"epic"|"legendary"|"exclusive";price_points:number;config:Record<string,string>;active:boolean;sort_order:number};
 type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
@@ -114,7 +115,7 @@ export default function Shop(){
 
  if(loading)return <main className="store-shell"><section className="panel empty">جارٍ تجهيز المتجر…</section></main>;
  return <main className="store-shell">
-  <header className="store-header"><div><span className="eyebrow">ZERO DAY REWARDS</span><h1>متجر النقاط</h1><p className="muted">خصص هويتك، واقتنِ إطارات وألواناً وخلفيات لبطاقات منشوراتك.</p></div><Link className="ghost-btn small" to="/home">العودة للمنتدى</Link></header>
+  <header className="store-header"><div><span className="eyebrow">ZERO DAY REWARDS</span><h1><Gem size={23} strokeWidth={1.9}/> متجر النقاط</h1><p className="muted">خصص هويتك، واقتنِ إطارات وألواناً وخلفيات لبطاقات منشوراتك.</p></div><Link className="ghost-btn small" to="/home">العودة للمنتدى</Link></header>
   {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}
   <section className="store-hero panel">
    <div><span className="eyebrow">رصيدك الحالي</span><strong className="store-balance">{balance.toLocaleString("ar")} <small>نقطة</small></strong><p className="muted tiny">تظهر مشترياتك في مقتنياتي ويمكنك تفعيلها في أي وقت.</p></div>
