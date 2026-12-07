@@ -17,9 +17,9 @@ function inline(text:string):ReactNode[]{
 }
 function formatted(text:string){
  return text.split("\n").map((line,index)=>{
-  if(line.startsWith("# "))return <h3 key={index}>{inline(line.slice(2))}</h3>;
-  if(line.startsWith("- "))return <p className="post-list-line" key={index}>• {inline(line.slice(2))}</p>;
-  return <p key={index}>{inline(line)}</p>;
+  if(line.startsWith("# "))return <h3 className="post-text-heading" key={index}>{inline(line.slice(2))}</h3>;
+  if(line.startsWith("- "))return <p className="post-list-line" key={index}><span aria-hidden="true">•</span> {inline(line.slice(2))}</p>;
+  return <p className={line.trim()?"post-text-line":"post-text-line post-text-empty"} key={index}>{inline(line)}</p>;
  });
 }
 export default function LongText({text,limit=420}:{text:string;limit?:number}){
