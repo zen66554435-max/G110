@@ -8,7 +8,7 @@ type Member={id:string;username:string;display_name:string;status:string;rank_id
 type Purchase={id:string;item_id:string;price_paid:number;purchased_at:string};
 type Cosmetics={equipped_name_color:string;equipped_avatar_frame:string;equipped_profile_effect:string;equipped_profile_background:string;equipped_post_background:string;equipped_chat_frame:string};
 
-const kindNames={all:"الكل",color:"ألوان الاسم",frame:"إطارات الصور",effect:"إطارات الأسماء",post_background:"خلفيات بطاقة المنشور",chat_frame:"إطارات الدردشة العامة"} as const;
+const kindNames={all:"الكل",color:"ألوان الاسم",frame:"إطارات الصور",effect:"إطارات الأسماء",post_background:"خلفيات بطاقة المنشور",chat_frame:"تصاميم فقاعات الدردشة العامة"} as const;
 const rarityNames={common:"عادي",rare:"نادر",epic:"ملحمي",legendary:"أسطوري",exclusive:"حصري"};
 const frameClass=(slug:string)=>"cosmetic-frame-"+slug.replace(/^frame-/,"");
 
@@ -62,7 +62,9 @@ export default function Shop(){
 
  useEffect(()=>{void load();},[load]);
  const ownedIds=useMemo(()=>new Set(purchases.map(p=>p.item_id)),[purchases]);
- const visibleItems=items.filter(item=>(tab==="all"||item.kind===tab)&&(isAdmin||item.active));
+ const categoryOrder:Item["kind"][]=["chat_frame","frame","color","effect","post_background"];
+ const visibleItems=items.filter(item=>(tab==="all"||item.kind===tab)&&(isAdmin||item.active)).sort((a,b)=>tab==="all"?(categoryOrder.indexOf(a.kind)-categoryOrder.indexOf(b.kind)||a.sort_order-b.sort_order):a.sort_order-b.sort_order);
+ const visibleGroups=tab==="all"?categoryOrder.map(kind=>({kind,items:visibleItems.filter(item=>item.kind===kind)})).filter(group=>group.items.length):[{kind:tab,items:visibleItems}];
  const currentFrame=cosmetics?.equipped_avatar_frame||"none";
  const currentEffect=cosmetics?.equipped_profile_effect||"none";
  const currentColor=cosmetics?.equipped_name_color||"#EAF4FF";
@@ -120,15 +122,17 @@ export default function Shop(){
   </section>
   <section className="panel store-earn-note"><strong>كيف تجمع النقاط؟</strong><p className="muted tiny">+10 نقاط لكل منشور عام منشور، حتى 3 منشورات يومياً. +2 نقطة لكل تعليق، حتى 5 تعليقات يومياً.</p></section>
   <nav className="store-tabs" aria-label="تصنيفات المتجر">{(Object.keys(kindNames) as Array<keyof typeof kindNames>).map(key=><button type="button" key={key} className={tab===key?"category-chip active":"category-chip"} onClick={()=>setTab(key)}>{kindNames[key]}</button>)}</nav>
-  {tab==="chat_frame"&&<section className="panel post-background-shop-intro"><h2>إطارات الدردشة العامة</h2><p className="muted tiny">ثلاثة إطارات حصرية، سعر كل إطار 10,000 نقطة. تظهر على رسائلك في غرفة الدردشة العامة فقط، ولا تؤثر على الدردشة الخاصة.</p></section>}
+  {tab==="chat_frame"&&<section className="panel post-background-shop-intro chat-frame-shop-intro"><h2>تصاميم فقاعات الدردشة العامة</h2><p className="muted tiny">ثلاثة تصاميم متحركة بألوان مستقلة. كل تصميم يغيّر خلفية مربع الرسالة بالكامل في الدردشة العامة فقط، بسعر 10,000 نقطة للتصميم.</p></section>}
   {tab==="post_background"&&<section className="panel post-background-shop-intro"><h2>خلفيات بطاقة المنشور</h2><p className="muted tiny">اشترِ الخلفية مرة واحدة، ثم ركّبها على جميع بطاقات منشوراتك. السعر ثابت: 3,000 نقطة لكل خلفية.</p></section>}
-  <section className="store-grid">
-   {visibleItems.map(item=>{
+  {visibleGroups.map(group=><section className="store-category-group" key={group.kind}>
+   {tab==="all"&&<div className="store-category-heading"><h2>{kindNames[group.kind]}</h2><span>{group.items.length} منتجات</span></div>}
+   <section className="store-grid">
+   {group.items.map(item=>{
     const owned=ownedIds.has(item.id);
     const isEquipped=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="post_background"?currentPostBackground===item.slug:item.kind==="chat_frame"?currentChatFrame===item.slug:currentEffect===item.slug;
     return <article className="panel store-item" key={item.id}>
      <div className={"store-item-visual"+(item.kind==="post_background"?" post-bg-preview post-bg-"+item.slug:"")}>
-      {item.kind==="post_background"?<div className="post-bg-preview-card"><strong>خلية النشر</strong><span>ZERO DAY · @thegeneral</span><small>معاينة الخلفية</small></div>:item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:<strong className={"store-name-frame-preview zd-name-frame zd-name-frame-"+item.slug.replace(/^name-frame-/,"")}>ZERO DAY</strong>}
+      {item.kind==="post_background"?<div className="post-bg-preview-card"><strong>خلية النشر</strong><span>ZERO DAY · @thegeneral</span><small>معاينة الخلفية</small></div>:item.kind==="chat_frame"?<div className={"chat-frame-store-preview chat-frame-preview-"+item.slug.replace("chat-frame-","")}><strong>ZERO DAY</strong><span>هذه معاينة لمربع الرسالة بالكامل</span><small>12:30 ✓✓</small></div>:item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:<strong className={"store-name-frame-preview zd-name-frame zd-name-frame-"+item.slug.replace(/^name-frame-/,"")}>ZERO DAY</strong>}
      </div>
      <div className="store-item-meta"><span className={"rarity rarity-"+item.rarity}>{rarityNames[item.rarity]}</span><span className="muted tiny">{kindNames[item.kind]}</span></div>
      <h3>{item.name_ar}</h3><p className="muted tiny">{item.description}</p>
@@ -138,8 +142,9 @@ export default function Shop(){
      {isAdmin&&<button className="link-button store-admin-toggle" disabled={busy} onClick={()=>void toggleItem(item)}>{item.active?"إيقاف المنتج":"تفعيل المنتج"}</button>}
     </article>;
    })}
-   {!visibleItems.length&&<div className="panel empty">لا توجد منتجات في هذا القسم حالياً.</div>}
-  </section>
+   </section>
+  </section>)}
+  {!visibleItems.length&&<div className="panel empty">لا توجد منتجات في هذا القسم حالياً.</div>}
   <section className="panel store-inventory"><div className="admin-section-head"><div><h2>مقتنياتي</h2><p className="muted tiny">كل المنتجات التي اشتريتها محفوظة في حسابك. الخلفيات المملوكة: {ownedPostBgIds.size}/3</p></div><strong>{purchases.length}</strong></div>
    {purchases.length?<div className="store-owned-list">{purchases.map(purchase=>{const item=items.find(x=>x.id===purchase.item_id);if(!item)return null;const active=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="post_background"?currentPostBackground===item.slug:item.kind==="chat_frame"?currentChatFrame===item.slug:currentEffect===item.slug;return <div className="store-owned-row" key={purchase.id}><div><strong>{item.name_ar}</strong><small>{kindNames[item.kind]} · {purchase.price_paid.toLocaleString("ar")} نقطة</small></div><span className={active?"store-active-state":"muted tiny"}>{active?"مفعّل":"في المقتنيات"}</span><button className="ghost-btn small" disabled={busy||active} onClick={()=>void equip(item)}>{item.kind==="post_background"?"تركيب":item.kind==="chat_frame"?"تفعيل بالدردشة":"تفعيل"}</button>{active&&<button className="link-button" disabled={busy} onClick={()=>void resetCosmetic(item.kind)}>{item.kind==="post_background"?"إزالة التركيب":item.kind==="chat_frame"?"إزالة من الدردشة":"إلغاء التفعيل"}</button>}</div>;})}</div>:<p className="muted">لم تشترِ أي منتجات بعد.</p>}
   </section>
