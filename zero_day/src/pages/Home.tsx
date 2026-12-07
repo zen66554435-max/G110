@@ -86,7 +86,7 @@ export default function Home() {
     if(kind==="italic")replacement="_"+selected+"_";
     if(kind==="heading")replacement="# "+selected;
     if(kind==="list")replacement=selected.split("\n").map(line=>line.startsWith("- ")?line:"- "+line).join("\n");
-    if(kind==="ordered-list")replacement=selected.split("\n").map((line,index)=>/^\s*\d+\.\s/.test(line)?line:String(index+1)+". "+line).join("\n");
+    if(kind==="ordered-list")replacement=selected.split("\n").map((line,index)=>/^\s*\d+\.\s/.test(line)?line:String(index+1)+".    "+line).join("\n");
     if(kind==="link"){const url=window.prompt("أدخل رابط النص المحدد (https://...)");if(!url)return;if(!/^https?:\/\//i.test(url)){setError("الرابط يجب أن يبدأ بـ https:// أو http://");return;}replacement="["+selected+"]("+url+")";}
     if(kind==="color")replacement="[color="+editorColor+"]"+selected+"[/color]";
     if(kind==="size")replacement="[size="+editorFontSize+"]"+selected+"[/size]";
@@ -225,22 +225,34 @@ export default function Home() {
 
   function handleEditorKeyDown(target:"new"|"edit",e:ReactKeyboardEvent<HTMLTextAreaElement>){
     const field=e.currentTarget;const value=target==="new"?body:editingPostBody;
-    const start=field.selectionStart,end=field.selectionEnd;if(start!==end)return;
-    const lineStart=value.lastIndexOf("\n",start-1)+1;const line=value.slice(lineStart,start);
-    const numbered=line.match(/^(\s*)(\d+)\.(?:\s+(.*))?$/);
-    if(e.key===" "&&/^(\s*)\d+\.$/.test(line)){
-      e.preventDefault();const next=value.slice(0,start)+" "+value.slice(end);
+    const start=field.selectionStart,end=field.selectionEnd;
+    if(start!==end)return;
+    const lineStart=value.lastIndexOf("\\n",start-1)+1;
+    const line=value.slice(lineStart,start);
+    const numbered=line.match(/^(\\s*)(\\d+)\\.(\\s*)(.*)$/);
+    const update=(next:string,caret:number)=>{
       if(target==="new")setBody(next);else setEditingPostBody(next);
-      window.requestAnimationFrame(()=>{field.focus();field.setSelectionRange(start+1,start+1);});return;
+      window.requestAnimationFrame(()=>{field.focus();field.setSelectionRange(caret,caret);});
+    };
+    // Typing a period followed by Space turns "1." into a properly indented list item.
+    if(e.key===" "&&/^(\\s*)\\d+\\.$/.test(line)){
+      e.preventDefault();
+      const next=value.slice(0,start)+"    "+value.slice(end);
+      update(next,start+4);
+      return;
     }
     if(e.key==="Enter"&&numbered){
-      e.preventDefault();const indent=numbered[1]||"",number=Number(numbered[2]),content=numbered[3]||"";
-      const isContinuation=Boolean(content.trim());
-      const replacement=isContinuation?"\n"+indent+String(number+1)+". ":"\n";
-      const next=isContinuation?value.slice(0,start)+replacement+value.slice(end):value.slice(0,lineStart)+replacement+value.slice(end);
-      if(target==="new")setBody(next);else setEditingPostBody(next);
-      const caret=isContinuation?start+replacement.length:lineStart+replacement.length;
-      window.requestAnimationFrame(()=>{field.focus();field.setSelectionRange(caret,caret);});
+      e.preventDefault();
+      const indent=numbered[1]||"",number=Number(numbered[2]),content=numbered[4]||"";
+      // Enter on an empty list item exits the list instead of creating a blank numbered item.
+      if(!content.trim()){
+        const next=value.slice(0,lineStart)+value.slice(start);
+        update(next,lineStart);
+        return;
+      }
+      const marker="\\n"+indent+String(number+1)+".    ";
+      const next=value.slice(0,start)+marker+value.slice(end);
+      update(next,start+marker.length);
     }
   }
   async function publish(e:FormEvent){
