@@ -20,13 +20,13 @@ export default function CommunityChat(){
   const {data,error:err}=await db.from("community_chat_messages").select("id,sender_id,body,created_at,deleted_at,reply_to_id,media_path,media_type,media_name").is("deleted_at",null).order("created_at",{ascending:false}).limit(150);
   if(err){setError(err.message);return;}const rows=((data??[]) as Message[]).reverse();setMessages(rows);
   const ids=[...new Set(rows.map(m=>m.sender_id))];
-  const [{data:memberRows,error:memberError},{data:reactionRows,error:reactionError},{data:cosmeticRows,error:cosmeticError}]=await Promise.all([
+  const [{data:memberRows,error:memberError},{data:reactionRows,error:reactionError}]=await Promise.all([
    db.from("community_chat_members").select("user_id,last_seen_at").eq("room_slug","zero-day-chat").order("last_seen_at",{ascending:false}).limit(300),
    db.from("community_chat_reactions").select("id,message_id,user_id,emoji").in("message_id",rows.map(m=>m.id).length?rows.map(m=>m.id):["00000000-0000-0000-0000-000000000000"])
   ]);
   if(memberError)setError(memberError.message);if(reactionError)setError(reactionError.message);
   const allIds=[...new Set([...(memberRows??[]).map(x=>x.user_id),...ids])];
-  if(allIds.length){const {data:profiles,error:profileError}=await db.from("profiles").select("id,username,display_name,avatar_url,ranks(id,slug,name_ar,color,frame_style,icon,animated,priority,html_template)").in("id",allIds);if(profileError)setError(profileError.message);const byId=new Map((profiles??[]).map(p=>[p.id,p]));setPeople((memberRows??[]).map(m=>{const p=byId.get(m.user_id);return p?{...p,last_seen_at:m.last_seen_at} as Person:null;}).filter(Boolean) as Person[]);}
+  if(allIds.length){const [{data:profiles,error:profileError},{data:cosmetics,error:cosmeticError}]=await Promise.all([db.from("profiles").select("id,username,display_name,avatar_url,ranks(id,slug,name_ar,color,frame_style,icon,animated,priority,html_template)").in("id",allIds),db.from("member_cosmetics").select("user_id,equipped_chat_frame").in("user_id",allIds)]);if(profileError)setError(profileError.message);if(cosmeticError)setError(cosmeticError.message);const byId=new Map((profiles??[]).map(p=>[p.id,p]));const frameById=new Map((cosmetics??[]).map(x=>[x.user_id,x.equipped_chat_frame]));setPeople((memberRows??[]).map(m=>{const p=byId.get(m.user_id);return p?{...p,last_seen_at:m.last_seen_at,chat_frame_slug:frameById.get(m.user_id)||"none"} as Person:null;}).filter(Boolean) as Person[]);}
   setReactions((reactionRows??[]) as Reaction[]);
  },[db]);
  useEffect(()=>{let alive=true;let channel:RealtimeChannel|null=null;(async()=>{
