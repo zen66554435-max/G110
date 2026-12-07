@@ -419,6 +419,16 @@ export default function Home() {
     setPendingNotificationTarget({postId,commentId});
   }
 
+  async function claimStoreGift(item:Notification){
+    const giftId=typeof item.payload?.gift_id==="string"?item.payload.gift_id:item.entity_id;
+    if(!giftId)return;
+    setBusy(true);setError("");setNotice("");
+    const {error:err}=await getSupabase().rpc("claim_store_item_gift",{_gift_id:giftId});
+    if(err)setError(err.message);
+    else{setNotifications(rows=>rows.map(row=>row.id===item.id?{...row,read_at:new Date().toISOString(),payload:{...row.payload,claimed:true}}:row));setNotice("تم جمع الهدية مجاناً وإضافتها إلى مقتنياتك في المتجر.");}
+    setBusy(false);
+  }
+
   async function deleteNotification(id:string){
     const {error:err}=await getSupabase().from("notifications").delete().eq("id",id);
     if(err)setError(err.message);else setNotifications(items=>items.filter(item=>item.id!==id));
@@ -443,7 +453,7 @@ export default function Home() {
       {showBackgrounds&&<div className="background-picker"><h4>مكتبة الخلفيات</h4><div className="background-grid">{backgrounds.map(bg=><button type="button" className={bg.id===profile?.profile_background_id?"background-option selected":"background-option"} key={bg.id} onClick={()=>void chooseBackground(bg.id)} disabled={busy} style={{backgroundImage:`linear-gradient(0deg,#020812dd,#02081222),url("${bg.image_url}")`}}><span>{bg.name_ar}</span></button>)}</div></div>}
       <button className="link-button account-logout" onClick={logout}>تسجيل الخروج</button>
     </section>}
-    {showNotifications&&<section className="notification-drawer panel"><div className="notification-head"><strong>الإشعارات</strong><button className="link-button" disabled={busy||!notifications.some(n=>!n.read_at)} onClick={()=>void markNotificationsRead()}>تحديد الكل كمقروء</button></div>{notifications.length?notifications.map(item=><div className={item.read_at?"notification-item":"notification-item unread"} key={item.id}><button type="button" className="notification-open-target" onClick={()=>void openNotification(item)}><strong>{item.kind==="direct_message"?"✉ رسالة خاصة جديدة":item.kind==="follow"?"متابع جديد":item.kind==="comment"?"تعليق جديد":item.kind==="reply"?"رد جديد":item.kind==="reaction"?"تفاعل جديد":item.kind==="comment_reaction"?"تفاعل على تعليق":item.kind}</strong><p className="muted tiny">{new Date(item.created_at).toLocaleString()} · اضغط للانتقال إلى المحتوى</p></button><button className="icon-btn" title="حذف الإشعار" onClick={()=>void deleteNotification(item.id)}>×</button></div>):<p className="muted">لا توجد إشعارات حالياً.</p>}</section>}
+    {showNotifications&&<section className="notification-drawer panel"><div className="notification-head"><strong>الإشعارات</strong><button className="link-button" disabled={busy||!notifications.some(n=>!n.read_at)} onClick={()=>void markNotificationsRead()}>تحديد الكل كمقروء</button></div>{notifications.length?notifications.map(item=><div className={item.read_at?"notification-item":"notification-item unread"} key={item.id}>{item.kind==="store_gift"?<div className="store-gift-notification"><strong>🎁 الإدارة منحتك {String(item.payload?.item_name||"عنصراً من المتجر")}</strong><p className="muted tiny">السبب: {String(item.payload?.reason||"هدية من الإدارة")}</p>{item.payload?.claimed===true?<span className="store-active-state">تم جمع الهدية — موجودة في مقتنياتك</span>:<button className="primary-btn small" disabled={busy} onClick={()=>void claimStoreGift(item)}>جمع مجاناً</button>}</div>:<button type="button" className="notification-open-target" onClick={()=>void openNotification(item)}><strong>{item.kind==="direct_message"?"✉ رسالة خاصة جديدة":item.kind==="follow"?"متابع جديد":item.kind==="comment"?"تعليق جديد":item.kind==="reply"?"رد جديد":item.kind==="reaction"?"تفاعل جديد":item.kind==="comment_reaction"?"تفاعل على تعليق":item.kind}</strong><p className="muted tiny">{new Date(item.created_at).toLocaleString()} · اضغط للانتقال إلى المحتوى</p></button>}<button className="icon-btn" title="حذف الإشعار" onClick={()=>void deleteNotification(item.id)}>×</button></div>):<p className="muted">لا توجد إشعارات حالياً.</p>}</section>}
     <div className="forum-layout">
       <aside className="sidebar panel"><h3>مساحة المجتمع</h3><a href="#feed">◈ آخر المنشورات</a><a href="#news">◈ الأخبار التقنية</a><a href="#lab">◈ مختبر المطورين</a><a href="#security">◈ الأمن الدفاعي</a><p className="muted tiny">ZERO DAY · الإصدار 2.0</p></aside>
       <section className="feed-column" id="feed">
