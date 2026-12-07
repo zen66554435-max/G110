@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent} from "react";
 import {Link,useNavigate} from "react-router-dom";
 import {getSupabase} from "../lib/supabase";
-import {ArrowRight,MessageCircle,Users,Radio,Store,Settings,Search,Plus,Send,Paperclip,CheckCheck,Star,Hash,ChevronLeft,ChevronRight,X,Smile,Mic,Square,Copy,MoreHorizontal,ShieldCheck,Info,Wifi,WifiOff} from "lucide-react";
+import {ArrowRight,MessageCircle,Users,Radio,Store,Settings,Search,Plus,Send,Paperclip,CheckCheck,Star,Hash,ChevronLeft,ChevronRight,X,Smile,Mic,Square,Copy,MoreHorizontal,ShieldCheck,Info} from "lucide-react";
 const db=getSupabase();
 type Num={id:string;phone_number:string;number_type:string;status:string;price_points:number;user_id:string|null};
 type Conv={id:string;kind:string;title:string|null;updated_at:string;phone?:string;unread?:number;readAt?:string|null;lastMessage?:string;lastAt?:string;other?:{id:string;username:string;display_name:string;avatar_url:string|null}|null};
