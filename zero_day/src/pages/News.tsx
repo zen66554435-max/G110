@@ -29,9 +29,9 @@ export default function News() {
     setBusy(true);setError("");setNotice("");let imagePath:string|null=null;
     if(image){const ext=image.type==="image/png"?"png":image.type==="image/webp"?"webp":"jpg";imagePath=userId+"/"+crypto.randomUUID()+"."+ext;
       const up=await db.storage.from("community-news-media").upload(imagePath,image,{contentType:image.type,cacheControl:"3600"});if(up.error){setError(up.error.message);setBusy(false);return;}}
-    const {error:err}=await db.from("community_news").insert({author_id:userId,title:title.trim(),body:body.trim(),image_path:imagePath,status:"pending"});
+    const {error:err}=await db.from("community_news").insert({author_id:userId,title:title.trim(),body:body.trim(),image_path:imagePath,status:"published"});
     if(err){if(imagePath)await db.storage.from("community-news-media").remove([imagePath]);setError(err.message);}
-    else{setTitle("");setBody("");setImage(null);setShowForm(false);setNotice("وصل خبرك للإدارة للمراجعة قبل النشر.");}
+    else{setTitle("");setBody("");setImage(null);setShowForm(false);setNotice("تم نشر خبرك في أخبار الأعضاء.");}
     setBusy(false);
   }
   function imageUrl(path:string|null){return path?db.storage.from("community-news-media").getPublicUrl(path).data.publicUrl:null;}
