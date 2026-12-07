@@ -1518,9 +1518,8 @@ button:focus-visible svg.lucide,a:focus-visible svg.lucide{color:#38bdf8}
 }
 .academy-shell button,.academy-shell a,.academy-course-meta span,
 .tools-page h1,.tools-notice strong,.tool-command button,
-.cyberhub-tabs button,.cyberhub-expand-btn,.cyberhub-heading-actions,
-.threat-map-switch button,.zd-content-header,.zd-primary,
-.zd-reels-top button,.zd-reels-top strong{
+.cyberhub-tabs button,.cyberhub-expand-btn,.zd-primary,
+.threat-map-switch button,.zd-reels-top button,.zd-reels-top strong{
   display:inline-flex;
   align-items:center;
   gap:8px;
@@ -1528,7 +1527,7 @@ button:focus-visible svg.lucide,a:focus-visible svg.lucide{color:#38bdf8}
 .academy-course-icon svg{width:24px;height:24px}
 .academy-search svg,.academy-course-meta svg{color:#94a3b8}
 .academy-actions svg,.academy-course button svg,.tools-page button svg,
-.cyberhub-shell button svg,.zd-content-header svg,.zd-reels-top svg{
+.cyberhub-shell button svg,.zd-reels-top svg{
   width:16px;height:16px;stroke-width:1.9
 }
 .academy-shell a:hover svg,.academy-shell button:hover svg,
