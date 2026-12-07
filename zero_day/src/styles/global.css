@@ -1271,3 +1271,5 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .za-countdown{display:block;color:#6fd4ff;font-size:11px;margin:10px 0}.za-return{display:block;margin-top:14px;color:#72cfff;font-size:11px}.za-resend{margin-top:10px;background:transparent!important;color:#79d2ff!important;border:1px solid #28618b!important}
 
 .za-avatar-preview{width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid #38bfff}.za-list>button i img,.za-chat>header>i img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+
+.za-unread{margin-right:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;background:#00a4ee;color:#00192b;font-style:normal;font-size:10px;font-weight:900;box-shadow:0 0 12px #008cff55}
