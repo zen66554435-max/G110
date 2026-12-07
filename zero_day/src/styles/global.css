@@ -1510,3 +1510,28 @@ button:focus-visible svg.lucide,a:focus-visible svg.lucide{color:#38bdf8}
 .notification-item svg.lucide,.zd-message-tools svg.lucide,.za-message-menu svg.lucide{width:15px;height:15px}
 .chat-compose-tools svg.lucide,.za-nav svg.lucide{width:19px;height:19px}
 @media(prefers-reduced-motion:reduce){svg.lucide,.section-menu a,.sidebar a,.za-nav button,.chat-person{transition:none}}
+
+/* Lucide consistency across all ZERO DAY sections */
+.academy-shell svg,.tools-page svg,.cyberhub-shell svg,.cases-shell svg,.zd-content-shell svg,.zd-reels-shell svg{
+  flex:0 0 auto;
+  stroke-width:1.9;
+}
+.academy-shell button,.academy-shell a,.academy-course-meta span,
+.tools-page h1,.tools-notice strong,.tool-command button,
+.cyberhub-tabs button,.cyberhub-expand-btn,.cyberhub-heading-actions,
+.threat-map-switch button,.zd-content-header,.zd-primary,
+.zd-reels-top button,.zd-reels-top strong{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+}
+.academy-course-icon svg{width:24px;height:24px}
+.academy-search svg,.academy-course-meta svg{color:#94a3b8}
+.academy-actions svg,.academy-course button svg,.tools-page button svg,
+.cyberhub-shell button svg,.zd-content-header svg,.zd-reels-top svg{
+  width:16px;height:16px;stroke-width:1.9
+}
+.academy-shell a:hover svg,.academy-shell button:hover svg,
+.tools-page button:hover svg,.cyberhub-shell button:hover svg{
+  color:#38bdf8;
+}
