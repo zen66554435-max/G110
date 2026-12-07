@@ -13,8 +13,12 @@ export default function Reels(){
  const [notice,setNotice]=useState("");const [composer,setComposer]=useState(false);const [commentOpen,setCommentOpen]=useState<string|null>(null);
  const [draft,setDraft]=useState("");const [seen,setSeen]=useState<string[]>([]);const videoRefs=useRef<Record<string,HTMLVideoElement|null>>({});
  const load=useCallback(async()=>{const {data:{user}}=await db.auth.getUser();if(!user){navigate("/login");return;}setUid(user.id);
+   let targetId:string|null=null;
+   if(targetUsername){const {data:target,error:targetError}=await db.from("profiles").select("id,username").eq("username",targetUsername).maybeSingle();if(targetError||!target){setError("تعذر العثور على حساب العضو.");return;}targetId=target.id;setViewingName(target.username);}else setViewingName("");
+   let reelQuery=db.from("reels").select("id,author_id,video_path,caption,duration_seconds,created_at,profiles(username,display_name,avatar_url)").order("created_at",{ascending:false}).limit(30);
+   if(targetId)reelQuery=reelQuery.eq("author_id",targetId);
    const [r,l,p,c]=await Promise.all([
-    db.from("reels").select("id,author_id,video_path,caption,duration_seconds,created_at,profiles(username,display_name,avatar_url)").order("created_at",{ascending:false}).limit(30),
+    reelQuery,
     db.from("reel_likes").select("reel_id,user_id"),db.from("reel_reposts").select("reel_id,user_id"),
     db.from("reel_comments").select("id,reel_id,body,author_id,created_at,profiles(username,display_name,avatar_url)").order("created_at",{ascending:true}).limit(200)
    ]);
