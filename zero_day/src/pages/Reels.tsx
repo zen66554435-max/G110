@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { Upload } from "tus-js-client";
 import { getSupabase } from "../lib/supabase";
 
 type Reel = {id:string;author_id:string;video_path:string;caption:string;duration_seconds:number;created_at:string;profiles:{username:string;display_name:string;avatar_url:string|null}|null};
@@ -45,19 +46,19 @@ export default function Reels(){
     if(sessionError||!session?.access_token)throw new Error("انتهت جلسة الدخول. سجّل الدخول مرة أخرى.");
     if(!storageUrl||!storageKey)throw new Error("إعداد التخزين غير مكتمل.");
     await new Promise<void>((resolve,reject)=>{
-      const xhr=new XMLHttpRequest();
-      const objectPath=path.split("/").map(encodeURIComponent).join("/");
-      xhr.open("POST",storageUrl.replace(/\/$/,"")+"/storage/v1/object/reels-media/"+objectPath);
-      xhr.setRequestHeader("apikey",storageKey);
-      xhr.setRequestHeader("Authorization","Bearer "+session.access_token);
-      xhr.setRequestHeader("Content-Type",mime);
-      xhr.setRequestHeader("cache-control","max-age=3600");
-      xhr.setRequestHeader("x-upsert","false");
-      xhr.upload.onprogress=event=>{if(event.lengthComputable)setUploadPercent(Math.min(99,Math.round(event.loaded/event.total*100)));};
-      xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300){setUploadPercent(100);resolve();}else{let message="تعذر رفع الفيديو ("+xhr.status+").";try{const body=JSON.parse(xhr.responseText);message=body.message||body.error||message;}catch{}reject(new Error(message));}};
-      xhr.onerror=()=>reject(new Error("انقطع الاتصال أثناء رفع الفيديو."));
-      xhr.onabort=()=>reject(new Error("تم إلغاء رفع الفيديو."));
-      xhr.send(file);
+      const upload=new Upload(file,{
+       endpoint:storageUrl.replace(/\/$/,"")+"/storage/v1/upload/resumable",
+       retryDelays:[0,1000,3000,5000,10000],
+       headers:{apikey:storageKey,Authorization:"Bearer "+session.access_token},
+       metadata:{bucketName:"reels-media",objectName:path,contentType:mime,cacheControl:"3600"},
+       chunkSize:6*1024*1024,
+       uploadDataDuringCreation:true,
+       removeFingerprintOnSuccess:true,
+       onError:error=>reject(error),
+       onProgress:(uploaded,total)=>setUploadPercent(Math.min(99,Math.round(uploaded/total*100))),
+       onSuccess:()=>{setUploadPercent(100);resolve();}
+      });
+      upload.start();
     });
     const {error:insertError}=await db.from("reels").insert({author_id:uid,video_path:path,caption:caption.trim(),duration_seconds:Math.round(duration)});
     if(insertError){await db.storage.from("reels-media").remove([path]);throw new Error(insertError.message);}
