@@ -1170,3 +1170,21 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .notification-item{display:flex;align-items:center;gap:6px;min-width:0}
 .notification-open-target{display:block;width:100%;min-height:48px;min-width:0;padding:8px 10px;text-align:start;overflow-wrap:anywhere}
 .notification-open-target strong,.notification-open-target p{display:block;overflow-wrap:anywhere}
+
+
+/* Store cosmetic frames are intentionally scoped to the public community chat only. */
+.zd-group-message.zd-chat-frame-cyber-blue .zd-message-bubble{
+ border:1.5px solid #21bfff;
+ box-shadow:0 0 0 2px #008cff22,0 0 18px #008cff66,inset 0 0 18px #008cff18;
+}
+.zd-group-message.zd-chat-frame-violet-pulse .zd-message-bubble{
+ border:1.5px solid #b78aff;
+ box-shadow:0 0 0 2px #9b5cff22,0 0 20px #9b5cff77,inset 0 0 20px #6e35b522;
+}
+.zd-group-message.zd-chat-frame-royal-gold .zd-message-bubble{
+ border:1.5px solid #e6b84d;
+ box-shadow:0 0 0 2px #f3c65a22,0 0 20px #d69d3277,inset 0 0 18px #d69d321c;
+}
+.store-gift-notification{display:grid;gap:7px;min-width:0;flex:1;padding:8px 2px}
+.store-gift-notification p{margin:0;overflow-wrap:anywhere}
+.store-gift-notification .primary-btn{justify-self:start}
