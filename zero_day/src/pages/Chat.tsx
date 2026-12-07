@@ -1,7 +1,7 @@
 import { useCallback,useEffect,useMemo,useRef,useState,type FormEvent } from "react";
 import { Link,useNavigate,useSearchParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
-import { Globe, Pin, ShieldCheck, ArrowLeft, Expand, Minimize2, Mic, Paperclip, Send, X } from "lucide-react";
+import { Globe, Lock, Pin, ShieldCheck, ArrowLeft, Expand, Minimize2, Mic, Paperclip, Send, X } from "lucide-react";
 import { decryptDirectMessage,encryptDirectMessage,getOrCreateIdentity,getProtocolVersion } from "../lib/chat-crypto";
 
 type Person={id:string;username:string;display_name:string;avatar_url:string|null;status:string};
@@ -80,7 +80,7 @@ export default function Chat(){
  async function startRecording(){try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error("تسجيل الصوت غير مدعوم في هذا المتصفح.");const stream=await navigator.mediaDevices.getUserMedia({audio:true});const mime=MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"";const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recorder.current=rec;chunks.current=[];rec.ondataavailable=e=>{if(e.data.size)chunks.current.push(e.data);};rec.onstop=()=>{stream.getTracks().forEach(track=>track.stop());const blob=new Blob(chunks.current,{type:rec.mimeType||"audio/webm"});const file=new File([blob],"voice-message.webm",{type:blob.type});void sendFile(file);setRecording(false);};rec.start();setRecording(true);}catch(e){setError(e instanceof Error?e.message:"تعذر تشغيل الميكروفون.");}}
  function stopRecording(){if(recorder.current?.state==="recording")recorder.current.stop();}
  return <main className={fullScreen?"chat-shell chat-fullscreen":"chat-shell"}>
-  <header className="chat-header"><div className="chat-brand-title"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow">PRIVATE MESSAGES</span><h1>الدردشة الخاصة</h1></div></div><div className="community-chat-header-actions"><Link className="ghost-btn small" to="/chat/group">الدردشة العامة</Link><Link className="primary-btn small chat-back-forum" to="/home"><ArrowLeft size={16}/> الرجوع للمنتدى</Link></div></header>
+  <header className="chat-header"><div className="chat-brand-title"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow"><Lock size={14}/> PRIVATE MESSAGES</span><h1>الدردشة الخاصة</h1></div></div><div className="community-chat-header-actions"><Link className="ghost-btn small" to="/chat/group"><Globe size={16}/> الدردشة العامة</Link><Link className="primary-btn small chat-back-forum" to="/home"><ArrowLeft size={16}/> الرجوع للمنتدى</Link></div></header>
   {error&&<p className="notice chat-notice" role="alert">{error}</p>}{notice&&<p className="success-note">{notice}</p>}
   {loading?<div className="panel empty">جارٍ تهيئة جهاز الدردشة…</div>:<section className="chat-layout">
    <aside className="panel chat-sidebar"><Link className="chat-person chat-pinned-group" to="/chat/group"><span className="avatar"><Globe size={20}/></span><span><strong>الدردشة العامة</strong><small>مثبّتة · جميع أعضاء المنتدى</small></span><b><Pin size={15}/></b></Link><div className="chat-encryption-note"><strong><ShieldCheck size={17}/> تشفير على الجهاز</strong><small>تُشفّر الرسائل والمرفقات قبل الإرسال. الصور والصوت محفوظة داخل الرسالة المشفّرة.</small></div>
