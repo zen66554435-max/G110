@@ -1434,3 +1434,62 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .zd-reel-loading>button{padding:10px 18px;border:1px solid #36baff;border-radius:10px;background:linear-gradient(120deg,#0059a4,#008cff);color:#fff;font-weight:800;box-shadow:0 0 20px #008cff35}
 .zd-reel-shade{z-index:2}.zd-reel-info{z-index:3}.zd-reel-actions{z-index:4}
 @media(prefers-reduced-motion:no-preference){.zd-reel-loading-track>span{animation:zd-reel-buffer-glow 1.5s ease-in-out infinite alternate}@keyframes zd-reel-buffer-glow{to{filter:brightness(1.35)}}}
+
+
+/* Unified Lucide outline system — ZERO DAY */
+.forum-shell svg,.chat-shell svg,.community-chat-shell svg,.za-shell svg{
+  flex:0 0 auto;
+  stroke-width:1.9;
+}
+.section-menu a,.sidebar a{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.section-menu a svg,.sidebar a svg{
+  width:19px;
+  height:19px;
+  color:#94a3b8;
+  transition:color .18s ease,filter .18s ease;
+}
+.section-menu a:hover svg,.sidebar a:hover svg,
+.section-menu a:focus-visible svg,.sidebar a:focus-visible svg{
+  color:#38bdf8;
+  filter:drop-shadow(0 0 5px #38bdf855);
+}
+.top-actions .icon-btn,.composer-tools button,
+.chat-compose-tools button,.zd-message-tools button,
+.zd-group-compose button,.za-header a,.za-secure{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+}
+.composer-tools button svg,.chat-compose-tools button svg,
+.zd-message-tools button svg,.zd-group-compose button svg{
+  width:16px;
+  height:16px;
+  stroke-width:1.9;
+}
+.composer textarea,.admin-content-edit textarea{
+  direction:rtl;
+  text-align:start;
+  tab-size:4;
+}
+.zd-recording-dot{
+  display:inline-block;
+  width:8px;
+  height:8px;
+  margin-inline-end:5px;
+  border-radius:50%;
+  background:#fb7185;
+  box-shadow:0 0 0 4px #fb718522,0 0 10px #fb7185;
+  vertical-align:middle;
+  animation:zd-recording-pulse 1.2s ease-in-out infinite;
+}
+@keyframes zd-recording-pulse{
+  50%{opacity:.45;box-shadow:0 0 0 7px #fb718510,0 0 4px #fb7185}
+}
+@media(prefers-reduced-motion:reduce){
+  .zd-recording-dot{animation:none}
+}
