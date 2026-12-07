@@ -1422,3 +1422,14 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
  .za-layout.za-layout-chat-open .za-message-menu{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  .za-layout.za-layout-chat-open .za-message-reactions{grid-template-columns:repeat(7,minmax(0,1fr))!important}
 }
+
+
+/* Reels: visible media loading, buffering and retry states */
+.zd-reel-loading{position:absolute;z-index:1;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:24px;background:radial-gradient(ellipse at center,#071b2bdc 0%,#02070dcf 72%);color:#e8f7ff;text-align:center;pointer-events:auto}
+.zd-reel-loading>b{font-size:14px;text-shadow:0 2px 12px #000}
+.zd-reel-loading-track{width:min(230px,62%);height:7px;overflow:hidden;border-radius:99px;background:#29445a;box-shadow:0 0 14px #008cff25}
+.zd-reel-loading-track>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0076d7,#43d5ff);box-shadow:0 0 12px #008cff;transition:width .25s ease}
+.zd-reel-loading>small{font-size:11px;color:#a9dfff;font-variant-numeric:tabular-nums}
+.zd-reel-loading>button{padding:10px 18px;border:1px solid #36baff;border-radius:10px;background:linear-gradient(120deg,#0059a4,#008cff);color:#fff;font-weight:800;box-shadow:0 0 20px #008cff35}
+.zd-reel-shade{z-index:2}.zd-reel-info{z-index:3}.zd-reel-actions{z-index:4}
+@media(prefers-reduced-motion:no-preference){.zd-reel-loading-track>span{animation:zd-reel-buffer-glow 1.5s ease-in-out infinite alternate}@keyframes zd-reel-buffer-glow{to{filter:brightness(1.35)}}}
