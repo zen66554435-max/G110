@@ -1,7 +1,7 @@
 import { useCallback,useEffect,useMemo,useRef,useState,type FormEvent } from "react";
 import { Link,useNavigate,useSearchParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
-import { Globe, Pin, ShieldCheck, ArrowLeft, Expand, Minimize2, Mic, Paperclip, Send, X, Search, MessageCircle, Lock, CheckCheck } from "lucide-react";
+import { Globe, Pin, ShieldCheck, ArrowLeft, Expand, Minimize2, Mic, Paperclip, Send, X } from "lucide-react";
 import { decryptDirectMessage,encryptDirectMessage,getOrCreateIdentity,getProtocolVersion } from "../lib/chat-crypto";
 
 type Person={id:string;username:string;display_name:string;avatar_url:string|null;status:string};
