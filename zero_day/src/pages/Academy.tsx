@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Globe, Terminal, Code2, ShieldCheck, Search, FlaskConical, BookOpen, CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
+import { Globe, Terminal, Code2, ShieldCheck, Search, FlaskConical, BookOpen, CheckCircle2, ArrowRight, ArrowLeft, ShieldCheck } from "lucide-react";
 
 type Lesson = { title:string; goal:string; explain:string; example:string; practice:string; question:string; answer:string };
 type Course = { id:string; title:string; level:"مبتدئ"|"متوسط"|"متقدم"; category:string; description:string; icon:string; lessons:Lesson[] };
@@ -96,7 +96,7 @@ export default function Academy(){
    <div className="academy-grid">{visible.map(course=><article className="academy-course panel" key={course.id}><div className="academy-course-top"><span className="academy-course-icon"><CourseIcon id={course.id} size={24}/></span><span className={"academy-level "+(course.level==="مبتدئ"?"beginner":course.level==="متوسط"?"intermediate":"advanced")}>{course.level}</span></div><span className="eyebrow">{course.category}</span><h3>{course.title}</h3><p>{course.description}</p><div className="academy-course-meta"><span><BookOpen size={14}/> {course.lessons.length} دروس مشروحة</span><span><CheckCircle2 size={14}/> {course.lessons.filter((_,i)=>completed.includes(course.id+":"+i)).length} مكتمل</span></div><button type="button" className="primary-btn academy-expand" onClick={()=>{setSelectedCourse(course.id);setSelectedLesson(0);setShowAnswer(false);}}>ابدأ الدروس <ArrowLeft size={15}/></button></article>)}</div>
    {visible.length===0&&<div className="panel empty">ما لقينا مسارات تطابق بحثك.</div>}
   </section>}
-  <section className="academy-note panel"><div><span className="eyebrow">PRACTICE RESPONSIBLY</span><h2>المعرفة تبدأ بالتعلّم المسؤول</h2><p>التطبيقات العملية يجب أن تكون على مختبرات محلية أو منصات تدريبية أو أنظمة لديك تصريح صريح لاختبارها. لا تختبر أنظمة الآخرين دون إذن.</p></div><span className="academy-note-icon">⌘</span></section>
+  <section className="academy-note panel"><div><span className="eyebrow">PRACTICE RESPONSIBLY</span><h2>المعرفة تبدأ بالتعلّم المسؤول</h2><p>التطبيقات العملية يجب أن تكون على مختبرات محلية أو منصات تدريبية أو أنظمة لديك تصريح صريح لاختبارها. لا تختبر أنظمة الآخرين دون إذن.</p></div><span className="academy-note-icon"><ShieldCheck size={23}/></span></section>
   <footer className="academy-footer">ZERO DAY ACADEMY <span>تعلم · طبّق · احمِ</span></footer>
  </main>;
 }
