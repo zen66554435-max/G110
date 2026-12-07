@@ -1188,3 +1188,22 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .store-gift-notification{display:grid;gap:7px;min-width:0;flex:1;padding:8px 2px}
 .store-gift-notification p{margin:0;overflow-wrap:anywhere}
 .store-gift-notification .primary-btn{justify-self:start}
+
+
+/* 2030 animated full-message chat themes: distinct palettes, not border-only frames */
+.zd-group-message.zd-chat-frame-cyber-blue .zd-message-bubble{color:#eafff8;border:1px solid #43f0c5;background:linear-gradient(125deg,#063b3a 0%,#075b63 28%,#07334e 58%,#0b6654 82%,#063b3a 100%);background-size:260% 260%;animation:zdCyberFlow 9s ease-in-out infinite;box-shadow:0 0 0 1px #43f0c533,0 8px 28px #00d6b333,inset 0 0 28px #53ffcb22}
+.zd-group-message.zd-chat-frame-violet-pulse .zd-message-bubble{color:#fff2ff;border:1px solid #e0a5ff;background:linear-gradient(130deg,#32104f 0%,#64258a 28%,#35135e 58%,#8b347f 82%,#32104f 100%);background-size:260% 260%;animation:zdVioletFlow 8s ease-in-out infinite;box-shadow:0 0 0 1px #d58cff33,0 8px 30px #a83cff44,inset 0 0 30px #ff9be522}
+.zd-group-message.zd-chat-frame-royal-gold .zd-message-bubble{color:#fff8e8;border:1px solid #f4cc70;background:linear-gradient(130deg,#49300c 0%,#80551a 26%,#39240b 55%,#a46b1c 82%,#49300c 100%);background-size:260% 260%;animation:zdGoldFlow 10s ease-in-out infinite;box-shadow:0 0 0 1px #f6d47733,0 8px 30px #c98c2844,inset 0 0 28px #ffe6a522}
+@keyframes zdCyberFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes zdVioletFlow{0%,100%{background-position:100% 0%}50%{background-position:0% 100%}}
+@keyframes zdGoldFlow{0%,100%{background-position:0% 100%}50%{background-position:100% 0%}}
+.store-category-group{display:grid;gap:10px;min-width:0}
+.store-category-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:10px 4px;border-bottom:1px solid #24415f}
+.store-category-heading h2{margin:0;font-size:1rem;color:#dff2ff}.store-category-heading span{color:#8baac4;font-size:.76rem}
+.chat-frame-shop-intro{border-color:#3b688c;background:linear-gradient(120deg,#071a2b,#10132b)}
+.chat-frame-store-preview{width:100%;min-height:105px;padding:12px;border-radius:15px;display:flex;flex-direction:column;justify-content:center;gap:8px;overflow:hidden;text-align:right;box-shadow:inset 0 0 22px #ffffff12}
+.chat-frame-store-preview strong{font-size:.95rem}.chat-frame-store-preview span{font-size:.76rem;line-height:1.6}.chat-frame-store-preview small{font-size:.65rem;opacity:.8;text-align:left}
+.chat-frame-preview-cyber-blue{color:#eafff8;border:1px solid #43f0c5;background:linear-gradient(125deg,#063b3a,#075b63,#07334e,#0b6654);background-size:240% 240%;animation:zdCyberFlow 9s ease-in-out infinite}
+.chat-frame-preview-violet-pulse{color:#fff2ff;border:1px solid #e0a5ff;background:linear-gradient(130deg,#32104f,#64258a,#35135e,#8b347f);background-size:240% 240%;animation:zdVioletFlow 8s ease-in-out infinite}
+.chat-frame-preview-royal-gold{color:#fff8e8;border:1px solid #f4cc70;background:linear-gradient(130deg,#49300c,#80551a,#39240b,#a46b1c);background-size:240% 240%;animation:zdGoldFlow 10s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.zd-group-message.zd-chat-frame-cyber-blue .zd-message-bubble,.zd-group-message.zd-chat-frame-violet-pulse .zd-message-bubble,.zd-group-message.zd-chat-frame-royal-gold .zd-message-bubble,.chat-frame-store-preview{animation:none!important}}
