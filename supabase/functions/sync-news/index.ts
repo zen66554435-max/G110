@@ -53,7 +53,7 @@ function imageValue(item: Record<string, unknown>) {
     const html = typeof value === "string" ? value :
       value && typeof value === "object" && "#text" in value
         ? String((value as Record<string, unknown>)["#text"] ?? "") : "";
-    const match = html.match(/<img\\b[^>]*?\\bsrc\\s*=\\s*["']([^"']+)["']/i);
+    const match = html.match(/<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']/i);
     const candidate = match?.[1]?.replace(/&amp;/g, "&").trim() || "";
     if (/^https:\/\//i.test(candidate)) return candidate;
   }
