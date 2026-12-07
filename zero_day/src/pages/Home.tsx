@@ -224,35 +224,50 @@ export default function Home() {
   },[pendingNotificationTarget,posts,comments]);
 
   function handleEditorKeyDown(target:"new"|"edit",e:ReactKeyboardEvent<HTMLTextAreaElement>){
-    const field=e.currentTarget;const value=target==="new"?body:editingPostBody;
+    const field=e.currentTarget;
+    const value=target==="new"?body:editingPostBody;
     const start=field.selectionStart,end=field.selectionEnd;
     if(start!==end)return;
     const lineStart=value.lastIndexOf("\n",start-1)+1;
-    const line=value.slice(lineStart,start);
-    const numbered=line.match(/^(\s*)(\d+)\.(\s*)(.*)$/);
+    const lineEndIndex=value.indexOf("\n",start);
+    const lineEnd=lineEndIndex<0?value.length:lineEndIndex;
+    const line=value.slice(lineStart,lineEnd);
     const update=(next:string,caret:number)=>{
       if(target==="new")setBody(next);else setEditingPostBody(next);
       window.requestAnimationFrame(()=>{field.focus();field.setSelectionRange(caret,caret);});
     };
-    if(e.key===" "&&/^(\s*)\d+\.$/.test(line)){
+    const numbered=line.match(/^(\s*)([0-9٠-٩۰-۹]+)\.[ \t]+(.*)$/);
+    const toAscii=(digits:string)=>digits.replace(/[٠-٩۰-۹]/g,char=>{
+      const code=char.charCodeAt(0);
+      return String(code>=0x06f0?code-0x06f0:code-0x0660);
+    });
+    const fromArabic=(digits:string,source:string)=>/[٠-٩]/.test(source)?digits.replace(/[0-9]/g,char=>String.fromCharCode(0x0660+Number(char))):/[۰-۹]/.test(source)?digits.replace(/[0-9]/g,char=>String.fromCharCode(0x06f0+Number(char))):digits;
+    // Convert "1." (or Arabic-Indic digits) into an indented numbered item on Space.
+    if(e.key===" "&&/^[ \t]*[0-9٠-٩۰-۹]+\.$/.test(line)&&start===lineEnd){
       e.preventDefault();
       const next=value.slice(0,start)+"    "+value.slice(end);
       update(next,start+4);
       return;
     }
-    if(e.key==="Enter"&&numbered){
+    // Continue numbering when Enter is pressed at the end of a numbered item.
+    if(e.key==="Enter"&&numbered&&start===lineEnd){
       e.preventDefault();
-      const indent=numbered[1]||"",number=Number(numbered[2]),content=numbered[4]||"";
+      const indent=numbered[1]||"";
+      const sourceNumber=numbered[2];
+      const content=numbered[3]||"";
       if(!content.trim()){
-        const next=value.slice(0,lineStart)+value.slice(start);
+        // A second Enter on an empty numbered item exits the list.
+        const next=value.slice(0,lineStart)+value.slice(lineEnd);
         update(next,lineStart);
         return;
       }
-      const marker="\n"+indent+String(number+1)+".    ";
+      const nextNumber=fromArabic(String(Number(toAscii(sourceNumber))+1),sourceNumber);
+      const marker="\n"+indent+nextNumber+".    ";
       const next=value.slice(0,start)+marker+value.slice(end);
       update(next,start+marker.length);
     }
   }
+
   async function publish(e:FormEvent){
     e.preventDefault();if(!body.trim()||!user)return;
     const allowed=["image/jpeg","image/png","image/webp","video/mp4","application/pdf"];
