@@ -1311,3 +1311,5 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .zero-app-admin-request>div{display:flex;gap:8px;margin-top:10px}
 .zero-app-admin-request>div button{min-width:82px}
 .zero-app-admin-request .danger-btn{background:linear-gradient(120deg,#8b2441,#bd3656);border:1px solid #df6680;color:#fff}
+
+.za-message-reactions,.za-composer-emojis{max-height:230px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2879aa #071a2b}
