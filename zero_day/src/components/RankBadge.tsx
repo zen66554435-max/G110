@@ -1,3 +1,6 @@
+import React from "react";
+import { Award, CircleDot, Crown, Gem, Shield, ShieldCheck, Star } from "lucide-react";
+
 type Rank = {id:string;slug:string;name_ar:string;name_en?:string;color:string;frame_style:string;icon:string;animated:boolean;priority:number;html_template?:string};
 const ALLOWED_TAGS=new Set(["SPAN","B","STRONG","I","EM","SMALL","BR","CODE","U"]);
 const ALLOWED_STYLES=new Set(["color","background-color","border-color","border-radius","padding","font-weight","font-size","letter-spacing","text-shadow"]);
@@ -14,7 +17,18 @@ function safeRankHtml(source:string){
  }).join("");
  return clean(doc.body);
 }
-const rankIcon=(rank:Rank)=>{\n const key=(rank.slug+" "+rank.icon+" "+rank.name_en).toLowerCase();\n if(/admin|مدير|إدارة/.test(key))return Crown;\n if(/legend|أسطورة/.test(key))return Crown;\n if(/expert|خبير/.test(key))return Gem;\n if(/pro|محترف/.test(key))return ShieldCheck;\n if(/active|نشط/.test(key))return Star;\n if(/beginner|مبتدئ/.test(key))return CircleDot;\n if(/shield|حماية|أمن/.test(key))return Shield;\n return Award;\n};\nexport default function RankBadge({rank}:{rank:Rank|null|undefined}){
+const rankIcon=(rank:Rank)=>{
+ const key=(rank.slug+" "+rank.icon+" "+(rank.name_en||"")).toLowerCase();
+ if(/admin|مدير|إدارة/.test(key))return Crown;
+ if(/legend|أسطورة/.test(key))return Crown;
+ if(/expert|خبير/.test(key))return Gem;
+ if(/pro|محترف/.test(key))return ShieldCheck;
+ if(/active|نشط/.test(key))return Star;
+ if(/beginner|مبتدئ/.test(key))return CircleDot;
+ if(/shield|حماية|أمن/.test(key))return Shield;
+ return Award;
+};
+export default function RankBadge({rank}:{rank:Rank|null|undefined}){
  if(!rank)return null;
  const template=rank.html_template?.trim();
  return <span className={"rank-badge rank-"+rank.frame_style+(rank.animated?" rank-animated":"")+(template?" rank-custom-html":"")} style={{"--rank-color":rank.color} as React.CSSProperties} title={rank.name_ar}>
