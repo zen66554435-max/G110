@@ -1159,3 +1159,14 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .notification-open-target{flex:1;min-width:0;padding:4px 8px;border:0;background:transparent;color:inherit;text-align:start;cursor:pointer;border-radius:9px}
 .notification-open-target:hover,.notification-open-target:focus-visible{background:#008cff18;outline:1px solid #008cff66}
 .notification-target-highlight{outline:2px solid #38bdf8!important;outline-offset:4px;box-shadow:0 0 24px #008cff55!important;transition:outline-color .2s,box-shadow .2s}
+
+
+/* Keep intentional blank lines and align ordered/unordered post lists consistently */
+.long-text>.post-text-empty{display:block;min-height:1.25em;height:1.25em;margin:0!important;padding:0;line-height:1.25}
+.long-text>.post-list-line{display:flex;align-items:flex-start;gap:9px;margin:0!important;padding:0;line-height:1.72;white-space:pre-wrap;overflow-wrap:anywhere}
+.long-text>.post-list-line>span:first-child{flex:0 0 auto;min-width:1.4em;color:var(--cyan);font-weight:900;text-align:start}
+.long-text>.post-list-line>.post-list-content{flex:1 1 auto;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.long-text>.post-numbered-line>span:first-child{min-width:2.1em;text-align:end}
+.notification-item{display:flex;align-items:center;gap:6px;min-width:0}
+.notification-open-target{display:block;width:100%;min-height:48px;min-width:0;padding:8px 10px;text-align:start;overflow-wrap:anywhere}
+.notification-open-target strong,.notification-open-target p{display:block;overflow-wrap:anywhere}
