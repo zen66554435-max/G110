@@ -20,7 +20,8 @@ export default function Reels(){
    ]);
    if(r.error){setError(r.error.message);return;}setItems((r.data??[]) as unknown as Reel[]);if(!l.error)setLikes(l.data??[]);if(!p.error)setReposts(p.data??[]);if(!c.error)setComments((c.data??[]) as unknown as Comment[]);
  },[navigate]);
- useEffect(()=>{void load()},[load]);\n useEffect(()=>()=>{if(previewUrl)URL.revokeObjectURL(previewUrl)},[previewUrl]);
+ useEffect(()=>{void load()},[load]);
+ useEffect(()=>()=>{if(previewUrl)URL.revokeObjectURL(previewUrl)},[previewUrl]);
  useEffect(()=>{const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{const el=entry.target as HTMLVideoElement;if(entry.isIntersecting&&entry.intersectionRatio>.7){void el.play().catch(()=>{});}else el.pause()}),{threshold:[.2,.7]});
    Object.values(videoRefs.current).forEach(el=>{if(el)observer.observe(el)});return()=>observer.disconnect()},[items]);
  async function publish(e:FormEvent){e.preventDefault();if(!uid||!file)return;
