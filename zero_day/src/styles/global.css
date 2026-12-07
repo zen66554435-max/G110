@@ -1275,3 +1275,5 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .za-unread{margin-right:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;background:#00a4ee;color:#00192b;font-style:normal;font-size:10px;font-weight:900;box-shadow:0 0 12px #008cff55}
 
 .za-reply-quote{margin:0 0 7px;padding:7px 10px;border-right:2px solid #38bfff;background:#071b2b;border-radius:7px;color:#8fcaf0;font-size:11px}.za-replying{position:absolute;bottom:68px;right:20px;padding:5px 10px;border-radius:8px;background:#12334d;color:#a9ddfa;font-size:10px}.za-replying button{border:0;background:none;color:white}
+
+.za-sent{color:#7f9db5}.za-read{color:#35d5ff;filter:drop-shadow(0 0 4px #008cff80)}
