@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Globe, Terminal, Code2, ShieldCheck, Search, FlaskConical, BookOpen, CheckCircle2, ArrowRight, ArrowLeft, ShieldCheck } from "lucide-react";
+import { Globe, Terminal, Code2, ShieldCheck, Search, FlaskConical, BookOpen, CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
 
 type Lesson = { title:string; goal:string; explain:string; example:string; practice:string; question:string; answer:string };
 type Course = { id:string; title:string; level:"مبتدئ"|"متوسط"|"متقدم"; category:string; description:string; icon:string; lessons:Lesson[] };
