@@ -1497,3 +1497,16 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .zd-presence-icon{display:inline-flex!important;align-items:center;justify-content:center;width:18px;height:18px;background:transparent!important;box-shadow:none!important}
 .zd-presence-icon svg{width:13px;height:13px;stroke-width:1.9}
 .zd-message-bubble time svg{display:inline-block;vertical-align:middle;margin-inline-start:4px;stroke-width:1.9}
+
+/* ZERO DAY unified Lucide icon language */
+svg.lucide{width:20px;height:20px;flex:0 0 auto;stroke-width:1.85;color:#94a3b8;transition:color .16s ease,filter .16s ease}
+button svg.lucide,a svg.lucide{color:currentColor}
+button:hover svg.lucide,a:hover svg.lucide{color:#38bdf8}
+button:focus-visible svg.lucide,a:focus-visible svg.lucide{color:#38bdf8}
+.section-menu a,.sidebar a,.za-nav button,.chat-person,.zd-group-header-actions a,.zd-group-header-actions button{color:#cbd5e1;transition:color .16s ease,background .16s ease,border-color .16s ease}
+.section-menu a:hover,.sidebar a:hover,.za-nav button:hover,.chat-person:hover,.zd-group-header-actions a:hover,.zd-group-header-actions button:hover{color:#fff;background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.32)}
+.section-menu a:active,.sidebar a:active,.za-nav button.on,.chat-person.selected{color:#38bdf8}
+.icon-btn svg.lucide,.zd-compose-icon svg.lucide,.za-compose-action svg.lucide{width:19px;height:19px}
+.notification-item svg.lucide,.zd-message-tools svg.lucide,.za-message-menu svg.lucide{width:15px;height:15px}
+.chat-compose-tools svg.lucide,.za-nav svg.lucide{width:19px;height:19px}
+@media(prefers-reduced-motion:reduce){svg.lucide,.section-menu a,.sidebar a,.za-nav button,.chat-person{transition:none}}
