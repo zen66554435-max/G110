@@ -14,10 +14,10 @@ function safeRankHtml(source:string){
  }).join("");
  return clean(doc.body);
 }
-export default function RankBadge({rank}:{rank:Rank|null|undefined}){
+const rankIcon=(rank:Rank)=>{\n const key=(rank.slug+" "+rank.icon+" "+rank.name_en).toLowerCase();\n if(/admin|مدير|إدارة/.test(key))return Crown;\n if(/legend|أسطورة/.test(key))return Crown;\n if(/expert|خبير/.test(key))return Gem;\n if(/pro|محترف/.test(key))return ShieldCheck;\n if(/active|نشط/.test(key))return Star;\n if(/beginner|مبتدئ/.test(key))return CircleDot;\n if(/shield|حماية|أمن/.test(key))return Shield;\n return Award;\n};\nexport default function RankBadge({rank}:{rank:Rank|null|undefined}){
  if(!rank)return null;
  const template=rank.html_template?.trim();
  return <span className={"rank-badge rank-"+rank.frame_style+(rank.animated?" rank-animated":"")+(template?" rank-custom-html":"")} style={{"--rank-color":rank.color} as React.CSSProperties} title={rank.name_ar}>
-  {template?<span className="rank-custom-content" dangerouslySetInnerHTML={{__html:safeRankHtml(template)}}/>:<><span aria-hidden="true">{rank.icon||"✦"}</span><span>{rank.name_ar}</span></>}
+  {template?<span className="rank-custom-content" dangerouslySetInnerHTML={{__html:safeRankHtml(template)}}/>:<><span className="rank-icon" aria-hidden="true">{React.createElement(rankIcon(rank),{size:14,strokeWidth:1.9})}</span><span>{rank.name_ar}</span></>}
  </span>;
 }
