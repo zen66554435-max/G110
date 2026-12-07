@@ -1267,3 +1267,5 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .za-status-list article b{color:#cdeeff;font-size:12px}
 .za-status-list article p{font-size:13px;line-height:1.7;white-space:pre-wrap}
 .za-status-list article small{font-size:9px;color:#7898b4}
+
+.za-countdown{display:block;color:#6fd4ff;font-size:11px;margin:10px 0}.za-return{display:block;margin-top:14px;color:#72cfff;font-size:11px}.za-resend{margin-top:10px;background:transparent!important;color:#79d2ff!important;border:1px solid #28618b!important}
