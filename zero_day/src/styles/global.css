@@ -1277,3 +1277,5 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .za-reply-quote{margin:0 0 7px;padding:7px 10px;border-right:2px solid #38bfff;background:#071b2b;border-radius:7px;color:#8fcaf0;font-size:11px}.za-replying{position:absolute;bottom:68px;right:20px;padding:5px 10px;border-radius:8px;background:#12334d;color:#a9ddfa;font-size:10px}.za-replying button{border:0;background:none;color:white}
 
 .za-sent{color:#7f9db5}.za-read{color:#35d5ff;filter:drop-shadow(0 0 4px #008cff80)}
+
+.za-last-message{max-width:220px;color:#8daac2!important;font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.za-list>button span{flex:1;min-width:0}
