@@ -46,6 +46,17 @@ function imageValue(item: Record<string, unknown>) {
       }
     }
   }
+  // Many publisher feeds embed their lead image inside description/content HTML
+  // instead of using RSS enclosure or Media RSS fields.
+  for (const key of ["content:encoded", "description", "summary", "content"]) {
+    const value = item[key];
+    const html = typeof value === "string" ? value :
+      value && typeof value === "object" && "#text" in value
+        ? String((value as Record<string, unknown>)["#text"] ?? "") : "";
+    const match = html.match(/<img\\b[^>]*?\\bsrc\\s*=\\s*["']([^"']+)["']/i);
+    const candidate = match?.[1]?.replace(/&amp;/g, "&").trim() || "";
+    if (/^https:\/\//i.test(candidate)) return candidate;
+  }
   return null;
 }
 function safeFeedUrl(raw: string) {
