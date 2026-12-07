@@ -1303,3 +1303,11 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .za-pending-request p{font-size:12px;line-height:1.8;color:#a8c9df}
 .za-pending-request p b{color:#75d7ff;direction:ltr;unicode-bidi:embed}
 @media(max-width:800px){.za-message-list article{max-width:84%;padding:7px 10px}.za-message-list article p{font-size:12px}.za-message-reactions{width:min(290px,94%)}}
+
+.zero-app-admin-request{width:100%;padding:12px 14px;border:1px solid #27628a;border-radius:13px;background:linear-gradient(135deg,#0d2c45,#091a2a);text-align:right}
+.zero-app-admin-request>strong{display:block;color:#dff5ff;font-size:13px;margin-bottom:8px}
+.zero-app-admin-request p{margin:5px 0;color:#9bb9cf;font-size:11px;line-height:1.6}
+.zero-app-admin-request p b{color:#7cdbff}
+.zero-app-admin-request>div{display:flex;gap:8px;margin-top:10px}
+.zero-app-admin-request>div button{min-width:82px}
+.zero-app-admin-request .danger-btn{background:linear-gradient(120deg,#8b2441,#bd3656);border:1px solid #df6680;color:#fff}
