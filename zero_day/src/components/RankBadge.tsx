@@ -18,7 +18,7 @@ function safeRankHtml(source:string){
  return clean(doc.body);
 }
 const rankIcon=(rank:Rank)=>{
- const key=(rank.slug+" "+rank.icon+" "+(rank.name_en||"")).toLowerCase();
+ const key=(rank.slug+" "+rank.icon+" "+(rank.name_en||"")+" "+rank.name_ar).toLowerCase();
  if(/admin|مدير|إدارة/.test(key))return Crown;
  if(/legend|أسطورة/.test(key))return Crown;
  if(/expert|خبير/.test(key))return Gem;
