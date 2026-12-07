@@ -1534,3 +1534,34 @@ button:focus-visible svg.lucide,a:focus-visible svg.lucide{color:#38bdf8}
 .tools-page button:hover svg,.cyberhub-shell button:hover svg{
   color:#38bdf8;
 }
+
+/* ZERO DAY unified Lucide icon language */
+:where(button,a,[role="button"],.sidebar,.topbar,.chat-shell,.zd-group-layout,.za) svg{
+  flex:0 0 auto;
+  stroke-width:1.85;
+  color:#94a3b8;
+  transition:color .16s ease,filter .16s ease,transform .16s ease;
+}
+:where(button,a,[role="button"],.sidebar,.topbar,.chat-shell,.zd-group-layout,.za):is(:hover,:focus-visible) svg{
+  color:#38bdf8;
+}
+:where(button,a,[role="button"]):focus-visible{
+  outline:2px solid #38bdf8;
+  outline-offset:2px;
+}
+:where(.sidebar a,.topbar nav a,.chat-person,.za-nav button).active svg,
+:where(.sidebar a,.topbar nav a,.chat-person.selected,.za-nav button.on) svg{
+  color:#38bdf8;
+  filter:drop-shadow(0 0 5px #38bdf866);
+}
+.composer textarea{
+  direction:rtl;
+  text-align:start;
+  line-height:1.9;
+  tab-size:4;
+  white-space:pre-wrap;
+}
+.composer-tools svg,.chat-compose svg,.za-compose svg{width:18px;height:18px}
+@media(prefers-reduced-motion:reduce){
+  :where(button,a,[role="button"],.sidebar,.topbar,.chat-shell,.zd-group-layout,.za) svg{transition:none}
+}
