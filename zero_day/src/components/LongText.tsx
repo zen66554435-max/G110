@@ -15,13 +15,21 @@ function inline(text:string):ReactNode[]{
  if(last<text.length)nodes.push(text.slice(last));
  return nodes;
 }
-function formatted(text:string){
- return text.split("\n").map((line,index)=>{
+
+function formatted(source:string){
+ const lines=source.replace(/\r\n?/g,"\n").split("\n");
+ return lines.map((raw,index)=>{
+  const line=raw.trimStart();
   if(line.startsWith("# "))return <h3 className="post-text-heading" key={index}>{inline(line.slice(2))}</h3>;
-  if(line.startsWith("- "))return <p className="post-list-line" key={index}><span aria-hidden="true">•</span> {inline(line.slice(2))}</p>;
-  return <p className={line.trim()?"post-text-line":"post-text-line post-text-empty"} key={index}>{inline(line)}</p>;
+  const numbered=line.match(/^(\d{1,3}[.)])\s+(.+)$/);
+  if(numbered)return <p className="post-list-line post-numbered-line" key={index}><span aria-hidden="true">{numbered[1]}</span><span className="post-list-content">{inline(numbered[2])}</span></p>;
+  const bullet=line.match(/^[-*•]\s+(.+)$/);
+  if(bullet)return <p className="post-list-line" key={index}><span aria-hidden="true">•</span><span className="post-list-content">{inline(bullet[1])}</span></p>;
+  if(!line.trim())return <div className="post-text-empty" aria-hidden="true" key={index}/>;
+  return <p className="post-text-line" key={index}>{inline(raw)}</p>;
  });
 }
+
 export default function LongText({text,limit=420}:{text:string;limit?:number}){
  const [expanded,setExpanded]=useState(false);
  const value=text.length<=limit||expanded?text:text.slice(0,Math.ceil(text.length/2))+"…";
