@@ -29,7 +29,8 @@ export default function Shop(){
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [draft,setDraft]=useState({slug:"",name_ar:"",description:"",kind:"color" as Item["kind"],rarity:"common" as Item["rarity"],price_points:300,color:"#20BFFF"});
- const [grant,setGrant]=useState({userId:"",amount:500,reason:"مكافأة من الإدارة"});\n const [gift,setGift]=useState({userId:"",itemId:"",reason:"هدية تقديراً لمشاركتك في المجتمع"});
+ const [grant,setGrant]=useState({userId:"",amount:500,reason:"مكافأة من الإدارة"});
+ const [gift,setGift]=useState({userId:"",itemId:"",reason:"هدية تقديراً لمشاركتك في المجتمع"});
 
  const load=useCallback(async(showLoading=true)=>{
   if(showLoading)setLoading(true);setError("");
@@ -65,7 +66,8 @@ export default function Shop(){
  const currentFrame=cosmetics?.equipped_avatar_frame||"none";
  const currentEffect=cosmetics?.equipped_profile_effect||"none";
  const currentColor=cosmetics?.equipped_name_color||"#EAF4FF";
- const currentPostBackground=cosmetics?.equipped_post_background||"none";\n const currentChatFrame=cosmetics?.equipped_chat_frame||"none";
+ const currentPostBackground=cosmetics?.equipped_post_background||"none";
+ const currentChatFrame=cosmetics?.equipped_chat_frame||"none";
  const ownedPostBgIds=useMemo(()=>new Set(purchases.filter(p=>items.find(i=>i.id===p.item_id)?.kind==="post_background").map(p=>p.item_id)),[purchases,items]);
 
  async function buy(item:Item){
@@ -85,7 +87,8 @@ export default function Shop(){
  async function createItem(e:FormEvent){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   const slug=draft.slug.toLowerCase().trim().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
-  const config=draft.kind==="color"?{value:draft.color}:{style:slug};\n  const price=draft.kind==="chat_frame"?10000:draft.price_points;
+  const config=draft.kind==="color"?{value:draft.color}:{style:slug};
+  const price=draft.kind==="chat_frame"?10000:draft.price_points;
   const {error:err}=await getSupabase().from("store_items").insert({slug,name_ar:draft.name_ar.trim(),description:draft.description.trim(),kind:draft.kind,rarity:draft.rarity,price_points:price,config,active:true,sort_order:items.length*10+10});
   if(err)setError(err.message);else{setNotice("تمت إضافة المنتج للمتجر.");setDraft({slug:"",name_ar:"",description:"",kind:"color",rarity:"common",price_points:300,color:"#20BFFF"});await load();}
   setBusy(false);
@@ -117,7 +120,8 @@ export default function Shop(){
   </section>
   <section className="panel store-earn-note"><strong>كيف تجمع النقاط؟</strong><p className="muted tiny">+10 نقاط لكل منشور عام منشور، حتى 3 منشورات يومياً. +2 نقطة لكل تعليق، حتى 5 تعليقات يومياً.</p></section>
   <nav className="store-tabs" aria-label="تصنيفات المتجر">{(Object.keys(kindNames) as Array<keyof typeof kindNames>).map(key=><button type="button" key={key} className={tab===key?"category-chip active":"category-chip"} onClick={()=>setTab(key)}>{kindNames[key]}</button>)}</nav>
-  {tab==="chat_frame"&&<section className="panel post-background-shop-intro"><h2>إطارات الدردشة العامة</h2><p className="muted tiny">ثلاثة إطارات حصرية، سعر كل إطار 10,000 نقطة. تظهر على رسائلك في غرفة الدردشة العامة فقط، ولا تؤثر على الدردشة الخاصة.</p></section>}\n  {tab==="post_background"&&<section className="panel post-background-shop-intro"><h2>خلفيات بطاقة المنشور</h2><p className="muted tiny">اشترِ الخلفية مرة واحدة، ثم ركّبها على جميع بطاقات منشوراتك. السعر ثابت: 3,000 نقطة لكل خلفية.</p></section>}
+  {tab==="chat_frame"&&<section className="panel post-background-shop-intro"><h2>إطارات الدردشة العامة</h2><p className="muted tiny">ثلاثة إطارات حصرية، سعر كل إطار 10,000 نقطة. تظهر على رسائلك في غرفة الدردشة العامة فقط، ولا تؤثر على الدردشة الخاصة.</p></section>}
+  {tab==="post_background"&&<section className="panel post-background-shop-intro"><h2>خلفيات بطاقة المنشور</h2><p className="muted tiny">اشترِ الخلفية مرة واحدة، ثم ركّبها على جميع بطاقات منشوراتك. السعر ثابت: 3,000 نقطة لكل خلفية.</p></section>}
   <section className="store-grid">
    {visibleItems.map(item=>{
     const owned=ownedIds.has(item.id);
@@ -149,7 +153,8 @@ export default function Shop(){
     <label>السعر بالنقاط<input type="number" min="1" max="1000000" required value={draft.price_points} onChange={e=>setDraft(v=>({...v,price_points:Number(e.target.value)}))}/></label>
     <button className="primary-btn small" disabled={busy}>إضافة المنتج</button>
    </form>
-   <form className="admin-form store-grant-form" onSubmit={async e=>{e.preventDefault();setBusy(true);setError("");setNotice("");const {error:err}=await getSupabase().rpc("admin_grant_store_item",{_target_user:gift.userId,_item_id:gift.itemId,_reason:gift.reason});if(err)setError(err.message);else{setNotice("تم إرسال الهدية للعضو. ستظهر له في الإشعارات ويمكنه جمعها مجاناً.");setGift(v=>({...v,userId:"",itemId:""}));}setBusy(false);}}><h3>منح منتج مجاني لعضو</h3><p className="muted tiny">اختر أي منتج متاح، وسيصل للعضو إشعار مع السبب وزر «جمع».</p><label>العضو<select required value={gift.userId} onChange={e=>setGift(v=>({...v,userId:e.target.value}))}><option value="">اختر عضواً</option>{members.map(m=><option key={m.id} value={m.id}>{m.display_name||m.username} (@{m.username})</option>)}</select></label><label>المنتج<select required value={gift.itemId} onChange={e=>setGift(v=>({...v,itemId:e.target.value}))}><option value="">اختر منتجاً من المتجر</option>{items.filter(i=>i.active).map(i=><option key={i.id} value={i.id}>{i.name_ar} · {i.price_points.toLocaleString("ar")} نقطة</option>)}</select></label><label>سبب المنح<input required minLength={3} maxLength={240} value={gift.reason} onChange={e=>setGift(v=>({...v,reason:e.target.value}))}/></label><button className="primary-btn small" disabled={busy||!gift.userId||!gift.itemId}>إرسال هدية مجانية</button></form>\n   <form className="admin-form store-grant-form" onSubmit={grantPoints}><h3>إضافة نقاط لعضو</h3><label>العضو<select required value={grant.userId} onChange={e=>setGrant(v=>({...v,userId:e.target.value}))}><option value="">اختر عضواً</option>{members.map(m=><option key={m.id} value={m.id}>{m.display_name||m.username} (@{m.username})</option>)}</select></label><div className="admin-form-row"><label>عدد النقاط<input type="number" min="1" max="100000" value={grant.amount} onChange={e=>setGrant(v=>({...v,amount:Number(e.target.value)}))}/></label><label>السبب<input value={grant.reason} onChange={e=>setGrant(v=>({...v,reason:e.target.value}))} maxLength={120}/></label></div><button className="ghost-btn small" disabled={busy||!grant.userId}>إضافة النقاط</button></form>
+   <form className="admin-form store-grant-form" onSubmit={async e=>{e.preventDefault();setBusy(true);setError("");setNotice("");const {error:err}=await getSupabase().rpc("admin_grant_store_item",{_target_user:gift.userId,_item_id:gift.itemId,_reason:gift.reason});if(err)setError(err.message);else{setNotice("تم إرسال الهدية للعضو. ستظهر له في الإشعارات ويمكنه جمعها مجاناً.");setGift(v=>({...v,userId:"",itemId:""}));}setBusy(false);}}><h3>منح منتج مجاني لعضو</h3><p className="muted tiny">اختر أي منتج متاح، وسيصل للعضو إشعار مع السبب وزر «جمع».</p><label>العضو<select required value={gift.userId} onChange={e=>setGift(v=>({...v,userId:e.target.value}))}><option value="">اختر عضواً</option>{members.map(m=><option key={m.id} value={m.id}>{m.display_name||m.username} (@{m.username})</option>)}</select></label><label>المنتج<select required value={gift.itemId} onChange={e=>setGift(v=>({...v,itemId:e.target.value}))}><option value="">اختر منتجاً من المتجر</option>{items.filter(i=>i.active).map(i=><option key={i.id} value={i.id}>{i.name_ar} · {i.price_points.toLocaleString("ar")} نقطة</option>)}</select></label><label>سبب المنح<input required minLength={3} maxLength={240} value={gift.reason} onChange={e=>setGift(v=>({...v,reason:e.target.value}))}/></label><button className="primary-btn small" disabled={busy||!gift.userId||!gift.itemId}>إرسال هدية مجانية</button></form>
+   <form className="admin-form store-grant-form" onSubmit={grantPoints}><h3>إضافة نقاط لعضو</h3><label>العضو<select required value={grant.userId} onChange={e=>setGrant(v=>({...v,userId:e.target.value}))}><option value="">اختر عضواً</option>{members.map(m=><option key={m.id} value={m.id}>{m.display_name||m.username} (@{m.username})</option>)}</select></label><div className="admin-form-row"><label>عدد النقاط<input type="number" min="1" max="100000" value={grant.amount} onChange={e=>setGrant(v=>({...v,amount:Number(e.target.value)}))}/></label><label>السبب<input value={grant.reason} onChange={e=>setGrant(v=>({...v,reason:e.target.value}))} maxLength={120}/></label></div><button className="ghost-btn small" disabled={busy||!grant.userId}>إضافة النقاط</button></form>
   </section>}
  </main>;
 }
