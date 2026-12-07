@@ -1493,3 +1493,7 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){
   .zd-recording-dot{animation:none}
 }
+
+.zd-presence-icon{display:inline-flex!important;align-items:center;justify-content:center;width:18px;height:18px;background:transparent!important;box-shadow:none!important}
+.zd-presence-icon svg{width:13px;height:13px;stroke-width:1.9}
+.zd-message-bubble time svg{display:inline-block;vertical-align:middle;margin-inline-start:4px;stroke-width:1.9}
