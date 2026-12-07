@@ -34,7 +34,8 @@ export default function App() {
       <Route path="/tools" element={<Tools />} />
       <Route path="/cases" element={<CasesRoom />} />
       <Route path="/news" element={<News />} />
-      <Route path="/reels" element={<Reels />} />\n      <Route path="/reels/:username" element={<Reels />} />
+      <Route path="/reels" element={<Reels />} />
+      <Route path="/reels/:username" element={<Reels />} />
       <Route path="/profile/:username" element={<Profile />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
