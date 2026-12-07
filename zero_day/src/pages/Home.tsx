@@ -227,15 +227,14 @@ export default function Home() {
     const field=e.currentTarget;const value=target==="new"?body:editingPostBody;
     const start=field.selectionStart,end=field.selectionEnd;
     if(start!==end)return;
-    const lineStart=value.lastIndexOf("\\n",start-1)+1;
+    const lineStart=value.lastIndexOf("\n",start-1)+1;
     const line=value.slice(lineStart,start);
-    const numbered=line.match(/^(\\s*)(\\d+)\\.(\\s*)(.*)$/);
+    const numbered=line.match(/^(\s*)(\d+)\.(\s*)(.*)$/);
     const update=(next:string,caret:number)=>{
       if(target==="new")setBody(next);else setEditingPostBody(next);
       window.requestAnimationFrame(()=>{field.focus();field.setSelectionRange(caret,caret);});
     };
-    // Typing a period followed by Space turns "1." into a properly indented list item.
-    if(e.key===" "&&/^(\\s*)\\d+\\.$/.test(line)){
+    if(e.key===" "&&/^(\s*)\d+\.$/.test(line)){
       e.preventDefault();
       const next=value.slice(0,start)+"    "+value.slice(end);
       update(next,start+4);
@@ -244,13 +243,12 @@ export default function Home() {
     if(e.key==="Enter"&&numbered){
       e.preventDefault();
       const indent=numbered[1]||"",number=Number(numbered[2]),content=numbered[4]||"";
-      // Enter on an empty list item exits the list instead of creating a blank numbered item.
       if(!content.trim()){
         const next=value.slice(0,lineStart)+value.slice(start);
         update(next,lineStart);
         return;
       }
-      const marker="\\n"+indent+String(number+1)+".    ";
+      const marker="\n"+indent+String(number+1)+".    ";
       const next=value.slice(0,start)+marker+value.slice(end);
       update(next,start+marker.length);
     }
