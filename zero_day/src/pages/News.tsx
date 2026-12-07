@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
+import { ArrowRight, Plus, Newspaper } from "lucide-react";
 
 type FeedNews = { id:string; title:string; summary:string; source_name:string; original_url:string; published_at:string|null; image_url:string|null };
 type MemberNews = { id:string; title:string; body:string; image_path:string|null; created_at:string; profiles:{username:string;display_name:string;avatar_url:string|null}|null };
@@ -36,7 +37,7 @@ export default function News() {
   }
   function imageUrl(path:string|null){return path?db.storage.from("community-news-media").getPublicUrl(path).data.publicUrl:null;}
   return <main className="zd-content-page zd-news-page" dir="rtl">
-    <header className="zd-content-header"><Link to="/home" className="zd-back-link">← رجوع</Link><div><span className="zd-eyebrow">ZERO DAY / LIVE DESK</span><h1>الأخبار</h1><p>آخر الأخبار التقنية والأمنية من مصادرها، وأخبار المجتمع</p></div><button className="zd-primary" onClick={()=>setShowForm(v=>!v)}>＋ أضف خبراً</button></header>
+    <header className="zd-content-header"><Link to="/home" className="zd-back-link"><ArrowRight size={16}/> رجوع</Link><div><span className="zd-eyebrow">ZERO DAY / LIVE DESK</span><h1><Newspaper size={23}/> الأخبار</h1><p>آخر الأخبار التقنية والأمنية من مصادرها، وأخبار المجتمع</p></div><button className="zd-primary" onClick={()=>setShowForm(v=>!v)}><Plus size={16}/> أضف خبراً</button></header>
     {error&&<p className="zd-error">{error}</p>}{notice&&<p className="zd-success">{notice}</p>}
     {showForm&&<form className="zd-news-form" onSubmit={submit}><h2>نشر خبر للمراجعة</h2><input required minLength={8} maxLength={180} value={title} onChange={e=>setTitle(e.target.value)} placeholder="عنوان الخبر"/><textarea required minLength={20} maxLength={6000} rows={5} value={body} onChange={e=>setBody(e.target.value)} placeholder="اكتب تفاصيل الخبر ومصدره إن وجد..."/><label className="zd-upload-label">صورة الخبر<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setImage(e.target.files?.[0]??null)}/></label>{image&&<span className="zd-muted">{image.name}</span>}<div className="zd-form-actions"><button className="zd-primary" disabled={busy}>{busy?"جارٍ الإرسال...":"إرسال للمراجعة"}</button><button type="button" className="zd-secondary" onClick={()=>setShowForm(false)}>إلغاء</button></div></form>}
     <section className="zd-news-section"><div className="zd-section-heading"><div><span className="zd-eyebrow">AUTOMATED FEED</span><h2>الأخبار التلقائية</h2></div><span className="zd-live-dot">تتحدث تلقائياً</span></div>
