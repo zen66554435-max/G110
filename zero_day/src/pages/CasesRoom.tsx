@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useMemo,useState,type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
+import { ArrowRight, Scale } from "lucide-react";
 
 type CaseRow={id:string;author_id:string;title:string;category:string;severity:string;details:string;impact:string;evidence_text:string;service_tier:string;status:string;admin_note:string;created_at:string;profiles?:{username?:string;display_name?:string;avatar_url?:string|null}|null};
 type Reply={id:string;case_id:string;author_id:string;body:string;is_official:boolean;created_at:string;profiles?:{username?:string;display_name?:string}|null};
@@ -78,7 +79,7 @@ export default function CasesRoom(){
  }
  const severityClass=(s:string)=>s==="حرجة"?"critical":s==="عالية"?"high":s==="متوسطة"?"medium":"low";
  return <main className="cases-page" dir="rtl">
-  <header className="cases-top"><Link to="/home">← العودة للمنتدى</Link><Link to="/store">متجر النقاط</Link></header>
+  <header className="cases-top"><Link to="/home"><ArrowRight size={16}/> العودة للمنتدى</Link><Link to="/store">متجر النقاط</Link></header>
   <section className="cases-hero panel"><div><span className="eyebrow">ZERO DAY • COMMUNITY CASES</span><h1>غرفة <b>حلّ القضايا</b></h1><p>اعرض مشكلتك الإلكترونية، وستُنشر مباشرة ليشارك المجتمع في تحليلها واقتراح الحلول. بعد إنجاز العمل تُحدَّد الأتعاب بالتواصل الخاص مع الإدارة.</p><button className="primary-btn" onClick={()=>{setShowForm(v=>!v);setSelected(null);}}>{showForm?"إغلاق النموذج":"＋ قدّم قضيتك"}</button></div><div className="cases-emblem">CASE<br/><strong>ROOM</strong><small>COMMUNITY</small></div></section>
   <div className="cases-stats"><div className="panel"><strong>{cases.filter(c=>["approved","pending","in_progress","resolved"].includes(c.status)).length}</strong><span>قضايا منشورة</span></div><div className="panel"><strong>{cases.filter(c=>c.author_id===userId).length}</strong><span>قضاياك</span></div><div className="panel"><strong>{cases.filter(c=>c.status==="resolved").length}</strong><span>قضايا تم حلها</span></div></div>
   {message&&<div className="cases-message" role="status">{message}</div>}
