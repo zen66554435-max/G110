@@ -1279,3 +1279,5 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .za-sent{color:#7f9db5}.za-read{color:#35d5ff;filter:drop-shadow(0 0 4px #008cff80)}
 
 .za-last-message{max-width:220px;color:#8daac2!important;font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.za-list>button span{flex:1;min-width:0}
+
+.za-info-modal{position:relative;width:min(420px,100%);padding:28px;border:1px solid #2879aa;border-radius:20px;background:linear-gradient(145deg,#0c2740,#071522);text-align:center;box-shadow:0 22px 70px #000b}.za-info-modal h2{font-size:17px}.za-info-modal p{color:#70cfff;font-size:13px}.za-info-modal small{display:block;color:#8aa9c2;margin:12px 0 20px}.za-info-modal>button:last-child{border:0;border-radius:10px;padding:10px 25px;background:#087fd2;color:#fff}
