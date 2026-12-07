@@ -1565,3 +1565,8 @@ button:focus-visible svg.lucide,a:focus-visible svg.lucide{color:#38bdf8}
 @media(prefers-reduced-motion:reduce){
   :where(button,a,[role="button"],.sidebar,.topbar,.chat-shell,.zd-group-layout,.za) svg{transition:none}
 }
+
+.notification-kind-icon{display:grid;place-items:center;align-self:flex-start;flex:0 0 34px;width:34px;height:34px;border:1px solid rgba(56,189,248,.2);border-radius:11px;background:rgba(56,189,248,.08);color:#38bdf8}
+.notification-kind-icon svg.lucide{width:17px;height:17px;color:currentColor}
+.rank-icon{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.rank-icon svg.lucide{width:14px;height:14px;color:currentColor}
