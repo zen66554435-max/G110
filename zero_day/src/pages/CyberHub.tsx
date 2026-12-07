@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Bot, Globe, Maximize2, Minimize2, Wifi, WifiOff, LoaderCircle, Map, Info, RefreshCw, Send } from "lucide-react";
+import { Bot, Globe, Maximize2, Minimize2, Wifi, WifiOff, LoaderCircle, Map, Info, RefreshCw, Send, ExternalLink } from "lucide-react";
 
 const API = "https://zero-day-cyber-hub.zen66554435.workers.dev";
 type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -163,7 +163,7 @@ export default function CyberHub() {
       <div className="cyberintel-list">{filteredCves.map(cve => <article className="cyberintel-card" key={cve.id}>
         <div className="cyberintel-card-head"><a href={"https://nvd.nist.gov/vuln/detail/" + encodeURIComponent(cve.id)} target="_blank" rel="noreferrer">{cve.id}</a><span className={"cyberintel-severity " + severityClass(cve.severity)}>{cve.severity}{cve.score !== null ? " · " + cve.score : ""}</span></div>
         <p>{cve.description || "لا يوجد وصف متاح."}</p>
-        <div className="cyberintel-card-foot"><span>النشر: {cve.published ? new Date(cve.published).toLocaleDateString("ar") : "غير متاح"}</span>{cve.references?.[0] && <a href={cve.references[0]} target="_blank" rel="noreferrer">مرجع إضافي ↗</a>}</div>
+        <div className="cyberintel-card-foot"><span>النشر: {cve.published ? new Date(cve.published).toLocaleDateString("ar") : "غير متاح"}</span>{cve.references?.[0] && <a href={cve.references[0]} target="_blank" rel="noreferrer"><ExternalLink size={14}/> مرجع إضافي</a>}</div>
       </article>)}</div>
       <small className="muted">المعلومات للتوعية والفرز الأولي وليست توصية بتطبيق استغلال. تحقق من تفاصيل الثغرة وتأثيرها على إصداراتك من المصدر الرسمي.</small>
     </section>}
