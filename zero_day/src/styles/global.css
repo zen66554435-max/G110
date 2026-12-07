@@ -1313,3 +1313,29 @@ button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .zero-app-admin-request .danger-btn{background:linear-gradient(120deg,#8b2441,#bd3656);border:1px solid #df6680;color:#fff}
 
 .za-message-reactions,.za-composer-emojis{max-height:230px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2879aa #071a2b}
+
+/* Zero App: take over the full device viewport while a direct or group chat is open */
+.za-layout.za-layout-chat-open{
+ position:fixed!important;inset:0!important;z-index:10050!important;
+ width:100vw!important;max-width:none!important;height:100dvh!important;min-height:0!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;
+ overflow:hidden!important;background:#06111d!important;box-shadow:none!important;
+}
+.za-layout.za-layout-chat-open>.za-side{display:none!important}
+.za-layout.za-layout-chat-open>.za-content{
+ width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;
+ padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.za-layout.za-layout-chat-open .za-chat{width:100%;height:100%;min-height:0}
+.za-layout.za-layout-chat-open .za-chat>header{padding-inline:max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-left))}
+.za-layout.za-layout-chat-open .za-back-chat{flex:0 0 auto;display:grid;place-items:center;width:42px;height:42px}
+.za-layout.za-layout-chat-open .za-message-list{min-height:0;overscroll-behavior:contain}
+.za-layout.za-layout-chat-open .za-compose{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+@media(max-width:800px){
+ .za-layout.za-layout-chat-open{height:100dvh!important}
+ .za-layout.za-layout-chat-open .za-chat>header{height:58px;flex-basis:58px}
+ .za-layout.za-layout-chat-open .za-compose{gap:6px;padding-inline:9px}
+ .za-layout.za-layout-chat-open .za-compose button{width:38px;height:38px;flex:0 0 38px}
+ .za-layout.za-layout-chat-open .za-compose input{min-width:0;padding:10px 9px}
+}
