@@ -444,7 +444,7 @@ export default function Home() {
     setShowNotifications(false);
     if(item.kind==="admin_announcement"){
       const target=typeof item.payload?.target_path==="string"?item.payload.target_path:"/home";
-      const allowed=["/home","/home?compose=1","/store","/academy","/cyber-hub","/tools","/cases","/news","/reels","/zero-app","/chat/group","/members","/challenges","/zero-courses"];
+      const allowed=["/home","/home?compose=1","/store","/academy","/zero-day-courses","/challenges","/cyber-hub","/tools","/cases","/news","/reels","/zero-app","/chat/group","/members","/challenges","/zero-courses"];
       navigate(allowed.includes(target)?target:"/home");return;
     }
     if(item.kind==="direct_message"){navigate("/chat?conversation="+encodeURIComponent(item.entity_id));return;}
