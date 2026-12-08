@@ -1623,3 +1623,5 @@ button:focus-visible svg.lucide,a:focus-visible svg.lucide{color:#38bdf8}
 @media(max-width:560px){.zero-courses{padding:12px}.zc-header nav{display:none}.zc-hero{padding:20px}.zc-orbit{display:none}.zc-lesson-list{grid-template-columns:1fr}.zc-content{padding:16px}.zc-lesson-actions{flex-wrap:wrap}.zc-lesson-actions>div{order:3;width:100%;justify-content:center}.zc-next{font-size:.8rem}}
 
 /* Course progress indicator and challenge sequence are intentionally responsive. */
+
+.challenge-count-wrap{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
