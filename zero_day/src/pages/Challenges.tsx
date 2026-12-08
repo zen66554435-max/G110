@@ -53,8 +53,9 @@ export default function Challenges(){
  },[]);
  useEffect(()=>{void load();},[load]);
 
- const visible=useMemo(()=>challenges.filter(c=>c.status==="published"&&(category==="all"||c.category===category)),[challenges,category]);
  const solvedIds=new Set(submissions.filter(s=>s.is_correct).map(s=>s.challenge_id));
+ const nextSequence=useMemo(()=>challenges.filter(c=>c.status==="published"&&!solvedIds.has(c.id)).reduce((min,c)=>Math.min(min,c.sequence_no||999999),999999),[challenges,submissions]);
+ const visible=useMemo(()=>challenges.filter(c=>c.status==="published"&&(solvedIds.has(c.id)||(c.sequence_no||999999)<=nextSequence)&&(category==="all"||c.category===category)),[challenges,category,submissions,nextSequence]);
  const myPoints=submissions.reduce((sum,s)=>sum+s.points_awarded,0);
  const totalAttempts=submissions.length;
 
@@ -115,12 +116,12 @@ export default function Challenges(){
    <label>وصف مختصر<textarea required minLength={10} maxLength={1000} rows={2} value={draft.description} onChange={e=>setDraft(v=>({...v,description:e.target.value}))}/></label>
    <label>التعليمات وبيانات التحدي<textarea required minLength={10} maxLength={5000} rows={6} value={draft.instructions} onChange={e=>setDraft(v=>({...v,instructions:e.target.value}))}/></label>
    <label>التلميحات (كل تلميح في سطر)<textarea rows={3} value={draft.hints} onChange={e=>setDraft(v=>({...v,hints:e.target.value}))}/></label>
-   <div className="challenge-form-grid"><label>الإجابة الصحيحة (سرية)<input required maxLength={500} value={draft.answer} onChange={e=>setDraft(v=>({...v,answer:e.target.value}))}/></label><label>حالة النشر<select value={draft.status} onChange={e=>setDraft(v=>({...v,status:e.target.value}))}><option value="published">منشور</option><option value="draft">مسودة</option></select></label></div>
+   <div className="challenge-form-grid"><label>الإجابة الصحيحة (سرية)<input required maxLength={500} value={draft.answer} onChange={e=>setDraft(v=>({...v,answer:e.target.value}))}/></label><label>حالة النشر<select value={draft.status} onChange={e=>setDraft(v=>({...v,status:e.target.value}))}><option value="published">منشور</option><option value="draft">مسودة — تدخل قائمة النشر الأسبوعي</option></select></label></div>
    <p className="muted tiny">مفتاح الإجابة لا يظهر للأعضاء؛ يخزّن كـ SHA-256 داخل schema خاص ويجري التحقق منه في قاعدة البيانات.</p>
    <button className="primary-btn" disabled={busy}>{busy?"جارٍ الحفظ...":"حفظ ونشر التحدي"}</button>
   </form>}
   {tab==="challenges"&&<section id="challenge-list" className="challenge-list-section">
-   <div className="challenge-section-title"><div><span className="eyebrow">LIVE MISSIONS</span><h2>التحديات المتاحة</h2><p className="muted">اختر تحديًا وابدأ المحاولة. النقاط تُمنح مرة واحدة لكل تحدٍّ.</p></div><span className="challenge-count">{visible.length} تحديات</span></div>
+   <div className="challenge-section-title"><div><span className="eyebrow">LIVE MISSIONS</span><h2>التحديات المتاحة</h2><p className="muted">ابدأ بالتحدي الأول، وكلما حللته ينفتح لك التالي. ينشر تحدٍّ جديد تلقائيًا كل أسبوع.</p></div><span className="challenge-count">{visible.length} تحديات متاحة لك</span></div>
    <div className="challenge-filters">{categories.map(c=><button key={c.id} className={category===c.id?"active":""} onClick={()=>setCategory(c.id)}><Filter size={14}/>{c.label}</button>)}</div>
    {loading?<div className="panel challenge-empty"><LoaderCircle className="spin"/><p>جارٍ تحميل التحديات...</p></div>:visible.length===0?<div className="panel challenge-empty"><Flag size={30}/><p>لا توجد تحديات في هذا التصنيف حاليًا.</p></div>:<div className="challenge-grid">{visible.map(ch=>{
     const solved=solvedIds.has(ch.id);const result=results[ch.id];const hints=ch.hints||[];
