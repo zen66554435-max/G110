@@ -36,6 +36,7 @@ export default function Admin(){
  const [memberSearch,setMemberSearch]=useState("");
  const [rankDraft,setRankDraft]=useState({slug:"",name_ar:"",name_en:"",color:"#008CFF",frame_style:"circle",icon:"sparkles",priority:10,html_template:""});
  const [backgroundDraft,setBackgroundDraft]=useState({name_ar:"",name_en:"",imageFile:null as File|null});
+ const [announcementDraft,setAnnouncementDraft]=useState({title:"",message:"",target_path:"/home"});
 
  const load=useCallback(async()=>{
   setChecking(true);setError("");
@@ -118,6 +119,18 @@ export default function Admin(){
  async function assignRank(member:Member,rankId:string){
   setBusy(true);const {error:err}=await getSupabase().rpc("admin_assign_rank",{_target_user:member.id,_rank_id:rankId});
   if(err)setError(err.message);else{setNotice("تم تعيين الشارة وتسجيل العملية.");await load();}setBusy(false);
+ }
+
+ async function sendAnnouncement(e:FormEvent){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  const title=announcementDraft.title.trim(),message=announcementDraft.message.trim();
+  if(!title||!message){setError("اكتب عنوان الإشعار ونصه.");setBusy(false);return;}
+  const {data,error:err}=await getSupabase().rpc("admin_broadcast_notification",{
+   _title:title,_message:message,_target_path:announcementDraft.target_path
+  });
+  if(err)setError(err.message);
+  else{setNotice(`تم إرسال الإشعار إلى ${Number(data||0).toLocaleString("ar")} عضو.`);setAnnouncementDraft(v=>({...v,title:"",message:""}));await load();}
+  setBusy(false);
  }
 
  async function createCategory(e:FormEvent){
@@ -209,12 +222,22 @@ export default function Admin(){
  return <main className="admin-shell">
   <header className="admin-header"><div><span className="eyebrow">ZERO DAY CONTROL</span><h1>لوحة الإدارة</h1><p className="muted">إدارة الأعضاء والرتب والخلفيات مع تسجيل العمليات الحساسة.</p></div><Link className="ghost-btn small" to="/home">العودة للمنتدى</Link></header>
   {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}
-  <section className="panel admin-section"><div className="admin-section-head"><div><h2>إدارة الأعضاء</h2><p className="muted tiny">حتى 200 عضو، مع أدوار وصلاحيات مسترجعة من قاعدة البيانات.</p></div><span className="admin-count">{members.length}</span></div>
+  <section className="panel admin-section"><div className="admin-section-head"><div><h2>إدارة الأعضاء</h2><p className="muted tiny">حتى 200 عضو. رتبة MODERATOR مخصصة للإشراف على المحتوى والبلاغات والدردشة العامة، ولا تمنح صلاحيات ADMIN أو إعدادات النظام أو المحادثات الخاصة.</p></div><span className="admin-count">{members.length}</span></div>
    <input className="admin-search" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)} placeholder="ابحث باسم المستخدم أو الدور…"/>
    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>العضو</th><th>الدور</th><th>الحالة</th><th>شارة المنتدى</th></tr></thead><tbody>
     {visibleMembers.map(member=><tr key={member.id}><td><strong>{member.display_name||member.username}</strong><small>@{member.username}</small></td><td>{member.role==="admin"?"ADMIN":<select aria-label={`دور ${member.username}`} value={member.role} disabled={busy} onChange={e=>void changeRole(member,e.target.value as "member"|"moderator")}><option value="member">MEMBER</option><option value="moderator">MODERATOR</option></select>}</td><td><select aria-label={`حالة ${member.username}`} value={member.status} disabled={busy||member.role==="admin"} onChange={e=>void changeStatus(member,e.target.value)}><option value="active">نشط</option><option value="suspended">معلّق</option><option value="banned">محظور</option></select></td><td><select aria-label={`شارة ${member.username}`} value={member.rank_id||""} disabled={busy} onChange={e=>void assignRank(member,e.target.value)}><option value="" disabled>اختر شارة</option>{ranks.filter(x=>x.active).map(rank=><option key={rank.id} value={rank.id}>{rank.name_ar}</option>)}</select></td></tr>)}
     {!visibleMembers.length&&<tr><td colSpan={4}>لا توجد نتائج.</td></tr>}
    </tbody></table></div>
+  </section>
+  <section className="panel admin-section"><div className="admin-section-head"><div><h2>إرسال إشعار جماعي</h2><p className="muted tiny">يرسل الإشعار إلى صندوق إشعارات جميع الأعضاء النشطين، وعند فتحه ينتقل العضو إلى الوجهة المحددة.</p></div><span className="admin-count">ADMIN</span></div>
+   <form className="admin-form" onSubmit={sendAnnouncement}>
+    <label>عنوان الإشعار<input required maxLength={120} value={announcementDraft.title} onChange={e=>setAnnouncementDraft(v=>({...v,title:e.target.value}))} placeholder="مثال: تحديث جديد في ZERO DAY"/></label>
+    <label>نص الإشعار<textarea required rows={4} maxLength={2000} value={announcementDraft.message} onChange={e=>setAnnouncementDraft(v=>({...v,message:e.target.value}))} placeholder="اكتب الرسالة التي ستظهر لجميع الأعضاء…"/></label>
+    <label>الوجهة عند الضغط على الإشعار<select value={announcementDraft.target_path} onChange={e=>setAnnouncementDraft(v=>({...v,target_path:e.target.value}))}>
+     <option value="/home">المنتدى / الصفحة الرئيسية</option><option value="/home?compose=1">محرر إنشاء المنشور</option><option value="/store">متجر النقاط</option><option value="/academy">أكاديمية ZERO DAY</option><option value="/cyber-hub">Cyber Hub</option><option value="/tools">قسم الأدوات</option><option value="/cases">غرفة القضايا</option><option value="/news">الأخبار</option><option value="/reels">Reels</option><option value="/zero-app">Zero App</option><option value="/chat/group">الدردشة العامة</option><option value="/members">الأعضاء</option>
+    </select></label>
+    <button className="primary-btn small" disabled={busy}>{busy?"جارٍ الإرسال…":"إرسال الإشعار للجميع"}</button>
+   </form>
   </section>
   <section className="panel admin-section"><div className="admin-section-head"><div><h2>تصنيفات المنتدى</h2><p className="muted tiny">إضافة التصنيفات وترتيبها وإيقاف ظهورها في واجهة النشر.</p></div><span className="admin-count">{categories.filter(x=>x.active).length}</span></div>
    <form className="admin-form" onSubmit={createCategory}>
