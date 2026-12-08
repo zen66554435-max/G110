@@ -304,16 +304,24 @@ export default function Home() {
     if(selectedMedia.length>4||selectedMedia.some(file=>!allowed.includes(file.type)||file.size>15*1024*1024)){
       setError("المرفقات المسموحة: حتى 4 ملفات من JPG/PNG/WebP/MP4/PDF، بحد أقصى 15MB لكل ملف.");return;
     }
-    setBusy(true);setError("");setNotice("");
+    setBusy(true);setError("");setNotice("");setMediaUploadStatus("");
     const db=getSupabase();
     const {data:created,error:postError}=await db.from("posts").insert({author_id:user.id,category_id:selectedCategory||null,body:body.trim(),visibility:"public"}).select("id").single();
     if(postError||!created){setError(postError?.message||"تعذر إنشاء المنشور.");setBusy(false);return;}
     const uploadedPaths:string[]=[];
     for(let i=0;i<selectedMedia.length;i++){
-      const file=selectedMedia[i];
+      const originalFile=selectedMedia[i];
+      setMediaUploadStatus(`جارٍ تجهيز ورفع الملف ${i+1} من ${selectedMedia.length}…`);
+      const file=await optimizePostImage(originalFile);
       const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":file.type==="image/webp"?"webp":file.type==="video/mp4"?"mp4":"pdf";
       const path=`${user.id}/${created.id}/${crypto.randomUUID()}.${ext}`;
-      const {error:uploadError}=await db.storage.from("post-media").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+      let uploadError:Error|null=null;
+      for(let attempt=0;attempt<2;attempt++){
+        const result=await db.storage.from("post-media").upload(path,file,{contentType:file.type,cacheControl:"31536000",upsert:false});
+        if(!result.error){uploadError=null;break;}
+        uploadError=result.error;
+        if(attempt===0)await new Promise(resolve=>window.setTimeout(resolve,700));
+      }
       if(uploadError){
         if(uploadedPaths.length)await db.storage.from("post-media").remove(uploadedPaths);
         await db.from("post_media").delete().eq("post_id",created.id);
