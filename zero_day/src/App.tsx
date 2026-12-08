@@ -18,7 +18,7 @@ import News from "./pages/News";
 import Reels from "./pages/Reels";
 import ZeroApp from "./pages/ZeroApp";
 import Challenges from "./pages/Challenges";
-import ZeroCourses from "./pages/ZeroCourses";
+import ZeroDayCourses from "./pages/ZeroDayCourses";
 
 export default function App() {
   return <Routes>
@@ -34,8 +34,7 @@ export default function App() {
       <Route path="/store" element={<Shop />} />
       <Route path="/academy" element={<Academy />} />
       <Route path="/challenges" element={<Challenges />} />
-      <Route path="/zero-courses" element={<ZeroCourses />} />
-      <Route path="/zero-day-courses" element={<ZeroCourses />} />
+      <Route path="/zero-day-courses" element={<ZeroDayCourses />} />
       <Route path="/cyber-hub" element={<CyberHub />} />
       <Route path="/tools" element={<Tools />} />
       <Route path="/cases" element={<CasesRoom />} />
