@@ -165,3 +165,103 @@ end;
 $function$;
 revoke all on function public.admin_broadcast_notification(text,text,text) from public,anon;
 grant execute on function public.admin_broadcast_notification(text,text,text) to authenticated;
+
+
+-- Weekly release also sends a destination-aware inbox notification to active members.
+create or replace function private.publish_next_weekly_challenge()
+returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare v_id uuid; v_title text; v_seq integer; v_actor uuid; v_count integer:=0;
+begin
+ perform pg_advisory_xact_lock(hashtext('zero-day-weekly-challenge-release'));
+ select id,title,sequence_no,created_by into v_id,v_title,v_seq,v_actor
+ from public.challenges where status='draft' and weekly_release=true
+ order by sequence_no asc nulls last,created_at asc limit 1 for update skip locked;
+ if v_id is null then return jsonb_build_object('released',false,'reason','queue_empty'); end if;
+ update public.challenges set status='published',published_at=now() where id=v_id;
+ insert into public.notifications(user_id,actor_id,kind,entity_type,entity_id,payload)
+ select p.id,v_actor,'admin_announcement','challenge',v_id,
+  jsonb_build_object('title','تحدي أسبوعي جديد: '||v_title,'message','تم نشر تحدٍ جديد في ساحة التحديات. افتح القسم وابدأ الحل.',
+  'target_path','/challenges','challenge_id',v_id,'sequence_no',v_seq,'sent_at',now())
+ from public.profiles p where p.status='active';
+ get diagnostics v_count=row_count;
+ insert into public.admin_audit_logs(action,target_type,target_id,metadata)
+ values('challenge.weekly_release','challenge',v_id,
+  jsonb_build_object('title',v_title,'sequence_no',v_seq,'released_at',now(),'recipient_count',v_count));
+ return jsonb_build_object('released',true,'challenge_id',v_id,'title',v_title,'sequence_no',v_seq,'notified',v_count);
+end;
+$$;
+
+-- Seed a 12-week queue. New drafts created by an administrator join this same queue.
+insert into public.challenges(title,category,difficulty,points,duration_minutes,description,instructions,hints,status,sequence_no,weekly_release)
+select v.title,v.category,v.difficulty,v.points,v.minutes,v.description,v.instructions,array[]::text[],'draft',v.seq,true
+from (values
+ (4,'حلّل سجل DNS','defense','beginner',60,20,'اقرأ سجلات DNS تدريبية واستخرج عنوان IPv4 المرتبط بسجل A.','سجلات تدريبية:
+example.test A 192.0.2.10
+mail.example.test MX mail.example.test
+cdn.example.test CNAME edge.example.test
+
+أرسل عنوان IPv4 الموجود في سجل A.'),
+ (5,'رتّب خطًا زمنيًا للأحداث','forensics','intermediate',80,35,'رتّب أحداثًا تدريبية زمنياً وحدد أول حدث غير معتاد.','الأحداث:
+10:05 نجاح دخول user=analyst
+10:11 فشل دخول user=admin
+10:12 فشل دخول user=admin
+10:18 إنشاء ملف report.tmp
+
+ما وقت أول حدث فشل دخول؟ أرسل HH:MM.'),
+ (6,'استخرج النطاق من شهادة','defense','intermediate',90,40,'اقرأ بيانات شهادة TLS تجريبية واستخرج عدد أسماء SAN.','بيانات شهادة تدريبية:
+Subject: CN=portal.example.test
+Subject Alternative Name:
+DNS:portal.example.test
+DNS:api.example.test
+DNS:cdn.example.test
+
+كم اسم نطاق موجود في SAN؟ أرسل الرقم.'),
+ (7,'عدّ سجلات MX','defense','beginner',60,20,'اقرأ مجموعة سجلات DNS تدريبية واحسب عدد سجلات MX.','سجلات تدريبية:
+example.test A 192.0.2.8
+example.test MX mail1.example.test
+example.test MX mail2.example.test
+www.example.test CNAME example.test
+
+كم سجل MX موجود؟ أرسل الرقم.'),
+ (8,'رمز استجابة HTTP','programming','beginner',60,15,'طابق رمز HTTP مع حالة عدم العثور على مورد.','ما رمز حالة HTTP القياسي الذي يعني أن المورد المطلوب غير موجود؟ أرسل الرقم فقط.'),
+ (9,'طول قائمة Python','programming','beginner',60,15,'استنتج ناتج استدعاء len على قائمة صغيرة.','الكود:
+items = ["dns", "http", "tls", "rdap"]
+print(len(items))
+
+ما الناتج؟ أرسل الرقم فقط.'),
+ (10,'أمر عرض محتوى الملف','linux','beginner',60,15,'اختر أمر Linux الشائع لعرض محتوى ملف نصي.','تريد عرض محتوى ملف نصي اسمه notes.txt مباشرة في الطرفية. ما الأمر الشائع الذي تستخدمه؟ أرسل الأمر مع اسم الملف.'),
+ (11,'اقرأ سجل AAAA','defense','intermediate',75,25,'استخرج عنوان IPv6 من سجل DNS تدريبي.','سجلات تدريبية:
+portal.example.test A 192.0.2.21
+portal.example.test AAAA 2001:db8::21
+mail.example.test MX mail.example.test
+
+أرسل قيمة IPv6 الموجودة في سجل AAAA.'),
+ (12,'أول حدث في الخط الزمني','forensics','beginner',60,20,'حدد أقدم حدث في مجموعة أحداث مرتبة زمنياً.','أحداث تدريبية:
+08:45 بدء خدمة api
+08:30 تسجيل دخول analyst
+08:52 إنشاء تقرير
+08:41 تحديث إعداد
+
+ما وقت أقدم حدث؟ أرسل HH:MM.'),
+ (13,'عدد مفاتيح JSON','programming','beginner',60,15,'احسب عدد المفاتيح في كائن JSON.','الكائن:
+{"name":"demo","version":"1.0","active":true}
+
+كم مفتاحاً يحتوي الكائن؟ أرسل الرقم.'),
+ (14,'امتداد ملف PDF','forensics','beginner',50,10,'تعرف على امتداد ملف مستند PDF.','ملف تدريبي اسمه incident-summary.pdf. ما امتداد الملف؟ أرسل الامتداد مع النقطة.'),
+ (15,'اجمع القيم البرمجية','programming','beginner',60,15,'احسب ناتج تعبير حسابي بسيط.','برنامج تدريبي ينفذ:
+result = 7 + 8
+print(result)
+
+ما القيمة المطبوعة؟ أرسل الرقم فقط.')
+) as v(seq,title,category,difficulty,points,minutes,description,instructions)
+where not exists(select 1 from public.challenges c where c.sequence_no=v.seq);
+
+insert into private.challenge_answer_keys(challenge_id,answer_hash)
+select c.id,encode(extensions.digest(lower(v.answer),'sha256'),'hex')
+from (values
+ (4,'192.0.2.10'),(5,'10:11'),(6,'3'),(7,'2'),(8,'404'),(9,'4'),
+ (10,'cat notes.txt'),(11,'2001:db8::21'),(12,'08:30'),(13,'3'),(14,'.pdf'),(15,'15')
+) as v(seq,answer)
+join public.challenges c on c.sequence_no=v.seq
+on conflict(challenge_id) do nothing;
