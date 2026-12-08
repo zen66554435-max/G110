@@ -31,7 +31,7 @@ export default function Challenges(){
  const [results,setResults]=useState<Record<string,{correct:boolean;points_awarded:number}>>({});
  const [revealedHints,setRevealedHints]=useState<Record<string,number>>({});
  const [showCreate,setShowCreate]=useState(false);
- const [draft,setDraft]=useState({title:"",category:"defense",difficulty:"beginner",points:"50",duration:"20",description:"",instructions:"",hints:"",answer:"",status:"published"});
+ const [draft,setDraft]=useState({title:"",category:"defense",difficulty:"beginner",points:"50",duration:"20",description:"",instructions:"",hints:"",answer:"",status:"draft"});
 
  const load=useCallback(async()=>{
   setLoading(true);setError("");
@@ -81,7 +81,7 @@ export default function Challenges(){
    _hints:draft.hints.split("\n").map(x=>x.trim()).filter(Boolean),_answer:draft.answer,_status:draft.status
   });
   if(err)setError(err.message);
-  else{setNotice("تم إنشاء التحدي وحفظ مفتاح الإجابة بشكل خاص.");setShowCreate(false);setDraft({title:"",category:"defense",difficulty:"beginner",points:"50",duration:"20",description:"",instructions:"",hints:"",answer:"",status:"published"});await load();}
+  else{setNotice(draft.status==="draft"?"تمت إضافة التحدي إلى طابور النشر الأسبوعي وحفظ الإجابة بشكل خاص.":"تم نشر التحدي فورًا وحفظ الإجابة بشكل خاص.");setShowCreate(false);setDraft({title:"",category:"defense",difficulty:"beginner",points:"50",duration:"20",description:"",instructions:"",hints:"",answer:"",status:"draft"});await load();}
   setBusy(false);
  }
  const myRank=leaders.findIndex(x=>x.user_id===userId)+1;
@@ -116,12 +116,12 @@ export default function Challenges(){
    <label>وصف مختصر<textarea required minLength={10} maxLength={1000} rows={2} value={draft.description} onChange={e=>setDraft(v=>({...v,description:e.target.value}))}/></label>
    <label>التعليمات وبيانات التحدي<textarea required minLength={10} maxLength={5000} rows={6} value={draft.instructions} onChange={e=>setDraft(v=>({...v,instructions:e.target.value}))}/></label>
    <label>التلميحات (كل تلميح في سطر)<textarea rows={3} value={draft.hints} onChange={e=>setDraft(v=>({...v,hints:e.target.value}))}/></label>
-   <div className="challenge-form-grid"><label>الإجابة الصحيحة (سرية)<input required maxLength={500} value={draft.answer} onChange={e=>setDraft(v=>({...v,answer:e.target.value}))}/></label><label>حالة النشر<select value={draft.status} onChange={e=>setDraft(v=>({...v,status:e.target.value}))}><option value="published">منشور</option><option value="draft">مسودة — تدخل قائمة النشر الأسبوعي</option></select></label></div>
+   <div className="challenge-form-grid"><label>الإجابة الصحيحة (سرية)<input required maxLength={500} value={draft.answer} onChange={e=>setDraft(v=>({...v,answer:e.target.value}))}/></label><label>حالة النشر<select value={draft.status} onChange={e=>setDraft(v=>({...v,status:e.target.value}))}><option value="draft">إضافة إلى طابور النشر الأسبوعي</option><option value="published">نشر فوري</option></select></label></div>
    <p className="muted tiny">مفتاح الإجابة لا يظهر للأعضاء؛ يخزّن كـ SHA-256 داخل schema خاص ويجري التحقق منه في قاعدة البيانات.</p>
    <button className="primary-btn" disabled={busy}>{busy?"جارٍ الحفظ...":"حفظ ونشر التحدي"}</button>
   </form>}
   {tab==="challenges"&&<section id="challenge-list" className="challenge-list-section">
-   <div className="challenge-section-title"><div><span className="eyebrow">LIVE MISSIONS</span><h2>التحديات المتاحة</h2><p className="muted">ابدأ بالتحدي الأول، وكلما حللته ينفتح لك التالي. ينشر تحدٍّ جديد تلقائيًا كل أسبوع.</p></div><span className="challenge-count">{visible.length} تحديات متاحة لك</span></div>
+   <div className="challenge-section-title"><div><span className="eyebrow">LIVE MISSIONS</span><h2>التحديات المتاحة</h2><p className="muted">ابدأ بالتحدي الأول، وكلما حللته ينفتح لك التالي. ينشر تحدٍّ جديد تلقائيًا كل أسبوع.</p></div><div className="challenge-count-wrap"><span className="challenge-count">{visible.length} تحديات متاحة لك</span>{isAdmin&&<span className="challenge-count">{challenges.filter(c=>c.status==="draft"&&c.weekly_release).length} في الطابور الأسبوعي</span>}</div></div>
    <div className="challenge-filters">{categories.map(c=><button key={c.id} className={category===c.id?"active":""} onClick={()=>setCategory(c.id)}><Filter size={14}/>{c.label}</button>)}</div>
    {loading?<div className="panel challenge-empty"><LoaderCircle className="spin"/><p>جارٍ تحميل التحديات...</p></div>:visible.length===0?<div className="panel challenge-empty"><Flag size={30}/><p>لا توجد تحديات في هذا التصنيف حاليًا.</p></div>:<div className="challenge-grid">{visible.map(ch=>{
     const solved=solvedIds.has(ch.id);const result=results[ch.id];const hints=ch.hints||[];
