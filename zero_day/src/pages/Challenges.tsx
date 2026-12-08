@@ -4,7 +4,7 @@ import { getSupabase } from "../lib/supabase";
 import { ArrowRight, Award, BookOpen, CheckCircle2, Clock3, Code2, FileSearch, Filter, Flag, Lightbulb, LoaderCircle, LockKeyhole, Medal, RefreshCw, Send, ShieldCheck, Terminal, Trophy, XCircle } from "lucide-react";
 
 type Challenge = {
-  id:string; title:string; category:"programming"|"defense"|"linux"|"forensics";
+  id:string; title:string; sequence_no:number; weekly_release:boolean; category:"programming"|"defense"|"linux"|"forensics";
   difficulty:"beginner"|"intermediate"|"advanced"|"expert"; points:number; duration_minutes:number;
   description:string; instructions:string; hints:string[]; status:string; created_at:string;
 };
@@ -41,7 +41,7 @@ export default function Challenges(){
   setUserId(user.id);
   const [role,items,attempts,board]=await Promise.all([
    db.rpc("has_role",{_user_id:user.id,_role:"admin"}),
-   db.from("challenges").select("id,title,category,difficulty,points,duration_minutes,description,instructions,hints,status,created_at").order("created_at",{ascending:false}),
+   db.from("challenges").select("id,title,sequence_no,weekly_release,category,difficulty,points,duration_minutes,description,instructions,hints,status,created_at").order("created_at",{ascending:false}),
    db.from("challenge_submissions").select("id,challenge_id,is_correct,points_awarded,submitted_at").eq("user_id",user.id).order("submitted_at",{ascending:false}),
    db.rpc("get_challenge_leaderboard")
   ]);
@@ -67,7 +67,7 @@ export default function Challenges(){
   else{
    const result=data as {correct:boolean;points_awarded:number};
    setResults(v=>({...v,[id]:result}));
-   setNotice(result.correct?(result.points_awarded>0?`إجابة صحيحة! حصلت على ${result.points_awarded} نقطة.`:"حللت هذا التحدي سابقًا؛ لا تُكرر النقاط."):"الإجابة غير صحيحة. راجع التعليمات والتلميحات وحاول مجددًا.");
+   setNotice(result.correct?(result.points_awarded>0?`إجابة صحيحة! حصلت على ${result.points_awarded} نقطة. تم تسجيل الحل وفتح التحدي التالي لك تلقائيًا إذا كان منشورًا.`:"حللت هذا التحدي سابقًا؛ لا تُكرر النقاط."):"الإجابة غير صحيحة. راجع التعليمات والتلميحات وحاول مجددًا.");
    await load();
   }
   setBusy(false);
@@ -126,7 +126,7 @@ export default function Challenges(){
     const solved=solvedIds.has(ch.id);const result=results[ch.id];const hints=ch.hints||[];
     return <article className="panel challenge-card" key={ch.id}>
      <div className="challenge-card-head"><span className="challenge-category">{categoryNames[ch.category]||ch.category}</span><span className={"challenge-level "+levelClass[ch.difficulty]}>{levels[ch.difficulty]||ch.difficulty}</span></div>
-     <h3>{ch.title}</h3><p className="challenge-description">{ch.description}</p>
+     <h3><span className="challenge-sequence">#{ch.sequence_no}</span> {ch.title}</h3><p className="challenge-description">{ch.description}</p>
      <div className="challenge-meta"><span><Award size={15}/>{ch.points} نقطة</span><span><Clock3 size={15}/>{ch.duration_minutes} دقيقة</span><span><Flag size={15}/>{submissions.filter(s=>s.challenge_id===ch.id&&s.is_correct).length>0?"تم الحل":"مفتوح"}</span></div>
      <details className="challenge-details"><summary>عرض المهمة والتعليمات</summary><pre>{ch.instructions}</pre></details>
      {hints.length>0&&<div className="challenge-hints"><button type="button" className="link-button" onClick={()=>setRevealedHints(v=>({...v,[ch.id]:Math.min(hints.length,(v[ch.id]||0)+1)}))}><Lightbulb size={15}/> إظهار تلميح ({revealedHints[ch.id]||0}/{hints.length})</button>{hints.slice(0,revealedHints[ch.id]||0).map((hint,i)=><p key={i}>{hint}</p>)}</div>}
