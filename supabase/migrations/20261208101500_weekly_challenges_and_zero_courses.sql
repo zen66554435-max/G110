@@ -115,11 +115,11 @@ revoke all on function public.submit_challenge_answer(uuid,text) from public,ano
 grant execute on function public.admin_create_challenge(text,text,text,integer,integer,text,text,text[],text,text) to authenticated;
 grant execute on function public.submit_challenge_answer(uuid,text) to authenticated;
 
--- Release one queued draft every Monday at 09:00 UTC.
+-- Release one queued draft every Monday at 09:00 Turkey time (06:00 UTC).
 do $$
 begin
  if not exists(select 1 from cron.job where jobname='zero-day-weekly-challenge') then
-  perform cron.schedule('zero-day-weekly-challenge','0 9 * * 1','select private.publish_next_weekly_challenge();');
+  perform cron.schedule('zero-day-weekly-challenge','0 6 * * 1','select private.publish_next_weekly_challenge();');
  end if;
 end $$;
 
