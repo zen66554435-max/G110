@@ -117,7 +117,8 @@ export default function Home() {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
-  const bodyEditorRef=useRef<HTMLTextAreaElement|null>(null);\n  const mediaInputRef=useRef<HTMLInputElement|null>(null);
+  const bodyEditorRef=useRef<HTMLTextAreaElement|null>(null);
+  const mediaInputRef=useRef<HTMLInputElement|null>(null);
   const editEditorRef=useRef<HTMLTextAreaElement|null>(null);
   const bodySelection=useRef({start:0,end:0});
   const editSelection=useRef({start:0,end:0});
@@ -331,7 +332,7 @@ export default function Home() {
     const {data:created,error:postError}=await db.from("posts").insert({author_id:user.id,category_id:selectedCategory||null,body:body.trim(),visibility:"public"}).select("id").single();
     if(postError||!created){setError(postError?.message||"تعذر إنشاء المنشور.");setBusy(false);return;}
     const uploadedPaths:string[]=[];
-    for(let i=0;i<selectedMedia.length;i++){
+    for(let i=0;i<media.length;i++){
       const originalFile=selectedMedia[i];
       setMediaUploadStatus(`جارٍ تجهيز ورفع الملف ${i+1} من ${selectedMedia.length}…`);
       const file=await optimizePostImage(originalFile);
