@@ -485,7 +485,7 @@ export default function Home() {
       const allowed=["/home","/home?compose=1","/store","/academy","/zero-day-courses","/challenges","/cyber-hub","/tools","/cases","/news","/reels","/zero-app","/chat/group","/members"];
       navigate(allowed.includes(target)?target:"/home");return;
     }
-    if(item.kind==="direct_message"){navigate("/chat?conversation="+encodeURIComponent(item.entity_id));return;}
+    if(item.kind==="direct_message"){navigate("/chat?conversation="+encodeURIComponent(item.entity_id||""));return;}
     if(item.kind==="follow"||item.entity_type==="profile"){
       const {data:person,error:profileError}=await getSupabase().from("profiles").select("username").eq("id",item.entity_id).maybeSingle();
       if(profileError||!person?.username){setError(profileError?.message||"تعذر العثور على ملف العضو.");return;}
