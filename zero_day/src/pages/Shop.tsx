@@ -44,7 +44,7 @@ export default function Shop(){
    db.rpc("get_store_wallet"),
    db.from("store_items").select("id,slug,name_ar,description,kind,rarity,price_points,config,active,sort_order").order("sort_order"),
    db.from("store_purchases").select("id,item_id,price_paid,purchased_at").eq("user_id",user.id).order("purchased_at",{ascending:false}),
-   db.from("member_cosmetics").select("equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background,equipped_post_background").eq("user_id",user.id).maybeSingle(),
+   db.from("member_cosmetics").select("equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background,equipped_post_background,equipped_chat_frame").eq("user_id",user.id).maybeSingle(),
    db.from("profiles").select("avatar_url,display_name,username").eq("id",user.id).maybeSingle()
   ]);
   if(admin.error)setError(admin.error.message);

@@ -77,7 +77,38 @@ export default function Chat(){
  async function transmit(plain:string,media?:{type:string;name:string}):Promise<boolean>{if(!active||!identity||!userId||!active.other)return false;setSending(true);setError("");const db=getSupabase();const {data:keys,error:keyError}=await db.rpc("get_active_device_keys",{_user_id:active.other.id});const compatibleKey=(keys??[]).find((key:{protocol_version:string})=>key.protocol_version===getProtocolVersion());if(keyError||!compatibleKey){setError(keyError?.message||"لم يُسجّل هذا الحساب مفتاح التشفير بعد.");setSending(false);return false;}const recipientPublicKey=compatibleKey.identity_public_key as string;try{const encrypted=await encryptDirectMessage(plain,identity.privateKey,recipientPublicKey);const {data:inserted,error:insertError}=await db.from("messages").insert({conversation_id:active.id,sender_id:userId,sender_device_id:identity.deviceId,ciphertext:encrypted.ciphertext,nonce:encrypted.nonce,algorithm:"ECDH-P256/HKDF-SHA256/AES-256-GCM",protocol_version:getProtocolVersion(),message_kind:"text",metadata:{sender_public_key:identity.publicKey,recipient_public_key:recipientPublicKey,recipient_device_id:compatibleKey.id,...(media?{media_type:media.type,file_name:media.name}:{})}}).select("id,conversation_id,sender_id,ciphertext,nonce,algorithm,protocol_version,metadata,created_at,deleted_at").single();if(insertError||!inserted)throw insertError||new Error("تعذر حفظ الرسالة.");const saved=await decryptStoredMessage(inserted as StoredMessage,userId,identity.privateKey);setMessages(current=>current.some(item=>item.id===saved.id)?current:[...current,saved].slice(-150));const updatedAt=new Date().toISOString();setConversations(current=>current.map(item=>item.id===active.id?{...item,updated_at:updatedAt}:item).sort((a,b)=>b.updated_at.localeCompare(a.updated_at)));return true;}catch(e){setError(e instanceof Error?e.message:"تعذر إرسال الرسالة.");return false;}finally{setSending(false);}}
  async function sendMessage(e:FormEvent){e.preventDefault();if(!draft.trim())return;const text=draft.trim();if(await transmit(text))setDraft("");}
  async function sendFile(file:File){if(!file.type.startsWith("image/")&&!file.type.startsWith("audio/")){setError("يمكن إرسال الصور والملفات الصوتية فقط.");return;}if(file.size>MAX_MEDIA_BYTES){setError("حجم المرفق يتجاوز 1.2 ميغابايت حالياً. اختر ملفاً أصغر.");return;}try{setError("");const dataUrl=await readAsDataUrl(file);await transmit(MEDIA_PREFIX+JSON.stringify({dataUrl,type:file.type,name:file.name}),{type:file.type,name:file.name});}catch(e){setError(e instanceof Error?e.message:"تعذر تجهيز المرفق.");}}
- async function startRecording(){try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error("تسجيل الصوت غير مدعوم في هذا المتصفح.");const stream=await navigator.mediaDevices.getUserMedia({audio:true});const mime=MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"";const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recorder.current=rec;chunks.current=[];rec.ondataavailable=e=>{if(e.data.size)chunks.current.push(e.data);};rec.onstop=()=>{stream.getTracks().forEach(track=>track.stop());const blob=new Blob(chunks.current,{type:rec.mimeType||"audio/webm"});const file=new File([blob],"voice-message.webm",{type:blob.type});void sendFile(file);setRecording(false);};rec.start();setRecording(true);}catch(e){setError(e instanceof Error?e.message:"تعذر تشغيل الميكروفون.");}}
+ async function startRecording(){
+  setError("");setNotice("");
+  if(!window.isSecureContext&&location.hostname!=="localhost"){setError("يلزم فتح المنتدى عبر HTTPS حتى يعمل الميكروفون.");return;}
+  if(!navigator.mediaDevices?.getUserMedia||typeof window.MediaRecorder==="undefined"){setError("تسجيل الصوت غير مدعوم في هذا المتصفح. جرّب Safari أو Chrome بأحدث إصدار.");return;}
+  let stream:MediaStream|null=null;
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+   const supported=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/aac"].find(type=>typeof MediaRecorder.isTypeSupported==="function"&&MediaRecorder.isTypeSupported(type));
+   const rec=supported?new MediaRecorder(stream,{mimeType:supported}):new MediaRecorder(stream);
+   recorder.current=rec;chunks.current=[];
+   rec.ondataavailable=e=>{if(e.data.size)chunks.current.push(e.data);};
+   rec.onerror=()=>{stream?.getTracks().forEach(track=>track.stop());recorder.current=null;setRecording(false);setError("توقف تسجيل الصوت بسبب خطأ من المتصفح. حاول مرة أخرى.");};
+   rec.onstop=()=>{
+    stream?.getTracks().forEach(track=>track.stop());
+    const chunkWithType=chunks.current.find((part):part is Blob=>part instanceof Blob&&Boolean(part.type));
+    const type=rec.mimeType||chunkWithType?.type||"audio/mp4";
+    const blob=new Blob(chunks.current,{type});
+    const extension=type.includes("mp4")?"m4a":type.includes("aac")?"aac":"webm";
+    chunks.current=[];recorder.current=null;setRecording(false);
+    if(!blob.size){setError("لم يُسجّل أي صوت. اضغط مطولاً أثناء التحدث ثم أوقف التسجيل.");return;}
+    void sendFile(new File([blob],"voice-message."+extension,{type}));
+   };
+   rec.start(250);setRecording(true);
+  }catch(e){
+   stream?.getTracks().forEach(track=>track.stop());recorder.current=null;setRecording(false);
+   const name=e instanceof DOMException?e.name:"";
+   if(name==="NotAllowedError"||name==="PermissionDeniedError"||name==="SecurityError"){setError("رفض المتصفح أو إعدادات الجهاز إذن الميكروفون. اسمح للميكروفون لهذا الموقع من إعدادات Safari أو المتصفح ثم أعد المحاولة.");return;}
+   if(name==="NotFoundError"||name==="DevicesNotFoundError"){setError("لم يتم العثور على ميكروفون متاح في الجهاز.");return;}
+   if(name==="NotReadableError"||name==="TrackStartError"){setError("الميكروفون مستخدم من تطبيق آخر أو تعذّر تشغيله. أغلق التطبيقات التي تستخدمه وحاول مجدداً.");return;}
+   setError(e instanceof Error?e.message:"تعذر تشغيل الميكروفون.");
+  }
+ }
  function stopRecording(){if(recorder.current?.state==="recording")recorder.current.stop();}
  return <main className={fullScreen?"chat-shell chat-fullscreen":"chat-shell"}>
   <header className="chat-header"><div className="chat-brand-title"><Link className="brand" to="/home">ZERO DAY</Link><div><span className="eyebrow"><Lock size={14}/> PRIVATE MESSAGES</span><h1>الدردشة الخاصة</h1></div></div><div className="community-chat-header-actions"><Link className="ghost-btn small" to="/chat/group"><Globe size={16}/> الدردشة العامة</Link><Link className="primary-btn small chat-back-forum" to="/home"><ArrowLeft size={16}/> الرجوع للمنتدى</Link></div></header>
