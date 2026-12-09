@@ -2,6 +2,7 @@ import { useCallback,useEffect,useState,type FormEvent } from "react";
 import { Link,useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import { Award } from "lucide-react";
+import AdminAIFixer from "../components/AdminAIFixer";
 
 type Rank={id:string;slug:string;name_ar:string;name_en:string;color:string;frame_style:string;icon:string;priority:number;active:boolean;is_system:boolean;html_template:string};
 type Background={id:string;name_ar:string;name_en:string;image_url:string;storage_path?:string|null;active:boolean;sort_order:number};
@@ -222,6 +223,7 @@ export default function Admin(){
  return <main className="admin-shell">
   <header className="admin-header"><div><span className="eyebrow">ZERO DAY CONTROL</span><h1>لوحة الإدارة</h1><p className="muted">إدارة الأعضاء والرتب والخلفيات مع تسجيل العمليات الحساسة.</p></div><Link className="ghost-btn small" to="/home">العودة للمنتدى</Link></header>
   {error&&<p className="notice" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}
+  <AdminAIFixer/>
   <section className="panel admin-section"><div className="admin-section-head"><div><h2>إدارة الأعضاء</h2><p className="muted tiny">حتى 200 عضو. رتبة MODERATOR مخصصة للإشراف على المحتوى والبلاغات والدردشة العامة، ولا تمنح صلاحيات ADMIN أو إعدادات النظام أو المحادثات الخاصة.</p></div><span className="admin-count">{members.length}</span></div>
    <input className="admin-search" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)} placeholder="ابحث باسم المستخدم أو الدور…"/>
    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>العضو</th><th>الدور</th><th>الحالة</th><th>شارة المنتدى</th></tr></thead><tbody>
