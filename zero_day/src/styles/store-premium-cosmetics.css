@@ -1,0 +1,25 @@
+/* ZERO DAY premium store cosmetics */
+.animated-cover-store-preview{position:relative;display:grid;place-content:center;gap:8px;width:100%;height:100%;min-height:125px;overflow:hidden;border-radius:12px;background:linear-gradient(120deg,#06152b,#073d68,#071126);color:#eaf7ff;text-align:center;isolation:isolate}
+.animated-cover-store-preview:before,.public-profile-cover[class*="animated-cover-"]:before{content:"";position:absolute;inset:-45%;z-index:-1;background:repeating-linear-gradient(115deg,transparent 0 24px,#28baff33 25px 27px,transparent 28px 54px);animation:zd-cover-drift 14s linear infinite}
+.animated-cover-store-preview:after,.public-profile-cover[class*="animated-cover-"]:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 75% 25%,#16baff55,transparent 52%),linear-gradient(90deg,#020916aa,transparent 75%)}
+.animated-cover-store-preview span{font-weight:900;letter-spacing:.18em;text-shadow:0 0 18px #27baff}
+.animated-cover-store-preview small{font-size:9px;letter-spacing:.25em;color:#9ddfff}
+.public-profile-cover[class*="animated-cover-"]{position:relative;isolation:isolate;overflow:hidden}
+.public-profile-cover.animated-cover-cyber-aurora:before{background:repeating-linear-gradient(115deg,transparent 0 24px,#28baff44 25px 27px,transparent 28px 54px);animation:zd-cover-drift 13s linear infinite}
+.public-profile-cover.animated-cover-royal-ember:before{background:radial-gradient(ellipse at 30% 110%,#ff9d1b88,transparent 48%),repeating-linear-gradient(105deg,transparent 0 38px,#f9b83b22 39px 41px,transparent 42px 76px);animation:zd-cover-ember 9s ease-in-out infinite alternate}
+.public-profile-cover.animated-cover-violet-nebula:before{background:radial-gradient(ellipse at 70% 35%,#a855f788,transparent 38%),radial-gradient(ellipse at 20% 85%,#2563eb77,transparent 42%),repeating-linear-gradient(145deg,transparent 0 34px,#c084fc22 35px 37px,transparent 38px 70px);animation:zd-cover-drift 18s linear infinite}
+.private-bubble-store-preview{display:grid;gap:8px;max-width:90%;padding:14px 16px;border-radius:16px 16px 5px 16px;background:#073b63;color:#effaff;box-shadow:0 8px 26px #008cff33}
+.private-bubble-store-preview small{font-size:10px;opacity:.75}
+.chat-bubble.theme-private-bubble-cyber-blue{background:linear-gradient(135deg,#062846,#0876b8);border:1px solid #26baff88;box-shadow:0 0 18px #008cff2a}
+.chat-bubble.theme-private-bubble-royal-gold{background:linear-gradient(135deg,#2b1b08,#8a5a13);border:1px solid #f6c45399;box-shadow:0 0 18px #d99b292a;color:#fff7df}
+.chat-bubble.theme-private-bubble-violet-nebula{background:linear-gradient(135deg,#21113e,#57338b);border:1px solid #c084fc88;box-shadow:0 0 18px #8b5cf62a;color:#fbf5ff}
+@keyframes zd-cover-drift{from{transform:translate3d(-3%,0,0) rotate(0)}to{transform:translate3d(3%,0,0) rotate(8deg)}}
+@keyframes zd-cover-ember{from{transform:translateY(3%) scale(1)}to{transform:translateY(-3%) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.animated-cover-store-preview:before,.public-profile-cover[class*="animated-cover-"]:before{animation:none!important}}
+
+.store-item-visual.animated-cover-cyber-aurora .animated-cover-store-preview{background:radial-gradient(ellipse at 75% 25%,#0b9eea99,transparent 45%),linear-gradient(120deg,#06152b,#073d68,#071126)}
+.store-item-visual.animated-cover-royal-ember .animated-cover-store-preview{background:radial-gradient(ellipse at 25% 110%,#ff9d1b99,transparent 45%),linear-gradient(120deg,#170d05,#6b4210,#1c1208)}
+.store-item-visual.animated-cover-violet-nebula .animated-cover-store-preview{background:radial-gradient(ellipse at 75% 30%,#a855f799,transparent 45%),linear-gradient(120deg,#100d2d,#39205f,#101b3d)}
+.private-bubble-store-preview.private-bubble-cyber-blue{background:linear-gradient(135deg,#062846,#0876b8);border:1px solid #26baff88}
+.private-bubble-store-preview.private-bubble-royal-gold{background:linear-gradient(135deg,#2b1b08,#8a5a13);border:1px solid #f6c45399;color:#fff7df}
+.private-bubble-store-preview.private-bubble-violet-nebula{background:linear-gradient(135deg,#21113e,#57338b);border:1px solid #c084fc88;color:#fbf5ff}
