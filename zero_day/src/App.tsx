@@ -19,6 +19,7 @@ import Reels from "./pages/Reels";
 import ZeroApp from "./pages/ZeroApp";
 import Challenges from "./pages/Challenges";
 import ZeroDayCourses from "./pages/ZeroDayCourses";
+import ZeroDayApps from "./pages/ZeroDayApps";
 
 export default function App() {
   return <Routes>
@@ -27,6 +28,7 @@ export default function App() {
     <Route path="/register" element={<Register />} />
     <Route element={<ProtectedRoute />}>
       <Route path="/home" element={<Home />} />
+      <Route path="/apps" element={<ZeroDayApps />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/chat" element={<Chat />} />
       <Route path="/chat/group" element={<CommunityChat />} />
