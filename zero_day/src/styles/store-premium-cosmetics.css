@@ -16,3 +16,10 @@
 @keyframes zd-cover-drift{from{transform:translate3d(-3%,0,0) rotate(0)}to{transform:translate3d(3%,0,0) rotate(8deg)}}
 @keyframes zd-cover-ember{from{transform:translateY(3%) scale(1)}to{transform:translateY(-3%) scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.animated-cover-store-preview:before,.public-profile-cover[class*="animated-cover-"]:before{animation:none!important}}
+
+.store-item-visual.animated-cover-cyber-aurora .animated-cover-store-preview{background:radial-gradient(ellipse at 75% 25%,#0b9eea99,transparent 45%),linear-gradient(120deg,#06152b,#073d68,#071126)}
+.store-item-visual.animated-cover-royal-ember .animated-cover-store-preview{background:radial-gradient(ellipse at 25% 110%,#ff9d1b99,transparent 45%),linear-gradient(120deg,#170d05,#6b4210,#1c1208)}
+.store-item-visual.animated-cover-violet-nebula .animated-cover-store-preview{background:radial-gradient(ellipse at 75% 30%,#a855f799,transparent 45%),linear-gradient(120deg,#100d2d,#39205f,#101b3d)}
+.private-bubble-store-preview.private-bubble-cyber-blue{background:linear-gradient(135deg,#062846,#0876b8);border:1px solid #26baff88}
+.private-bubble-store-preview.private-bubble-royal-gold{background:linear-gradient(135deg,#2b1b08,#8a5a13);border:1px solid #f6c45399;color:#fff7df}
+.private-bubble-store-preview.private-bubble-violet-nebula{background:linear-gradient(135deg,#21113e,#57338b);border:1px solid #c084fc88;color:#fbf5ff}
