@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { FileImage, FileVideo, FileText, Plus, X } from "lucide-react";
+import "./post-media-picker.css";
 
 type Props={files:File[];onChange:(files:File[])=>void;disabled?:boolean};
 const MAX_FILES=4,MAX_SIZE=15*1024*1024;
