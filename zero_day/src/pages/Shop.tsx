@@ -86,7 +86,7 @@ export default function Shop(){
  async function equip(item:Item){
   setBusy(true);setError("");setNotice("");
   const {error:err}=await getSupabase().rpc("equip_store_item",{_item_id:item.id});
-  if(err)setError(err.message);else{setNotice(item.kind==="post_background"?"تم تركيب خلفية بطاقة المنشور على منشوراتك.":item.kind==="chat_frame"?"تم تفعيل الإطار في الدردشة العامة.":"تم تفعيل "+item.name_ar+" على ملفك الشخصي.");await load(false);}
+  if(err)setError(err.message);else{setNotice(item.kind==="post_background"?"تم تركيب خلفية بطاقة المنشور على منشوراتك.":item.kind==="chat_frame"?"تم تفعيل الإطار في الدردشة العامة.":item.kind==="animated_cover"?"تم تفعيل الغلاف المتحرك على ملفك وسيظهر للزوار.":item.kind==="private_chat_bubble"?"تم تفعيل تصميم فقاعاتك الخاصة وسيظهر للطرف الآخر أيضاً.":"تم تفعيل "+item.name_ar+" على ملفك الشخصي.");await load(false);}
   setBusy(false);
  }
  async function createItem(e:FormEvent){
