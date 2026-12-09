@@ -95,16 +95,25 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL")!;
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const authorization = req.headers.get("Authorization");
-  if (!authorization?.startsWith("Bearer ")) return json({ error: "Authentication required" }, 401);
-
-  const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
-  const { data: { user }, error: authError } = await userClient.auth.getUser();
-  if (authError || !user) return json({ error: "Invalid session" }, 401);
-  const { data: isAdmin, error: roleError } = await userClient.rpc("has_role", { _user_id: user.id, _role: "admin" });
-  if (roleError || isAdmin !== true) return json({ error: "Administrator access required" }, 403);
-
   const admin = createClient(url, serviceKey);
+  const cronSecret = req.headers.get("x-news-cron-secret");
+
+  if (cronSecret) {
+    // Scheduled calls authenticate with a server-only Vault secret.
+    // The Edge Function JWT gateway is disabled for this endpoint, so this check is mandatory.
+    const { data: validCronSecret, error: cronAuthError } = await admin.rpc("verify_news_cron_secret", { _token: cronSecret });
+    if (cronAuthError || validCronSecret !== true) return json({ error: "Invalid cron authorization" }, 401);
+  } else {
+    // Interactive calls still require a real, verified administrator session.
+    const authorization = req.headers.get("Authorization");
+    if (!authorization?.startsWith("Bearer ")) return json({ error: "Authentication required" }, 401);
+
+    const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+    if (authError || !user) return json({ error: "Invalid session" }, 401);
+    const { data: isAdmin, error: roleError } = await userClient.rpc("has_role", { _user_id: user.id, _role: "admin" });
+    if (roleError || isAdmin !== true) return json({ error: "Administrator access required" }, 403);
+  }
   const { data: sources, error: sourceError } = await admin.from("news_sources").select("id,name,feed_url,language").eq("enabled", true).limit(30);
   if (sourceError) return json({ error: sourceError.message }, 500);
 
