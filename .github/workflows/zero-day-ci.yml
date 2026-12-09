@@ -20,6 +20,11 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zero-day-generated-lockfile
+          path: zero_day/package-lock.json
+          if-no-files-found: error
       - name: Report dependency vulnerabilities
         run: |
           npm audit --json > npm-audit.json || true
