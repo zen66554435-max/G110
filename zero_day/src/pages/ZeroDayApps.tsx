@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpLeft, Bot, BookOpen, Braces, Code2, Compass, Download, ExternalLink, Gamepad2, GraduationCap, MessageCircle, Newspaper, ShieldCheck, ShoppingBag, Sparkles, Trophy, Wrench } from "lucide-react";
+import { ArrowUpLeft, Bot, BookOpen, Code2, Compass, ExternalLink, Gamepad2, GraduationCap, MessageCircle, Newspaper, ShieldCheck, ShoppingBag, Sparkles, Trophy, Wrench } from "lucide-react";
 import "./zero-day-apps.css";
 
 const apps = [
