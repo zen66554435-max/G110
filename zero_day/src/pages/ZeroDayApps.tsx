@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpLeft, Bot, BookOpen, Braces, Code2, Compass, Download, ExternalLink, Gamepad2, GraduationCap, MessageCircle, Newspaper, ShieldCheck, ShoppingBag, Sparkles, Trophy, Wrench } from "lucide-react";
 import "./zero-day-apps.css";
@@ -17,7 +18,7 @@ const apps = [
 const categories=["الكل",...Array.from(new Set(apps.map(app=>app.category)))];
 
 export default function ZeroDayApps(){
- const [active,setActive]=React.useState("الكل");
+ const [active,setActive]=useState("الكل");
  const filtered=active==="الكل"?apps:apps.filter(app=>app.category===active);
  return <main className="zd-apps-page" dir="rtl">
   <header className="zd-apps-header"><Link to="/home" className="zd-apps-brand">ZERO DAY</Link><Link to="/home" className="zd-apps-back"><ArrowUpLeft size={17}/> العودة للمنتدى</Link></header>
