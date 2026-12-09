@@ -91,7 +91,8 @@ export default function Chat(){
    rec.onerror=()=>{stream?.getTracks().forEach(track=>track.stop());recorder.current=null;setRecording(false);setError("توقف تسجيل الصوت بسبب خطأ من المتصفح. حاول مرة أخرى.");};
    rec.onstop=()=>{
     stream?.getTracks().forEach(track=>track.stop());
-    const type=rec.mimeType||chunks.current.find(part=>part instanceof Blob && part.type)?.type||"audio/mp4";
+    const chunkWithType=chunks.current.find((part):part is Blob=>part instanceof Blob&&Boolean(part.type));
+    const type=rec.mimeType||chunkWithType?.type||"audio/mp4";
     const blob=new Blob(chunks.current,{type});
     const extension=type.includes("mp4")?"m4a":type.includes("aac")?"aac":"webm";
     chunks.current=[];recorder.current=null;setRecording(false);
