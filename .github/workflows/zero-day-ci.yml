@@ -1,6 +1,4 @@
 name: ZERO DAY CI
-permissions:
-  contents: write
 on:
   push:
     branches: [zero-day/platform-foundation]
@@ -18,32 +16,11 @@ jobs:
         working-directory: zero_day
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - name: Commit refreshed lockfile
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update lockfile for patched Vitest"
-            git push origin HEAD:${{ github.head_ref }}
-          fi
-      - name: Report dependency vulnerabilities
-        run: |
-          npm audit --json > npm-audit.json || true
-          node - <<'NODE'
-          const audit = JSON.parse(require('node:fs').readFileSync('npm-audit.json', 'utf8'));
-          console.log('Dependency vulnerability totals:', JSON.stringify(audit.metadata?.vulnerabilities ?? {}));
-          for (const [name, issue] of Object.entries(audit.vulnerabilities ?? {})) {
-            console.log(`${issue.severity}: ${name}; range=${issue.range}; fix=${JSON.stringify(issue.fixAvailable)}`);
-          }
-          NODE
+      - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
