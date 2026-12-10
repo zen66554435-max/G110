@@ -15,13 +15,17 @@ const videoCoverSources:Record<string,string>={
   "video-cover-4": "https://raw.githubusercontent.com/zen66554435-max/G110/main/244841554736956130.mp4",
   "video-cover-5": "https://raw.githubusercontent.com/zen66554435-max/G110/main/7543355339519405277.mp4"
 };
+const nameBadgeSources:Record<string,string>={
+  "dragon-name-badge":"https://raw.githubusercontent.com/zen66554435-max/G110/main/copy_8D8BB430-00D2-479B-9711-D9AFF4F89030.mov"
+};
 export default function Profile(){
  const {username=""}=useParams();const navigate=useNavigate();
  const [profile,setProfile]=useState<ProfileData|null>(null);const [posts,setPosts]=useState<Post[]>([]);
  const [background,setBackground]=useState<Background|null>(null);const [userId,setUserId]=useState("");
  const [followers,setFollowers]=useState(0);const [followingCount,setFollowingCount]=useState(0);const [postCount,setPostCount]=useState(0);const [isFollowing,setIsFollowing]=useState(false);
  const [loading,setLoading]=useState(true);
- const videoCoverUrl=profile?.member_cosmetics?.equipped_animated_cover?videoCoverSources[profile.member_cosmetics.equipped_animated_cover]||null:null;\n const nameBadgeUrl=profile?.member_cosmetics?.equipped_name_badge?nameBadgeSources[profile.member_cosmetics.equipped_name_badge]||null:null;const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [previewMode,setPreviewMode]=useState(false);
+ const videoCoverUrl=profile?.member_cosmetics?.equipped_animated_cover?videoCoverSources[profile.member_cosmetics.equipped_animated_cover]||null:null;
+ const nameBadgeUrl=profile?.member_cosmetics?.equipped_name_badge?nameBadgeSources[profile.member_cosmetics.equipped_name_badge]||null:null;const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [previewMode,setPreviewMode]=useState(false);
  useEffect(()=>{let alive=true;(async()=>{
   const db=getSupabase();const {data:{user}}=await db.auth.getUser();if(!user){navigate("/login",{replace:true});return;}setUserId(user.id);
   const {data:p,error:pError}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,created_at,profile_background_id,ranks(id,slug,name_ar,color,frame_style,icon,animated,priority,html_template),member_cosmetics(equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background,equipped_post_background,equipped_animated_cover,equipped_name_badge)").eq("username",username).eq("status","active").maybeSingle();
