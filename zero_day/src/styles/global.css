@@ -1627,3 +1627,14 @@ button:focus-visible svg.lucide,a:focus-visible svg.lucide{color:#38bdf8}
 .challenge-count-wrap{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 
 .upload-status{display:flex;align-items:center;gap:8px;color:#78d7ff;font-size:.82rem;padding:7px 10px;border:1px solid #24577c;background:#06223a;border-radius:9px}.upload-status:before{content:'';width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#25bfff;box-shadow:0 0 10px #25bfff;animation:upload-pulse 1.1s ease-in-out infinite}@keyframes upload-pulse{50%{opacity:.35;transform:scale(.75)}}
+
+
+/* Purchased animated name badge: crop the center emblem to exclude the lower-right watermark. */
+.zd-name-badge{position:relative;display:inline-flex;flex:0 0 30px;width:30px;height:28px;overflow:hidden;vertical-align:middle;align-items:center;justify-content:center;isolation:isolate;pointer-events:none}
+.zd-name-badge-filter-defs{position:absolute;width:0;height:0;overflow:hidden}
+.zd-name-badge-window{position:absolute;inset:0;display:block;overflow:hidden}
+.zd-name-badge-window img{position:absolute!important;left:50%!important;top:50%!important;width:320px!important;height:320px!important;max-width:none!important;object-fit:fill!important;transform:translate(-50%,-50%);filter:var(--zd-name-badge-filter)}
+.name-badge-store-preview .zd-name-badge{width:42px;height:42px;flex-basis:42px}
+.name-badge-store-preview .zd-name-badge-window img{width:420px!important;height:420px!important}
+.profile-name-line .zd-name-badge{margin-inline-start:2px}
+@media(max-width:520px){.zd-name-badge{width:27px;height:25px;flex-basis:27px}.zd-name-badge-window img{width:290px!important;height:290px!important}}
