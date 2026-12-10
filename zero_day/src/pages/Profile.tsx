@@ -3,10 +3,9 @@ import { Link,useNavigate,useParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import RankBadge from "../components/RankBadge";
 import CosmeticAvatar, { getMemberNameColor, getMemberNameFrameClass, type MemberCosmetics } from "../components/CosmeticAvatar";
-import NameBadge from "../components/NameBadge";
 
 type Rank={id:string;slug:string;name_ar:string;color:string;frame_style:string;icon:string;animated:boolean;priority:number;html_template?:string};
-type ProfileData={id:string;username:string;display_name:string;avatar_url:string|null;bio:string;created_at:string;profile_background_id:string|null;ranks:Rank|null;member_cosmetics:MemberCosmetics & {equipped_post_background?:string;equipped_animated_cover?:string;equipped_name_badge?:string;equipped_name_badge_color?:string;equipped_name_badge_glow?:string;equipped_name_badge_size?:number}};
+type ProfileData={id:string;username:string;display_name:string;avatar_url:string|null;bio:string;created_at:string;profile_background_id:string|null;ranks:Rank|null;member_cosmetics:MemberCosmetics & {equipped_post_background?:string;equipped_animated_cover?:string}};
 type Post={id:string;body:string;created_at:string;category_id:string|null};
 type Background={id:string;image_url:string;name_ar:string};
 const videoCoverSources:Record<string,string>={
@@ -23,7 +22,7 @@ export default function Profile(){
  const [followers,setFollowers]=useState(0);const [followingCount,setFollowingCount]=useState(0);const [postCount,setPostCount]=useState(0);const [isFollowing,setIsFollowing]=useState(false);
  const [loading,setLoading]=useState(true);
  const videoCoverUrl=profile?.member_cosmetics?.equipped_animated_cover?videoCoverSources[profile.member_cosmetics.equipped_animated_cover]||null:null;
- const nameBadgeSlug=profile?.member_cosmetics?.equipped_name_badge||"none";const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [previewMode,setPreviewMode]=useState(false);
+const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [previewMode,setPreviewMode]=useState(false);
  useEffect(()=>{let alive=true;(async()=>{
   const db=getSupabase();const {data:{user}}=await db.auth.getUser();if(!user){navigate("/login",{replace:true});return;}setUserId(user.id);
   const {data:p,error:pError}=await db.from("profiles").select("id,username,display_name,avatar_url,bio,created_at,profile_background_id,ranks(id,slug,name_ar,color,frame_style,icon,animated,priority,html_template),member_cosmetics(equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background,equipped_post_background,equipped_animated_cover,equipped_name_badge,equipped_name_badge_color,equipped_name_badge_glow,equipped_name_badge_size)").eq("username",username).eq("status","active").maybeSingle();
@@ -47,7 +46,7 @@ export default function Profile(){
   {profile.id===userId&&<div className="public-profile-preview-bar"><p><strong>كيف يراني الآخرون؟</strong><br/><span className="muted tiny">اعرض ملفك كما يظهر للأعضاء، دون أدوات الإدارة أو التعديل.</span></p><button type="button" className="primary-btn small" onClick={()=>setPreviewMode(v=>!v)}>{previewMode?"إنهاء المعاينة":"معاينة ملفي كعضو آخر"}</button></div>}
   <section className={"panel public-profile"+(previewMode?" public-profile-preview-mode":"")}>
    <div className="public-profile-cover" style={background&&!videoCoverUrl?{backgroundImage:"linear-gradient(90deg,#030914dd,#03091477),url("+JSON.stringify(background.image_url)+")"}:undefined}>{videoCoverUrl&&<video className="public-profile-cover-video" src={videoCoverUrl} autoPlay muted loop playsInline preload="metadata" aria-label="غلاف الملف الشخصي" />}</div>
-   <div className="public-profile-main"><CosmeticAvatar size={84} src={profile.avatar_url} fallback={profile.display_name||profile.username} cosmetics={profile.member_cosmetics}/><div className="public-profile-meta"><div className="profile-name-line"><h2 className={getMemberNameFrameClass(profile.member_cosmetics)} style={{color:getMemberNameColor(profile.member_cosmetics)}}>{profile.display_name||profile.username}</h2><NameBadge slug={nameBadgeSlug} color={profile.member_cosmetics?.equipped_name_badge_color} glow={profile.member_cosmetics?.equipped_name_badge_glow} size={profile.member_cosmetics?.equipped_name_badge_size}/></div><p className="muted">@{profile.username}</p>{profile.ranks&&<RankBadge rank={profile.ranks}/>}<p>{profile.bio||"لم يضف العضو نبذة تعريفية بعد."}</p><small className="muted">انضم في {new Date(profile.created_at).toLocaleDateString()}</small></div>
+   <div className="public-profile-main"><CosmeticAvatar size={84} src={profile.avatar_url} fallback={profile.display_name||profile.username} cosmetics={profile.member_cosmetics}/><div className="public-profile-meta"><div className="profile-name-line"><h2 className={getMemberNameFrameClass(profile.member_cosmetics)} style={{color:getMemberNameColor(profile.member_cosmetics)}}>{profile.display_name||profile.username}</h2></div><p className="muted">@{profile.username}</p>{profile.ranks&&<RankBadge rank={profile.ranks}/>}<p>{profile.bio||"لم يضف العضو نبذة تعريفية بعد."}</p><small className="muted">انضم في {new Date(profile.created_at).toLocaleDateString()}</small></div>
    <div className="profile-actions">{profile.id!==userId&&<><button className="primary-btn small" disabled={busy} onClick={()=>void toggleFollow()}>{isFollowing?"إلغاء المتابعة":"متابعة"}</button><Link className="ghost-btn small" to={"/chat?user="+encodeURIComponent(profile.username)}>مراسلة</Link></>}</div></div>
    <div className="profile-stats"><div><strong>{postCount}</strong><small>منشوراً</small></div><div><strong>{followers}</strong><small>متابعاً</small></div><div><strong>{followingCount}</strong><small>يتابع</small></div></div>
   </section>
