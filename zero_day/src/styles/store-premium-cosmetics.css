@@ -23,3 +23,12 @@
 .private-bubble-store-preview.private-bubble-cyber-blue{background:linear-gradient(135deg,#062846,#0876b8);border:1px solid #26baff88}
 .private-bubble-store-preview.private-bubble-royal-gold{background:linear-gradient(135deg,#2b1b08,#8a5a13);border:1px solid #f6c45399;color:#fff7df}
 .private-bubble-store-preview.private-bubble-violet-nebula{background:linear-gradient(135deg,#21113e,#57338b);border:1px solid #c084fc88;color:#fbf5ff}
+
+
+/* Muted video profile covers: preserve the existing profile cover and shop preview dimensions. */
+.store-item-visual.profile-video-cover-preview{height:118px;min-height:118px;padding:0;display:block;aspect-ratio:16/6}
+.store-video-cover-preview{display:block;width:100%;height:100%;min-height:118px;object-fit:cover;object-position:center;border:0;border-radius:12px;background:#030914}
+.public-profile-cover{position:relative;isolation:isolate;overflow:hidden}
+.public-profile-cover-video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center;z-index:0}
+.public-profile-cover:has(.public-profile-cover-video):after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#03091455,transparent 70%),linear-gradient(0deg,#03091422,transparent 45%)}
+@media(prefers-reduced-motion:reduce){.store-video-cover-preview,.public-profile-cover-video{animation:none}}
