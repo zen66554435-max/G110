@@ -81,8 +81,19 @@ export default function Shop(){
   if(ownedIds.has(item.id)){setNotice("أنت تملك هذا المظهر بالفعل.");return;}
   if(balance<item.price_points){setError("رصيدك غير كافٍ. تحتاج إلى "+item.price_points.toLocaleString("ar")+" نقطة لشراء هذه الخلفية.");return;}
   setBusy(true);setError("");setNotice("");
-  const {error:err}=await getSupabase().rpc("purchase_store_item",{_item_id:item.id});
-  if(err)setError(err.message);else{setNotice("تم شراء "+item.name_ar+" وإضافته إلى مقتنياتك.");await load(false);}
+  const db=getSupabase();
+  const {error:err}=await db.rpc("purchase_store_item",{_item_id:item.id});
+  if(err)setError(err.message);else{
+   let autoEquipped=false;
+   if(item.kind==="name_badge"){
+    const {error:equipError}=await db.rpc("equip_store_item",{_item_id:item.id});
+    if(equipError)setError("تم الشراء، لكن تعذر تفعيل الشارة تلقائياً: "+equipError.message);
+    else autoEquipped=true;
+   }
+   if(autoEquipped)setNotice("تم شراء الشارة وتفعيلها تلقائياً بجانب اسمك.");
+   else if(item.kind!=="name_badge")setNotice("تم شراء "+item.name_ar+" وإضافته إلى مقتنياتك.");
+   await load(false);
+  }
   setBusy(false);
  }
  async function equip(item:Item){
