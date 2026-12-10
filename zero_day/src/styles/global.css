@@ -1654,3 +1654,5 @@ button:focus-visible svg.lucide,a:focus-visible svg.lucide{color:#38bdf8}
 @media(max-width:520px){.name-badge-customizer-controls{grid-template-columns:1fr}}
 
 .name-badge-card-controls{display:grid;gap:10px;margin:10px 0;padding:12px;border:1px solid #19466a;border-radius:12px;background:#061321}.name-badge-card-controls>strong{font-size:.82rem;color:#8bdcff}.name-badge-card-controls .name-badge-customizer-controls{gap:9px}
+
+.store-admin-product-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.store-admin-delete{color:#ff9696}.store-product-logo{width:100%;height:100%;max-height:180px;object-fit:contain;padding:16px}.store-admin-logo-preview{width:120px;height:90px;object-fit:contain;padding:8px;border:1px solid var(--line);border-radius:10px;background:#030914}
