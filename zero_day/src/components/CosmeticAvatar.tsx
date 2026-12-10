@@ -5,6 +5,10 @@ type MemberCosmetic = {
   equipped_avatar_frame?: string;
   equipped_profile_effect?: string;
   equipped_profile_background?: string;
+  equipped_name_badge?: string;
+  equipped_name_badge_color?: string;
+  equipped_name_badge_glow?: string;
+  equipped_name_badge_size?: number;
 };
 export type MemberCosmetics = MemberCosmetic | MemberCosmetic[] | null;
 
