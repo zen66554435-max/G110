@@ -50,7 +50,7 @@ export default function Shop(){
   if(admin.error)setError(admin.error.message);
   const adminUser=admin.data===true;setIsAdmin(adminUser);
   if(wallet.error)setError(wallet.error.message);else setBalance(Number(wallet.data)||0);
-  if(products.error)setError(products.error.message);else setItems((products.data??[]) as Item[]);
+  if(products.error)setError(products.error.message);else setItems(((products.data??[]) as Item[]).filter(item=>!(item.kind==="animated_cover"&&item.slug.startsWith("animated-cover-"))));
   if(owned.error)setError(owned.error.message);else setPurchases((owned.data??[]) as Purchase[]);
   if(!style.error)setCosmetics(style.data as Cosmetics|null);
   if(!profile.error&&profile.data){setAvatar(profile.data.avatar_url);setDisplayName(profile.data.display_name||profile.data.username);}
