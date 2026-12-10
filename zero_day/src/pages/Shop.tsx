@@ -8,7 +8,7 @@ import { Gem, CheckCheck } from "lucide-react";
 type Item={id:string;slug:string;name_ar:string;description:string;kind:"color"|"frame"|"effect"|"post_background"|"chat_frame"|"animated_cover"|"private_chat_bubble"|"name_badge";rarity:"common"|"rare"|"epic"|"legendary"|"exclusive";price_points:number;config:Record<string,string>;active:boolean;sort_order:number};
 type Member={id:string;username:string;display_name:string;status:string;rank_id:string|null;rank_name_ar:string|null;created_at:string;role:"admin"|"moderator"|"member"};
 type Purchase={id:string;item_id:string;price_paid:number;purchased_at:string};
-type Cosmetics={equipped_name_color:string;equipped_avatar_frame:string;equipped_profile_effect:string;equipped_profile_background:string;equipped_post_background:string;equipped_chat_frame:string;equipped_animated_cover:string;equipped_private_chat_bubble:string;equipped_name_badge:string};
+type Cosmetics={equipped_name_color:string;equipped_avatar_frame:string;equipped_profile_effect:string;equipped_profile_background:string;equipped_post_background:string;equipped_chat_frame:string;equipped_animated_cover:string;equipped_private_chat_bubble:string;equipped_name_badge:string;equipped_name_badge_color?:string;equipped_name_badge_glow?:string;equipped_name_badge_size?:number};
 
 const kindNames={all:"الكل",color:"ألوان الاسم",frame:"إطارات الصور",effect:"إطارات الأسماء",post_background:"خلفيات بطاقة المنشور",chat_frame:"تصاميم فقاعات الدردشة العامة",animated_cover:"أغلفة الفيديو الشخصية",private_chat_bubble:"فقاعات المحادثات الخاصة",name_badge:"الشارات المتحركة بجانب الاسم"} as const;
 const rarityNames={common:"عادي",rare:"نادر",epic:"ملحمي",legendary:"أسطوري",exclusive:"حصري"};
@@ -45,7 +45,7 @@ export default function Shop(){
    db.rpc("get_store_wallet"),
    db.from("store_items").select("id,slug,name_ar,description,kind,rarity,price_points,config,active,sort_order").order("sort_order"),
    db.from("store_purchases").select("id,item_id,price_paid,purchased_at").eq("user_id",user.id).order("purchased_at",{ascending:false}),
-   db.from("member_cosmetics").select("equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background,equipped_post_background,equipped_chat_frame,equipped_animated_cover,equipped_private_chat_bubble,equipped_name_badge").eq("user_id",user.id).maybeSingle(),
+   db.from("member_cosmetics").select("equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background,equipped_post_background,equipped_chat_frame,equipped_animated_cover,equipped_private_chat_bubble,equipped_name_badge,equipped_name_badge_color,equipped_name_badge_glow,equipped_name_badge_size").eq("user_id",user.id).maybeSingle(),
    db.from("profiles").select("avatar_url,display_name,username").eq("id",user.id).maybeSingle()
   ]);
   if(admin.error)setError(admin.error.message);
@@ -53,7 +53,7 @@ export default function Shop(){
   if(wallet.error)setError(wallet.error.message);else setBalance(Number(wallet.data)||0);
   if(products.error)setError(products.error.message);else setItems(((products.data??[]) as Item[]).filter(item=>!(item.kind==="animated_cover"&&item.slug.startsWith("animated-cover-"))));
   if(owned.error)setError(owned.error.message);else setPurchases((owned.data??[]) as Purchase[]);
-  if(!style.error)setCosmetics(style.data as Cosmetics|null);
+  if(!style.error){setCosmetics(style.data as Cosmetics|null);setBadgeDraft({color:style.data?.equipped_name_badge_color||"#20BFFF",glow:style.data?.equipped_name_badge_glow||style.data?.equipped_name_badge_color||"#20BFFF",size:Math.min(64,Math.max(20,Number(style.data?.equipped_name_badge_size)||30))});}
   if(!profile.error&&profile.data){setAvatar(profile.data.avatar_url);setDisplayName(profile.data.display_name||profile.data.username);}
   if(adminUser){
    const {data,error:memberError}=await db.rpc("admin_list_members");
@@ -75,6 +75,7 @@ export default function Shop(){
  const currentAnimatedCover=cosmetics?.equipped_animated_cover||"none";
  const currentPrivateBubble=cosmetics?.equipped_private_chat_bubble||"none";
  const currentNameBadge=cosmetics?.equipped_name_badge||"none";
+ const [badgeDraft,setBadgeDraft]=useState({color:"#20BFFF",glow:"#20BFFF",size:30});
  const ownedPostBgIds=useMemo(()=>new Set(purchases.filter(p=>items.find(i=>i.id===p.item_id)?.kind==="post_background").map(p=>p.item_id)),[purchases,items]);
 
  async function buy(item:Item){
@@ -121,6 +122,12 @@ export default function Shop(){
   if(err)setError(err.message);else{setNotice("تم إلغاء تفعيل هذا النوع من المظهر.");await load();}
   setBusy(false);
  }
+ async function saveBadgeStyle(){
+  setBusy(true);setError("");setNotice("");
+  const {error:err}=await getSupabase().rpc("set_name_badge_style",{_color:badgeDraft.color,_glow:badgeDraft.glow,_size:badgeDraft.size});
+  if(err)setError(err.message);else{setNotice("تم حفظ لون الشعار والتوهج والحجم على حسابك.");await load(false);}
+  setBusy(false);
+ }
  async function grantPoints(e:FormEvent){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   const {error:err}=await getSupabase().rpc("admin_grant_store_points",{_target_user:grant.userId,_amount:grant.amount,_reason:grant.reason});
@@ -136,6 +143,7 @@ export default function Shop(){
    <div><span className="eyebrow">رصيدك الحالي</span><strong className="store-balance">{balance.toLocaleString("ar")} <small>نقطة</small></strong><p className="muted tiny">تظهر مشترياتك في مقتنياتي ويمكنك تفعيلها في أي وقت.</p></div>
    <div className="store-preview"><CosmeticAvatar src={avatar} fallback={displayName} cosmetics={cosmetics} size={76}/><strong className={currentEffect==="none"?"":"zd-name-frame zd-name-frame-"+currentEffect.replace(/^name-frame-/,"")} style={{color:currentColor}}>{displayName}</strong><span className="muted tiny">معاينة ملفك</span></div>
   </section>
+  <section className="panel name-badge-customizer"><div className="name-badge-customizer-head"><div><h2>تخصيص الشعار المتحرك</h2><p className="muted tiny">غيّر لون الشعار والتوهج والحجم، وستظهر النتيجة بجانب اسمك في المنتدى.</p></div><div className="name-badge-customizer-preview"><strong>{displayName}</strong><NameBadge slug={currentNameBadge==="none"?"dragon-name-badge":currentNameBadge} color={badgeDraft.color} glow={badgeDraft.glow} size={badgeDraft.size}/></div></div><div className="name-badge-customizer-controls"><label>لون الشعار<input type="color" value={badgeDraft.color} onChange={e=>setBadgeDraft(v=>({...v,color:e.target.value}))}/></label><label>لون التوهج<input type="color" value={badgeDraft.glow} onChange={e=>setBadgeDraft(v=>({...v,glow:e.target.value}))}/></label><label>حجم الشعار: {badgeDraft.size}px<input type="range" min="20" max="64" step="1" value={badgeDraft.size} onChange={e=>setBadgeDraft(v=>({...v,size:Number(e.target.value)}))}/></label></div><div className="store-item-foot"><span className="muted tiny">{currentNameBadge==="none"?"معاينة فقط — فعّل الشارة من مقتنياتك لحفظ ظهورها بجانب الاسم.":"الشارة مفعّلة على حسابك."}</span><button className="primary-btn small" disabled={busy} onClick={()=>void saveBadgeStyle()}>حفظ تخصيص الشعار</button></div></section>
   <section className="panel store-earn-note"><strong>كيف تجمع النقاط؟</strong><p className="muted tiny">+10 نقاط لكل منشور عام منشور، حتى 3 منشورات يومياً. +2 نقطة لكل تعليق، حتى 5 تعليقات يومياً.</p></section>
   <nav className="store-tabs" aria-label="تصنيفات المتجر">{(Object.keys(kindNames) as Array<keyof typeof kindNames>).map(key=><button type="button" key={key} className={tab===key?"category-chip active":"category-chip"} onClick={()=>setTab(key)}>{kindNames[key]}</button>)}</nav>
   {tab==="chat_frame"&&<section className="panel post-background-shop-intro chat-frame-shop-intro"><h2>تصاميم فقاعات الدردشة العامة</h2><p className="muted tiny">تخصيص مستقل للدردشة العامة.</p></section>}
@@ -150,7 +158,7 @@ export default function Shop(){
     const isEquipped=item.kind==="color"?currentColor===item.config.value:item.kind==="frame"?currentFrame===item.slug:item.kind==="post_background"?currentPostBackground===item.slug:item.kind==="chat_frame"?currentChatFrame===item.slug:item.kind==="animated_cover"?currentAnimatedCover===item.slug:item.kind==="private_chat_bubble"?currentPrivateBubble===item.slug:item.kind==="name_badge"?currentNameBadge===item.slug:currentEffect===item.slug;
     return <article className="panel store-item" key={item.id}>
      <div className={"store-item-visual"+(item.kind==="post_background"?" post-bg-preview post-bg-"+item.slug:"")+(item.kind==="animated_cover"?" profile-video-cover-preview "+item.slug:"")}>
-      {item.kind==="animated_cover"?<video className="store-video-cover-preview" src={item.config.video_url} muted autoPlay loop playsInline preload="metadata" aria-label={item.name_ar}/>:item.kind==="private_chat_bubble"?<div className={"private-bubble-store-preview "+item.slug}><span>هذه معاينة لفقاعة خاصة</span><small>12:30 ✓✓</small></div>:item.kind==="name_badge"?<div className="name-badge-store-preview"><strong>ZERO DAY</strong><NameBadge slug={item.slug}/></div>:item.kind==="post_background"?<div className="post-bg-preview-card"><strong>خلية النشر</strong><span>ZERO DAY · @thegeneral</span><small>معاينة الخلفية</small></div>:item.kind==="chat_frame"?<div className={"chat-frame-store-preview chat-frame-preview-"+item.slug.replace("chat-frame-","")}><strong>ZERO DAY</strong><span>هذه معاينة لمربع الرسالة بالكامل</span><small>12:30 <CheckCheck size={13}/></small></div>:item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:<strong className={"store-name-frame-preview zd-name-frame zd-name-frame-"+item.slug.replace(/^name-frame-/,"")}>ZERO DAY</strong>}
+      {item.kind==="animated_cover"?<video className="store-video-cover-preview" src={item.config.video_url} muted autoPlay loop playsInline preload="metadata" aria-label={item.name_ar}/>:item.kind==="private_chat_bubble"?<div className={"private-bubble-store-preview "+item.slug}><span>هذه معاينة لفقاعة خاصة</span><small>12:30 ✓✓</small></div>:item.kind==="name_badge"?<div className="name-badge-store-preview"><strong>ZERO DAY</strong><NameBadge slug={item.slug} color={badgeDraft.color} glow={badgeDraft.glow} size={badgeDraft.size}/></div>:item.kind==="post_background"?<div className="post-bg-preview-card"><strong>خلية النشر</strong><span>ZERO DAY · @thegeneral</span><small>معاينة الخلفية</small></div>:item.kind==="chat_frame"?<div className={"chat-frame-store-preview chat-frame-preview-"+item.slug.replace("chat-frame-","")}><strong>ZERO DAY</strong><span>هذه معاينة لمربع الرسالة بالكامل</span><small>12:30 <CheckCheck size={13}/></small></div>:item.kind==="color"?<strong style={{color:item.config.value||"#20BFFF"}}>ZERO DAY</strong>:item.kind==="frame"?<span className={"store-frame-preview "+frameClass(item.slug)}><span>ZD</span></span>:<strong className={"store-name-frame-preview zd-name-frame zd-name-frame-"+item.slug.replace(/^name-frame-/,"")}>ZERO DAY</strong>}
      </div>
      <div className="store-item-meta"><span className={"rarity rarity-"+item.rarity}>{rarityNames[item.rarity]}</span><span className="muted tiny">{kindNames[item.kind]}</span></div>
      <h3>{item.name_ar}</h3><p className="muted tiny">{item.description}</p>
