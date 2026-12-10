@@ -55,7 +55,7 @@ async function optimizePostImage(file:File):Promise<File>{
     context.drawImage(source,0,0,width,height);
     const blob:Blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("تعذر تحويل الصورة")),"image/webp",0.84));
     if(!needsConversion&&blob.size>=file.size)return file;
-    const base=file.name.replace(/\\.[^.]+$/,"")||"image";
+    const base=file.name.replace(/[.][^.]+$/,"")||"image";
     return new File([blob],base+".webp",{type:"image/webp",lastModified:Date.now()});
   }catch{return file;}
   finally{bitmap?.close();if(objectUrl)URL.revokeObjectURL(objectUrl);}
