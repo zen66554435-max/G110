@@ -136,7 +136,7 @@ export default function Shop(){
   </section>
 
   <section className="panel store-earn-note"><strong>كيف تجمع النقاط؟</strong><p className="muted tiny">+10 نقاط لكل منشور عام منشور، حتى 3 منشورات يومياً. +2 نقطة لكل تعليق، حتى 5 تعليقات يومياً.</p></section>
-  <nav className="store-tabs" aria-label="تصنيفات المتجر">{(Object.keys(kindNames).filter(key=>) as Array<keyof typeof kindNames>).map(key=><button type="button" key={key} className={tab===key?"category-chip active":"category-chip"} onClick={()=>setTab(key)}>{kindNames[key]}</button>)}</nav>
+  <nav className="store-tabs" aria-label="تصنيفات المتجر">{(Object.keys(kindNames) as Array<keyof typeof kindNames>).map(key=><button type="button" key={key} className={tab===key?"category-chip active":"category-chip"} onClick={()=>setTab(key)}>{kindNames[key]}</button>)}</nav>
   {tab==="chat_frame"&&<section className="panel post-background-shop-intro chat-frame-shop-intro"><h2>تصاميم فقاعات الدردشة العامة</h2><p className="muted tiny">تخصيص مستقل للدردشة العامة.</p></section>}
   {tab==="animated_cover"&&<section className="panel post-background-shop-intro"><h2>أغلفة الفيديو الشخصية</h2><p className="muted tiny">اختر أحد الفيديوهات ليظهر كغلاف لملفك الشخصي. يعمل تلقائياً بشكل متكرر وبدون صوت. السعر 5,000 نقطة لكل غلاف.</p></section>}
   {tab==="private_chat_bubble"&&<section className="panel post-background-shop-intro"><h2>فقاعات المحادثات الخاصة</h2><p className="muted tiny">يظهر تصميم كل فقاعة عندك وعند الطرف الآخر بحسب تصميم مرسل الرسالة. السعر 5,000 نقطة لكل تصميم.</p></section>}
