@@ -11,7 +11,7 @@ import NameBadge from "../components/NameBadge";
 
 type Rank = { id:string; slug:string; name_ar:string; name_en:string; color:string; frame_style:string; icon:string; animated:boolean; priority:number; html_template?:string };
 type Background = { id:string; name_ar:string; name_en:string; image_url:string; section:string; sort_order:number };
-type Profile = { id:string; username:string; display_name:string; avatar_url:string|null; bio:string; rank_id:string|null; profile_background_id:string|null; ranks:Rank|null; member_cosmetics:MemberCosmetics & {equipped_post_background?:string;equipped_name_badge?:string} };
+type Profile = { id:string; username:string; display_name:string; avatar_url:string|null; bio:string; rank_id:string|null; profile_background_id:string|null; ranks:Rank|null; member_cosmetics:MemberCosmetics & {equipped_post_background?:string;equipped_name_badge?:string;equipped_name_badge_color?:string;equipped_name_badge_glow?:string;equipped_name_badge_size?:number} };
 type Post = { id:string; author_id:string; category_id:string|null; body:string; created_at:string; profiles:Profile|null };
 type Comment = { id:string; post_id:string; author_id:string; body:string; created_at:string; profiles:Profile|null };
 type Reaction = { id:string; post_id:string|null; comment_id:string|null; user_id:string; reaction:string };
