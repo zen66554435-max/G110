@@ -44,7 +44,7 @@ export default function Shop(){
    db.rpc("get_store_wallet"),
    db.from("store_items").select("id,slug,name_ar,description,kind,rarity,price_points,config,active,sort_order").order("sort_order"),
    db.from("store_purchases").select("id,item_id,price_paid,purchased_at").eq("user_id",user.id).order("purchased_at",{ascending:false}),
-   db.from("member_cosmetics").select("equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background,equipped_post_background,equipped_chat_frame,equipped_animated_cover,equipped_private_chat_bubble").eq("user_id",user.id).maybeSingle(),
+   db.from("member_cosmetics").select("equipped_name_color,equipped_avatar_frame,equipped_profile_effect,equipped_profile_background,equipped_post_background,equipped_chat_frame,equipped_animated_cover,equipped_private_chat_bubble,equipped_name_badge").eq("user_id",user.id).maybeSingle(),
    db.from("profiles").select("avatar_url,display_name,username").eq("id",user.id).maybeSingle()
   ]);
   if(admin.error)setError(admin.error.message);
@@ -72,7 +72,8 @@ export default function Shop(){
  const currentPostBackground=cosmetics?.equipped_post_background||"none";
  const currentChatFrame=cosmetics?.equipped_chat_frame||"none";
  const currentAnimatedCover=cosmetics?.equipped_animated_cover||"none";
- const currentPrivateBubble=cosmetics?.equipped_private_chat_bubble||"none";\n const currentNameBadge=cosmetics?.equipped_name_badge||"none";
+ const currentPrivateBubble=cosmetics?.equipped_private_chat_bubble||"none";
+ const currentNameBadge=cosmetics?.equipped_name_badge||"none";
  const ownedPostBgIds=useMemo(()=>new Set(purchases.filter(p=>items.find(i=>i.id===p.item_id)?.kind==="post_background").map(p=>p.item_id)),[purchases,items]);
 
  async function buy(item:Item){
@@ -93,7 +94,7 @@ export default function Shop(){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   const slug=draft.slug.toLowerCase().trim().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
   const config=draft.kind==="color"?{value:draft.color}:{style:slug};
-  const price=(draft.kind==="animated_cover"||draft.kind==="private_chat_bubble")?5000:draft.kind==="chat_frame"?10000:draft.price_points;
+  const price=(draft.kind==="animated_cover"||draft.kind==="private_chat_bubble")?5000:draft.kind==="name_badge"?8000:draft.kind==="chat_frame"?10000:draft.price_points;
   const {error:err}=await getSupabase().from("store_items").insert({slug,name_ar:draft.name_ar.trim(),description:draft.description.trim(),kind:draft.kind,rarity:draft.rarity,price_points:price,config,active:true,sort_order:items.length*10+10});
   if(err)setError(err.message);else{setNotice("تمت إضافة المنتج للمتجر.");setDraft({slug:"",name_ar:"",description:"",kind:"color",rarity:"common",price_points:300,color:"#20BFFF"});await load();}
   setBusy(false);
