@@ -39,26 +39,26 @@ async function optimizePostImage(file:File):Promise<File>{
   const supported=["image/jpeg","image/png","image/webp"];
   const needsConversion=!supported.includes(file.type);
   if(!needsConversion&&file.size<700*1024)return file;
-  let bitmap:ImageBitmap|null=null;
+  let bitmap:ImageBitmap|null=null;let objectUrl:string|null=null;
   try{
-    bitmap=await createImageBitmap(file);
-    const scale=Math.min(1,1920/Math.max(bitmap.width,bitmap.height));
-    const width=Math.max(1,Math.round(bitmap.width*scale));
-    const height=Math.max(1,Math.round(bitmap.height*scale));
+    let source:CanvasImageSource;let sourceWidth=0,sourceHeight=0;
+    try{bitmap=await createImageBitmap(file);source=bitmap;sourceWidth=bitmap.width;sourceHeight=bitmap.height;}
+    catch{
+      objectUrl=URL.createObjectURL(file);
+      const image=await new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("تعذر قراءة الصورة"));img.src=objectUrl!;});
+      source=image;sourceWidth=image.naturalWidth;sourceHeight=image.naturalHeight;
+    }
+    const scale=Math.min(1,1920/Math.max(sourceWidth,sourceHeight));
+    const width=Math.max(1,Math.round(sourceWidth*scale)),height=Math.max(1,Math.round(sourceHeight*scale));
     const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-    const context=canvas.getContext("2d");
-    if(!context)throw new Error("تعذر تجهيز الصورة على هذا الجهاز.");
-    context.drawImage(bitmap,0,0,width,height);
-    const blob:Blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("تعذر تحويل الصورة")), "image/webp",0.84));
+    const context=canvas.getContext("2d");if(!context)return file;
+    context.drawImage(source,0,0,width,height);
+    const blob:Blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("تعذر تحويل الصورة")),"image/webp",0.84));
     if(!needsConversion&&blob.size>=file.size)return file;
-    const base=file.name.replace(/\.[^.]+$/,"")||"image";
+    const base=file.name.replace(/\\.[^.]+$/,"")||"image";
     return new File([blob],base+".webp",{type:"image/webp",lastModified:Date.now()});
-  }catch{
-    if(needsConversion)throw new Error("صيغة الصورة غير مدعومة على هذا الجهاز. افتح الصورة واحفظ نسخة بصيغة JPG أو PNG ثم أعد اختيارها.");
-    return file;
-  }finally{
-    bitmap?.close();
-  }
+  }catch{return file;}
+  finally{bitmap?.close();if(objectUrl)URL.revokeObjectURL(objectUrl);}
 }
 
 
@@ -75,7 +75,7 @@ const notificationDescription=(item:Notification)=>{
 
 function normalizePostMediaFile(file:File):File{
   const extension=file.name.split(".").pop()?.toLowerCase()||"";
-  const mime=file.type||(({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",mp4:"video/mp4",pdf:"application/pdf"} as Record<string,string>)[extension]||"");
+  const mime=file.type||(({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",heic:"image/heic",heif:"image/heif",avif:"image/avif",mp4:"video/mp4",pdf:"application/pdf"} as Record<string,string>)[extension]||"");
   if(!mime||file.type===mime)return file;
   return new File([file],file.name,{type:mime,lastModified:file.lastModified});
 }
@@ -360,7 +360,7 @@ export default function Home() {
     for(let i=0;i<media.length;i++){
       setMediaUploadStatus(`جارٍ تجهيز الصورة أو الملف ${i+1} من ${media.length}…`);
       const file=await optimizePostImage(media[i]);
-      if(!allowed.includes(file.type)||file.size>15*1024*1024){
+      if((!file.type.startsWith("image/")&&!allowed.includes(file.type))||file.size>15*1024*1024){
         throw new Error("تعذر تجهيز "+media[i].name+"؛ اختر صورة JPG أو PNG أو WebP بحجم لا يتجاوز 15MB.");
       }
       preparedMedia.push(file);
@@ -373,7 +373,7 @@ export default function Home() {
       const originalFile=media[i];
       setMediaUploadStatus(`جارٍ رفع الملف ${i+1} من ${preparedMedia.length}…`);
       const file=preparedMedia[i];
-      const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":file.type==="image/webp"?"webp":file.type==="video/mp4"?"mp4":"pdf";
+      const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":file.type==="image/webp"?"webp":file.type==="image/gif"?"gif":file.type==="image/heic"?"heic":file.type==="image/heif"?"heif":file.type==="image/avif"?"avif":file.type==="video/mp4"?"mp4":"pdf";
       const path=`${user.id}/${created.id}/${crypto.randomUUID()}.${ext}`;
       let uploadError:Error|null=null;
       for(let attempt=0;attempt<2;attempt++){
@@ -476,17 +476,15 @@ export default function Home() {
 
   async function saveProfile(e:FormEvent){
     e.preventDefault();if(!user)return;setBusy(true);setError("");
-    const db=getSupabase();
-    let avatarUrl=profile?.avatar_url??null;
+    const db=getSupabase();let avatarUrl=profile?.avatar_url??null;
     if(avatarFile){
-      const allowed=["image/jpeg","image/png","image/webp"];
-      if(!allowed.includes(avatarFile.type)||avatarFile.size>5*1024*1024){
-        setError("الصورة يجب أن تكون JPG أو PNG أو WebP وبحجم لا يتجاوز 5MB.");setBusy(false);return;
-      }
-      const extension=avatarFile.type==="image/png"?"png":avatarFile.type==="image/webp"?"webp":"jpg";
+      if(!avatarFile.type.startsWith("image/")||avatarFile.size>10*1024*1024){setError("اختر صورة بأي صيغة صور معروفة وبحجم لا يتجاوز 10MB.");setBusy(false);return;}
+      const image=await optimizePostImage(avatarFile);
+      if(!image.type.startsWith("image/")||image.size>10*1024*1024){setError("تعذر تجهيز الصورة أو حجمها أكبر من 10MB.");setBusy(false);return;}
+      const extension=image.type==="image/jpeg"?"jpg":image.type==="image/png"?"png":image.type==="image/webp"?"webp":image.type==="image/gif"?"gif":image.type==="image/heic"?"heic":image.type==="image/heif"?"heif":image.type==="image/avif"?"avif":"img";
       const path=`${user.id}/${crypto.randomUUID()}.${extension}`;
-      const {error:uploadError}=await db.storage.from("avatars").upload(path,avatarFile,{contentType:avatarFile.type,cacheControl:"3600",upsert:false});
-      if(uploadError){setError(uploadError.message);setBusy(false);return;}
+      const {error:uploadError}=await db.storage.from("avatars").upload(path,image,{contentType:image.type,cacheControl:"3600",upsert:false});
+      if(uploadError){setError("تعذر رفع الصورة الشخصية: "+uploadError.message);setBusy(false);return;}
       avatarUrl=db.storage.from("avatars").getPublicUrl(path).data.publicUrl;
     }
     const {error:err}=await db.from("profiles").update({display_name:displayName.trim(),bio:bio.trim(),avatar_url:avatarUrl,updated_at:new Date().toISOString()}).eq("id",user.id);
@@ -619,7 +617,7 @@ export default function Home() {
     {showSectionsMenu&&<><button className="section-menu-backdrop" aria-label="إغلاق القائمة" onClick={()=>setShowSectionsMenu(false)}></button><nav className="section-menu panel" aria-label="أقسام المنتدى"><div className="section-menu-title"><strong>أقسام ZERO DAY</strong><button className="icon-btn" onClick={()=>setShowSectionsMenu(false)} aria-label="إغلاق"><X size={16}/></button></div><a href="#feed" onClick={()=>setShowSectionsMenu(false)}><Newspaper size={19}/> المنشورات</a><Link to="/store" onClick={()=>setShowSectionsMenu(false)}><Gem size={19}/> متجر النقاط</Link><Link to="/academy" onClick={()=>setShowSectionsMenu(false)}><GraduationCap size={19}/> أكاديمية Zero Day</Link><Link to="/zero-day-courses" onClick={()=>setShowSectionsMenu(false)}><GraduationCap size={19}/> دورات ZERO DAY</Link><Link to="/challenges" onClick={()=>setShowSectionsMenu(false)}><Trophy size={19}/> ساحة التحديات</Link><Link to="/cyber-hub" onClick={()=>setShowSectionsMenu(false)}><BrainCircuit size={19}/> مركز Cyber Hub</Link><Link to="/tools" onClick={()=>setShowSectionsMenu(false)}><Wrench size={19}/> قسم الأدوات</Link><Link to="/cases" onClick={()=>setShowSectionsMenu(false)}><Scale size={19}/> غرفة حلّ القضايا</Link><Link to="/news" onClick={()=>setShowSectionsMenu(false)}><Megaphone size={19}/> الأخبار</Link><Link to="/reels" onClick={()=>setShowSectionsMenu(false)}><Clapperboard size={19}/> ZERO DAY REELS</Link><Link to="/zero-app" onClick={()=>setShowSectionsMenu(false)}><Send size={19}/> Zero App — الرسائل</Link><Link to="/members" onClick={()=>setShowSectionsMenu(false)}><Users size={19}/> الأعضاء</Link><Link to="/chat/group" onClick={()=>setShowSectionsMenu(false)}><Globe size={19}/> الدردشة العامة</Link><Link to="/chat" onClick={()=>setShowSectionsMenu(false)}><Lock size={19}/> الدردشة الخاصة</Link><a href="#lab" onClick={()=>setShowSectionsMenu(false)}><Terminal size={19}/> مختبر المطورين</a><a href="#security" onClick={()=>setShowSectionsMenu(false)}><ShieldCheck size={19}/> الأمن الدفاعي</a></nav></>}
     {showAccountMenu&&<section className="account-menu panel">
       <div className="account-menu-head" style={currentBackground?{backgroundImage:`linear-gradient(90deg,rgba(3,8,17,.92),rgba(3,8,17,.68)),url("${currentBackground.image_url}")`}:undefined}><CosmeticAvatar size={54} src={profile?.avatar_url} fallback={profile?.display_name||profile?.username||"Z"} cosmetics={profile?.member_cosmetics}/><div><strong style={{color:getMemberNameColor(profile?.member_cosmetics)}}>{profile?.display_name||profile?.username||"حساب ZERO DAY"}</strong><p className="muted tiny">@{profile?.username||"member"}</p><RankBadge rank={profile?.ranks}/></div><button className="icon-btn" onClick={()=>setShowAccountMenu(false)} aria-label="إغلاق"><X size={17}/></button></div>
-      {editingProfile?<form className="profile-edit" onSubmit={saveProfile}><label>الاسم الظاهر<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60}/></label><label>النبذة<textarea value={bio} onChange={e=>setBio(e.target.value)} maxLength={500} rows={2}/></label><label>الصورة الشخصية<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setAvatarFile(e.target.files?.[0]??null)}/><small className="muted">JPG / PNG / WebP · حتى 5MB</small></label><div className="account-menu-actions"><button className="primary-btn small" disabled={busy}>حفظ التعديلات</button><button className="ghost-btn small" type="button" onClick={()=>setEditingProfile(false)}>إلغاء</button></div></form>:<><p className="muted tiny">{profile?.bio||"أضف نبذة تعريفية قصيرة عنك."}</p><div className="account-menu-actions"><button className="ghost-btn small" onClick={()=>setEditingProfile(true)}>تعديل الملف الشخصي</button><Link className="ghost-btn small" to={"/profile/"+encodeURIComponent(profile?.username||"")}>ملفي العام</Link><Link className="ghost-btn small" to="/members">الأعضاء</Link><Link className="ghost-btn small" to="/store">متجر النقاط</Link><Link className="ghost-btn small" to="/academy">أكاديمية Zero Day</Link><Link className="ghost-btn small" to="/zero-day-courses">دورات ZERO DAY</Link><Link className="ghost-btn small" to="/challenges">ساحة التحديات</Link><Link className="ghost-btn small" to="/cyber-hub">Cyber Hub</Link><Link className="ghost-btn small" to="/chat/group">Zero Day Chat</Link><Link className="ghost-btn small" to="/chat">الدردشة الخاصة</Link>{isAdmin&&<Link className="ghost-btn small" to="/admin">لوحة الإدارة</Link>}</div></>}
+      {editingProfile?<form className="profile-edit" onSubmit={saveProfile}><label>الاسم الظاهر<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60}/></label><label>النبذة<textarea value={bio} onChange={e=>setBio(e.target.value)} maxLength={500} rows={2}/></label><label>الصورة الشخصية<input type="file" accept="image/*" onChange={e=>setAvatarFile(e.target.files?.[0]??null)}/><small className="muted">كل صيغ الصور · حتى 10MB</small></label><div className="account-menu-actions"><button className="primary-btn small" disabled={busy}>حفظ التعديلات</button><button className="ghost-btn small" type="button" onClick={()=>setEditingProfile(false)}>إلغاء</button></div></form>:<><p className="muted tiny">{profile?.bio||"أضف نبذة تعريفية قصيرة عنك."}</p><div className="account-menu-actions"><button className="ghost-btn small" onClick={()=>setEditingProfile(true)}>تعديل الملف الشخصي</button><Link className="ghost-btn small" to={"/profile/"+encodeURIComponent(profile?.username||"")}>ملفي العام</Link><Link className="ghost-btn small" to="/members">الأعضاء</Link><Link className="ghost-btn small" to="/store">متجر النقاط</Link><Link className="ghost-btn small" to="/academy">أكاديمية Zero Day</Link><Link className="ghost-btn small" to="/zero-day-courses">دورات ZERO DAY</Link><Link className="ghost-btn small" to="/challenges">ساحة التحديات</Link><Link className="ghost-btn small" to="/cyber-hub">Cyber Hub</Link><Link className="ghost-btn small" to="/chat/group">Zero Day Chat</Link><Link className="ghost-btn small" to="/chat">الدردشة الخاصة</Link>{isAdmin&&<Link className="ghost-btn small" to="/admin">لوحة الإدارة</Link>}</div></>}
       <div className="background-actions"><button className="ghost-btn small" type="button" onClick={()=>setShowBackgrounds(v=>!v)}>خلفية الملف الشخصي</button>{currentBackground&&<button className="link-button" type="button" disabled={busy} onClick={()=>void chooseBackground(null)}>إعادة الافتراضية</button>}</div>
       {showBackgrounds&&<div className="background-picker"><h4>مكتبة الخلفيات</h4><div className="background-grid">{backgrounds.map(bg=><button type="button" className={bg.id===profile?.profile_background_id?"background-option selected":"background-option"} key={bg.id} onClick={()=>void chooseBackground(bg.id)} disabled={busy} style={{backgroundImage:`linear-gradient(0deg,#020812dd,#02081222),url("${bg.image_url}")`}}><span>{bg.name_ar}</span></button>)}</div></div>}
       <button className="link-button account-logout" onClick={logout}>تسجيل الخروج</button>
