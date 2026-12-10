@@ -53,7 +53,7 @@ export default function Shop(){
   if(wallet.error)setError(wallet.error.message);else setBalance(Number(wallet.data)||0);
   if(products.error)setError(products.error.message);else setItems(((products.data??[]) as Item[]).filter(item=>!(item.kind==="animated_cover"&&item.slug.startsWith("animated-cover-"))));
   if(owned.error)setError(owned.error.message);else setPurchases((owned.data??[]) as Purchase[]);
-  if(!style.error){setCosmetics(style.data as Cosmetics|null);setBadgeDraft({color:style.data?.equipped_name_badge_color||"#20BFFF",glow:style.data?.equipped_name_badge_glow||style.data?.equipped_name_badge_color||"#20BFFF",size:Math.min(64,Math.max(20,Number(style.data?.equipped_name_badge_size)||30))});}
+  if(!style.error)setCosmetics(style.data as Cosmetics|null);
   if(!profile.error&&profile.data){setAvatar(profile.data.avatar_url);setDisplayName(profile.data.display_name||profile.data.username);}
   if(adminUser){
    const {data,error:memberError}=await db.rpc("admin_list_members");
