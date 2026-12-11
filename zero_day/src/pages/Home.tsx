@@ -402,7 +402,7 @@ export default function Home() {
     catch(validationError){setError(validationError instanceof Error?validationError.message:"تعذر قراءة الملف المحدد.");return;}
     const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/quicktime","application/pdf"];
     if(media.some(file=>file.type==="image/heic"||file.type==="image/avif")){setError("صيغة HEIC/AVIF غير مدعومة للتحويل داخل متصفح أندرويد. اختر JPG أو PNG بدلًا منها.");return;}\n    if(media.length>4||media.some(file=>(!allowed.includes(file.type)&&!file.type.startsWith("image/"))||file.size>15*1024*1024)){
-      setError("المرفقات المسموحة: حتى 4 ملفات صور أو MP4 أو PDF، بحد أقصى 15MB لكل ملف.");return;
+      setError("المرفقات المسموحة: حتى 4 ملفات صور أو MP4 أو MOV أو PDF، بحد أقصى 15MB لكل ملف.");return;
     }
     setBusy(true);setError("");setNotice("");setMediaUploadStatus("");
     try{
