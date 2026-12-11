@@ -510,8 +510,10 @@ export default function Home() {
     e.preventDefault();if(!user)return;setBusy(true);setError("");
     const db=getSupabase();let avatarUrl=profile?.avatar_url??null;
     if(avatarFile){
-      if(!avatarFile.type.startsWith("image/")||avatarFile.size>10*1024*1024){setError("اختر صورة بأي صيغة صور معروفة وبحجم لا يتجاوز 10MB.");setBusy(false);return;}
-      const image=await optimizePostImage(avatarFile);
+      let verifiedAvatar:File;
+      try{verifiedAvatar=await inspectImageFile(avatarFile);}catch(validationError){setError(validationError instanceof Error?validationError.message:"تعذر قراءة الصورة.");setBusy(false);return;}
+      if(!verifiedAvatar.type.startsWith("image/")||verifiedAvatar.size>10*1024*1024){setError("اختر صورة JPG أو PNG أو WebP أو GIF بحجم لا يتجاوز 10MB.");setBusy(false);return;}
+      const image=await optimizePostImage(verifiedAvatar);
       if(!image.type.startsWith("image/")||image.size>10*1024*1024){setError("تعذر تجهيز الصورة أو حجمها أكبر من 10MB.");setBusy(false);return;}
       const extension=image.type==="image/jpeg"?"jpg":image.type==="image/png"?"png":image.type==="image/webp"?"webp":image.type==="image/gif"?"gif":image.type==="image/heic"?"heic":image.type==="image/heif"?"heif":image.type==="image/avif"?"avif":"img";
       const path=`${user.id}/${crypto.randomUUID()}.${extension}`;
