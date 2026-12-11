@@ -84,22 +84,34 @@ function normalizePostMediaFile(file:File):File{
   return new File([file],file.name,{type:mime,lastModified:file.lastModified});
 }
 async function inspectImageFile(file:File):Promise<File>{
-  const extension=file.name.split(".").pop()?.toLowerCase()||"";
-  const allowed:Record<string,{mime:string;matches:(b:Uint8Array)=>boolean}>={
-    jpg:{mime:"image/jpeg",matches:b=>b[0]===0xff&&b[1]===0xd8&&b[2]===0xff},
-    jpeg:{mime:"image/jpeg",matches:b=>b[0]===0xff&&b[1]===0xd8&&b[2]===0xff},
-    png:{mime:"image/png",matches:b=>b[0]===0x89&&b[1]===0x50&&b[2]===0x4e&&b[3]===0x47&&b[4]===0x0d&&b[5]===0x0a&&b[6]===0x1a&&b[7]===0x0a},
-    gif:{mime:"image/gif",matches:b=>b[0]===0x47&&b[1]===0x49&&b[2]===0x46&&b[3]===0x38&&(b[4]===0x37||b[4]===0x39)&&b[5]===0x61},
-    webp:{mime:"image/webp",matches:b=>b[0]===0x52&&b[1]===0x49&&b[2]===0x46&&b[3]===0x46&&b[8]===0x57&&b[9]===0x45&&b[10]===0x42&&b[11]===0x50}
-  };
-  const candidate=allowed[extension];
-  const reported=(file.type||"").toLowerCase();
-  if(!candidate){if(reported.startsWith("image/"))throw new Error("صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP أو GIF.");return file;}
-  if(file.size===0)throw new Error("الملف المحدد فارغ.");
-  const bytes=new Uint8Array(await file.slice(0,16).arrayBuffer());
-  if(!candidate.matches(bytes))throw new Error("محتوى الملف لا يطابق امتداد الصورة. أعد اختيار صورة JPG أو PNG أو WebP أو GIF سليمة.");
-  if(file.type===candidate.mime)return file;
-  return new File([file],file.name,{type:candidate.mime,lastModified:file.lastModified});
+  // Normalize Android DocumentsProvider MIME values before validation.
+  let normalized=normalizePostMediaFile(file);
+  const extension=normalized.name.split(".").pop()?.toLowerCase()||"";
+  const signatures=[
+    {mime:"image/jpeg",test:(b:Uint8Array)=>b[0]===0xff&&b[1]===0xd8&&b[2]===0xff},
+    {mime:"image/png",test:(b:Uint8Array)=>b[0]===0x89&&b[1]===0x50&&b[2]===0x4e&&b[3]===0x47&&b[4]===0x0d&&b[5]===0x0a&&b[6]===0x1a&&b[7]===0x0a},
+    {mime:"image/gif",test:(b:Uint8Array)=>b[0]===0x47&&b[1]===0x49&&b[2]===0x46&&b[3]===0x38&&(b[4]===0x37||b[4]===0x39)&&b[5]===0x61},
+    {mime:"image/webp",test:(b:Uint8Array)=>b[0]===0x52&&b[1]===0x49&&b[2]===0x46&&b[3]===0x46&&b[8]===0x57&&b[9]===0x45&&b[10]===0x42&&b[11]===0x50},
+    {mime:"image/avif",test:(b:Uint8Array)=>b[4]===0x66&&b[5]===0x74&&b[6]===0x79&&b[7]===0x70&&(String.fromCharCode(...b.slice(8,12))==="avif"||String.fromCharCode(...b.slice(8,12))==="avis")},
+    {mime:"image/heic",test:(b:Uint8Array)=>b[4]===0x66&&b[5]===0x74&&b[6]===0x79&&b[7]===0x70&&["heic","heix","hevc","hevx","mif1"].includes(String.fromCharCode(...b.slice(8,12)))}
+  ];
+  if(normalized.size===0)throw new Error("الملف المحدد فارغ.");
+  const bytes=new Uint8Array(await normalized.slice(0,32).arrayBuffer());
+  const detected=signatures.find(signature=>signature.test(bytes));
+  const extensionMime=({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp",avif:"image/avif",heic:"image/heic",heif:"image/heic",mp4:"video/mp4",pdf:"application/pdf"} as Record<string,string>)[extension];
+  const currentMime=(normalized.type||"").toLowerCase();
+  if(detected&&(!currentMime||currentMime==="application/octet-stream"||currentMime==="binary/octet-stream"||!currentMime.startsWith("image/"))){
+    normalized=new File([normalized],normalized.name,{type:detected.mime,lastModified:normalized.lastModified});
+  }else if(detected&&currentMime.startsWith("image/")&&currentMime!==detected.mime){
+    normalized=new File([normalized],normalized.name,{type:detected.mime,lastModified:normalized.lastModified});
+  }else if(extensionMime&&(!currentMime||currentMime==="application/octet-stream"||currentMime==="binary/octet-stream")){
+    normalized=new File([normalized],normalized.name,{type:extensionMime,lastModified:normalized.lastModified});
+  }
+  const finalMime=(normalized.type||"").toLowerCase();
+  if(finalMime.startsWith("image/")&&!detected&&["jpg","jpeg","png","gif","webp","avif","heic","heif"].includes(extension)){
+    throw new Error("تعذر التحقق من محتوى الصورة. أعد اختيار ملف صورة سليم.");
+  }
+  return normalized;
 }
 
 
