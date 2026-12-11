@@ -111,7 +111,8 @@ export default function Home() {
   const [posts,setPosts] = useState<Post[]>([]);
   const [comments,setComments] = useState<Comment[]>([]);
   const [postMedia,setPostMedia] = useState<PostMedia[]>([]);
-  const [selectedMedia,setSelectedMedia] = useState<File[]>([]);\n  const [selectedMediaPreviews,setSelectedMediaPreviews] = useState<string[]>([]);
+  const [selectedMedia,setSelectedMedia] = useState<File[]>([]);
+  const [selectedMediaPreviews,setSelectedMediaPreviews] = useState<string[]>([]);
   const [mediaUploadStatus,setMediaUploadStatus] = useState("");
   const [mediaPlacement,setMediaPlacement] = useState<"left"|"center"|"right"|"full">("center");
   const [editorColor,setEditorColor] = useState("#63caff");
