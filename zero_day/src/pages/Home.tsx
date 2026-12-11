@@ -75,7 +75,11 @@ const notificationDescription=(item:Notification)=>{
 
 function normalizePostMediaFile(file:File):File{
   const extension=file.name.split(".").pop()?.toLowerCase()||"";
-  const mime=file.type||(({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",heic:"image/heic",heif:"image/heif",avif:"image/avif",mp4:"video/mp4",pdf:"application/pdf"} as Record<string,string>)[extension]||"");
+  const extensionMime=({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",heic:"image/heic",heif:"image/heif",avif:"image/avif",mp4:"video/mp4",pdf:"application/pdf"} as Record<string,string>)[extension]||"";
+  const reportedMime=(file.type||"").trim().toLowerCase();
+  // Android DocumentsProvider may return application/octet-stream (or no MIME)
+  // for a real image. Prefer its known filename extension in that case.
+  const mime=(!reportedMime||reportedMime==="application/octet-stream"||reportedMime==="binary/octet-stream")?(extensionMime||reportedMime):reportedMime;
   if(!mime||file.type===mime)return file;
   return new File([file],file.name,{type:mime,lastModified:file.lastModified});
 }
