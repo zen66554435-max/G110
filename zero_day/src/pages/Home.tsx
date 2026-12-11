@@ -235,6 +235,12 @@ export default function Home() {
   },[navigate]);
 
   useEffect(()=>{
+    const urls=selectedMedia.map(file=>file.type.startsWith("image/")?URL.createObjectURL(file):"");
+    setSelectedMediaPreviews(urls);
+    return ()=>{urls.forEach(url=>{if(url)URL.revokeObjectURL(url);});};
+  },[selectedMedia]);
+
+  useEffect(()=>{
     if(user?.id)void getOrCreateIdentity(user.id,getSupabase()).catch(()=>{});
   },[user?.id]);
 
@@ -373,7 +379,9 @@ export default function Home() {
 
   async function publish(e:FormEvent){
     e.preventDefault();if(!body.trim()||!user)return;
-    let media:File[];\n    try{media=await Promise.all(selectedMedia.map(inspectImageFile));}\n    catch(validationError){setError(validationError instanceof Error?validationError.message:"تعذر قراءة الملف المحدد.");return;}
+    let media:File[];
+    try{media=await Promise.all(selectedMedia.map(inspectImageFile));}
+    catch(validationError){setError(validationError instanceof Error?validationError.message:"تعذر قراءة الملف المحدد.");return;}
     const allowed=["image/jpeg","image/png","image/webp","video/mp4","application/pdf"];
     if(media.length>4||media.some(file=>(!allowed.includes(file.type)&&!file.type.startsWith("image/"))||file.size>15*1024*1024)){
       setError("المرفقات المسموحة: حتى 4 ملفات صور أو MP4 أو PDF، بحد أقصى 15MB لكل ملف.");return;
