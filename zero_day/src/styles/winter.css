@@ -1,8 +1,8 @@
 /* ZERO DAY cinematic winter layer — removable with winter.js + winter.css */
 #winter-behind,#winter-front{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
-#winter-behind{z-index:1;opacity:.56}
+#winter-behind{z-index:0;opacity:.56}
 #winter-front{z-index:30;opacity:.88}
-.winter-fog{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 110%,rgba(130,194,235,.13),transparent 58%),linear-gradient(180deg,rgba(101,167,208,.035),transparent 45%);opacity:var(--winter-fog,.35);transition:opacity 1.8s ease}
+#root{position:relative;z-index:1}\n.winter-fog{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 110%,rgba(130,194,235,.13),transparent 58%),linear-gradient(180deg,rgba(101,167,208,.035),transparent 45%);opacity:var(--winter-fog,.35);transition:opacity 1.8s ease}
 body.winter-enabled{background-image:radial-gradient(ellipse at 50% -12%,rgba(151,220,255,.18),transparent 48%),radial-gradient(ellipse at 8% 45%,rgba(49,132,194,.09),transparent 36%),radial-gradient(ellipse at 92% 70%,rgba(74,155,206,.08),transparent 40%),linear-gradient(180deg,#061321 0%,#030914 54%,#071727 100%);background-attachment:fixed}
 .winter-enabled .panel,.winter-enabled .auth-card,.winter-enabled .sidebar,.winter-enabled .welcome,.winter-enabled .composer,.winter-enabled .post,.winter-enabled .profile-card,.winter-enabled .admin-section,.winter-enabled .notification-drawer,.winter-enabled .feature-grid,.winter-enabled .search-bar{
  position:relative;border-color:rgba(174,224,250,.27);
@@ -39,3 +39,5 @@ body.winter-enabled{background-image:radial-gradient(ellipse at 50% -12%,rgba(15
 #winter-panel.winter-collapsed .winter-panel-head{border:0}
 @media(max-width:600px){#winter-panel{inset-inline-end:10px;bottom:10px;width:min(260px,calc(100vw - 20px));opacity:.96}.winter-control{grid-template-columns:58px 1fr 30px}}
 @media(prefers-reduced-motion:reduce){#winter-behind,#winter-front{display:none!important}.winter-fog{transition:none}}
+
+.winter-enabled .topbar::before{content:"";position:absolute;pointer-events:none;top:0;left:5%;right:5%;height:4px;border-radius:50%;background:linear-gradient(90deg,transparent,#f4fbff 18%,#d9f2ff 50%,#f4fbff 82%,transparent);filter:drop-shadow(0 2px 5px #c6edff88);opacity:.82}
