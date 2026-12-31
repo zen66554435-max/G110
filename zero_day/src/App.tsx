@@ -1,7 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
-import Snowfall from "./components/Snowfall";
 
 const IntroScreen = lazy(() => import("./components/IntroScreen"));
 const Login = lazy(() => import("./pages/Login"));
@@ -26,7 +25,6 @@ const ZeroDayCourses = lazy(() => import("./pages/ZeroDayCourses"));
 export default function App() {
   return (
     <>
-      <Snowfall />
       <Suspense fallback={<div role="status" style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#050b16", color: "#8bd5ff" }}>جارٍ تحميل الصفحة…</div>}>
         <Routes>
           <Route path="/" element={<IntroScreen />} />
