@@ -130,7 +130,8 @@ export default function SnowEffect() {
       }
     };
     const onMode=(event:Event)=>{const next=(event as CustomEvent<SnowMode>).detail;modeNow=next;seedFlakes();if(points)points.geometry.setDrawRange(0,flakes.length);threeCanvas.dataset.mode=next;capsCanvas.dataset.mode=next;};
-    window.addEventListener("zd-winter-mode",onMode);\n    const observer=new MutationObserver(()=>{for(const el of targets())el.classList.add("winter-frost");});
+    window.addEventListener("zd-winter-mode",onMode);
+    const observer=new MutationObserver(()=>{for(const el of targets())el.classList.add("winter-frost");});
     const markTargets=()=>{targets().forEach(el=>el.classList.add("winter-frost"));};
     const resizeObserver=new ResizeObserver(()=>resize());
     resizeObserver.observe(document.documentElement);
