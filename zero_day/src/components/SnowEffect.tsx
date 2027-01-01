@@ -43,7 +43,7 @@ export default function SnowEffect() {
     let width=innerWidth,height=innerHeight,dpr=1,last=0,modeNow:SnowMode=mode;
     const pointer={x:-1000,y:-1000,nx:0,ny:0};
     const targets=()=>Array.from(document.querySelectorAll<HTMLElement>(
-      ".snow-cap,.panel,.auth-card,.topbar,.welcome,.composer,.post,.sidebar,.admin-section,.chat-header,.chat-sidebar,.chat-window,.profile-card,.feature-grid,.notification-drawer,.account-menu"
+      ".snow-cap,.panel,.auth-card,.topbar,.welcome,.composer,.post,.sidebar,.admin-section,.chat-header,.chat-sidebar,.chat-window,.profile-card,.feature-grid,.notification-drawer,.account-menu,.primary-btn,.ghost-btn"
     ));
     const countFor=(m:SnowMode)=>m==="light"?180:m==="storm"?1150:m==="off"?0:560;
     const seedFlakes=()=>{ const n=countFor(modeNow); flakes=Array.from({length:n},()=>{const z=Math.random();return{x:random(-width/2,width/2),y:random(-height/2,height/2),z,vx:random(-.18,.18),vy:random(.18,.85)*(0.35+z*1.9),r:.65+z*2.5,phase:random(0,7),spin:random(-1,1)}}); };
