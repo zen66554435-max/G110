@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import "./snow-effect.css";
+import "../styles/snow-effect.css";
 
 type Flake = {
   x: number; y: number; z: number; radius: number; speed: number;
