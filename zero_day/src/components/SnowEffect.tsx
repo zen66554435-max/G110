@@ -144,7 +144,7 @@ export default function SnowEffect() {
       if (document.hidden) {
         window.cancelAnimationFrame(frame);
         last = 0;
-      } else if (running) {
+      } else if (running && !reducedMotion.matches) {
         frame = window.requestAnimationFrame(tick);
       }
     };
