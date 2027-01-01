@@ -2,13 +2,19 @@ import { useEffect, useRef } from "react";
 import "../styles/snow-effect.css";
 
 type Flake = {
-  x: number; y: number; z: number; radius: number; speed: number;
-  drift: number; phase: number; opacity: number; wobble: number;
+  x: number;
+  y: number;
+  depth: number;
+  size: number;
+  speed: number;
+  drift: number;
+  rotation: number;
+  spin: number;
+  phase: number;
+  opacity: number;
 };
 
-function random(min: number, max: number) {
-  return min + Math.random() * (max - min);
-}
+const random = (min: number, max: number) => min + Math.random() * (max - min);
 
 export default function SnowEffect() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -22,28 +28,30 @@ export default function SnowEffect() {
     let width = 0;
     let height = 0;
     let frame = 0;
-    let last = 0;
-    let flakes: Flake[] = [];
+    let previousTime = 0;
     let running = true;
+    let flakes: Flake[] = [];
     const pointer = { x: -1000, y: -1000 };
+    const wind = { value: 0, target: 0 };
 
-    const makeFlake = (startAnywhere = false): Flake => {
-      const z = random(0.25, 1);
+    const makeFlake = (initial = false): Flake => {
+      const depth = Math.pow(Math.random(), 0.72);
       return {
         x: random(0, width),
-        y: startAnywhere ? random(0, height) : random(-height * 0.2, -8),
-        z,
-        radius: random(0.65, 2.25) * z + 0.25,
-        speed: random(18, 55) * z + 8,
-        drift: random(-13, 13) * z,
+        y: initial ? random(0, height) : random(-height * 0.18, -12),
+        depth,
+        size: 0.7 + depth * 3.2,
+        speed: 18 + depth * 82,
+        drift: random(-15, 15) * (0.25 + depth),
+        rotation: random(0, Math.PI * 2),
+        spin: random(-1.4, 1.4) * (0.2 + depth),
         phase: random(0, Math.PI * 2),
-        opacity: random(0.35, 0.9) * z + 0.12,
-        wobble: random(0.5, 1.7)
+        opacity: 0.22 + depth * 0.72
       };
     };
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.round(width * dpr);
@@ -51,86 +59,90 @@ export default function SnowEffect() {
       canvas.style.width = width + "px";
       canvas.style.height = height + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(190, Math.max(55, Math.round(width * height / 7600)));
+      const count = Math.min(240, Math.max(90, Math.round(width * height / 5600)));
       flakes = Array.from({ length: count }, () => makeFlake(true));
     };
 
-    const drawFlake = (flake: Flake, time: number) => {
-      const shimmer = 0.82 + Math.sin(time * 0.0015 + flake.phase) * 0.18;
+    const drawCrystal = (flake: Flake, time: number) => {
+      const shimmer = 0.78 + Math.sin(time * 0.0018 + flake.phase) * 0.22;
+      const perspective = 0.72 + flake.depth * 0.55;
+      const radius = flake.size * perspective;
       ctx.save();
+      ctx.translate(flake.x, flake.y);
+      ctx.rotate(flake.rotation);
       ctx.globalAlpha = flake.opacity * shimmer;
+      ctx.shadowColor = "#c8efff";
+      ctx.shadowBlur = 2 + flake.depth * 13;
       ctx.fillStyle = "#f4fbff";
-      ctx.shadowColor = "#bceaff";
-      ctx.shadowBlur = flake.radius * 4;
-      ctx.beginPath();
-      ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.strokeStyle = "rgba(245,252,255,.94)";
+      ctx.lineWidth = Math.max(0.45, radius * 0.22);
+      ctx.lineCap = "round";
 
-      if (flake.z > 0.72 && flake.radius > 1.45) {
-        ctx.globalAlpha *= 0.62;
-        ctx.strokeStyle = "#e8f8ff";
-        ctx.lineWidth = 0.55;
+      if (flake.depth > 0.42) {
+        // Six-armed crystalline flakes create a stronger 3D foreground layer.
+        for (let arm = 0; arm < 6; arm++) {
+          const angle = (Math.PI * 2 * arm) / 6;
+          ctx.save();
+          ctx.rotate(angle);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -radius * 2.8);
+          ctx.moveTo(0, -radius * 1.55);
+          ctx.lineTo(-radius * 0.62, -radius * 2.08);
+          ctx.moveTo(0, -radius * 1.55);
+          ctx.lineTo(radius * 0.62, -radius * 2.08);
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.beginPath();
-        ctx.moveTo(flake.x - flake.radius * 2.4, flake.y);
-        ctx.lineTo(flake.x + flake.radius * 2.4, flake.y);
-        ctx.moveTo(flake.x, flake.y - flake.radius * 2.4);
-        ctx.lineTo(flake.x, flake.y + flake.radius * 2.4);
-        ctx.stroke();
+        ctx.arc(0, 0, Math.max(0.6, radius * 0.42), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radius * 0.8, radius * 1.35, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     };
 
     const tick = (time: number) => {
       if (!running) return;
-      if (!last) last = time;
-      const dt = Math.min((time - last) / 1000, 0.04);
-      last = time;
+      if (!previousTime) previousTime = time;
+      const dt = Math.min((time - previousTime) / 1000, 0.04);
+      previousTime = time;
+      wind.value += (wind.target - wind.value) * Math.min(1, dt * 0.22);
+      if (Math.random() < 0.004) wind.target = random(-22, 22);
       ctx.clearRect(0, 0, width, height);
 
+      // Draw distant flakes first, then the large close flakes for natural depth.
+      flakes.sort((a, b) => a.depth - b.depth);
       for (const flake of flakes) {
-        flake.phase += dt * flake.wobble;
-        flake.x += (flake.drift + Math.sin(flake.phase) * 8) * dt;
+        flake.phase += dt * (0.5 + flake.depth);
+        flake.rotation += flake.spin * dt;
+        flake.x += (flake.drift + wind.value + Math.sin(flake.phase) * (5 + flake.depth * 13)) * dt;
         flake.y += flake.speed * dt;
 
         const dx = flake.x - pointer.x;
         const dy = flake.y - pointer.y;
         const distance = Math.hypot(dx, dy);
-        if (distance < 85 && distance > 0) {
-          const force = (1 - distance / 85) * 26 * dt;
-          flake.x += (dx / distance) * force;
-          flake.y += (dy / distance) * force;
+        if (distance < 110 && distance > 0) {
+          const push = (1 - distance / 110) * (14 + flake.depth * 38) * dt;
+          flake.x += (dx / distance) * push;
+          flake.y += (dy / distance) * push;
         }
 
-        if (flake.y > height + 12 || flake.x < -20 || flake.x > width + 20) {
+        if (flake.y > height + 24 || flake.x < -35 || flake.x > width + 35) {
           Object.assign(flake, makeFlake(false));
-          if (flake.x > width + 20) flake.x = random(0, width);
         }
-        drawFlake(flake, time);
+
+        ctx.save();
+        // Atmospheric blur makes far flakes recede while near crystals stay sharp.
+        ctx.filter = flake.depth < 0.28 ? "blur(1.5px)" : flake.depth < 0.48 ? "blur(.55px)" : "none";
+        drawCrystal(flake, time);
+        ctx.restore();
       }
       frame = window.requestAnimationFrame(tick);
     };
-
-    const frostTargets = "button,[role='button'],.panel,.post,.auth-card,.welcome,.composer,.sidebar,.chat-window,.chat-sidebar,.notification-drawer,.profile-card,.feature-grid";
-    const addFrost = (root: ParentNode) => {
-      root.querySelectorAll<HTMLElement>(frostTargets).forEach((element) => {
-        if (element.classList.contains("snow-dusted")) return;
-        const before = window.getComputedStyle(element, "::before").content;
-        const after = window.getComputedStyle(element, "::after").content;
-        if ((before === "none" || before === "normal") && (after === "none" || after === "normal")) {
-          element.classList.add("snow-dusted");
-        }
-      });
-    };
-    addFrost(document);
-    const frostObserver = new MutationObserver((records) => {
-      records.forEach((record) => record.addedNodes.forEach((node) => {
-        if (node instanceof HTMLElement) {
-          if (node.matches(frostTargets)) addFrost(node.parentNode ?? document);
-          else addFrost(node);
-        }
-      }));
-    });
-    frostObserver.observe(document.body, { childList: true, subtree: true });
 
     const onPointerMove = (event: PointerEvent) => {
       pointer.x = event.clientX;
@@ -143,7 +155,7 @@ export default function SnowEffect() {
     const onVisibility = () => {
       if (document.hidden) {
         window.cancelAnimationFrame(frame);
-        last = 0;
+        previousTime = 0;
       } else if (running && !reducedMotion.matches) {
         frame = window.requestAnimationFrame(tick);
       }
@@ -158,7 +170,6 @@ export default function SnowEffect() {
 
     return () => {
       running = false;
-      frostObserver.disconnect();
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
