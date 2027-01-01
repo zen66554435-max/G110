@@ -83,7 +83,7 @@ export default function SnowEffect() {
         capsCtx.lineTo(right,top+3);capsCtx.lineTo(x,top+3);capsCtx.closePath();capsCtx.fill();
         // Fine procedural crystalline grain clipped to the snow ridge.
         capsCtx.save();capsCtx.clip();capsCtx.shadowBlur=0;
-        for(let i=0;i<Math.min(180,Math.floor((right-x)*.45));i++){
+        for(let i=0;i<Math.min(55,Math.floor((right-x)*.12));i++){
           const px=random(x,right),py=top-capH+random(-1,4);
           capsCtx.fillStyle=Math.random()>.5?"rgba(255,255,255,.72)":"rgba(91,159,205,.22)";
           capsCtx.fillRect(px,py,random(.35,1.2),random(.35,1.2));
@@ -129,7 +129,8 @@ export default function SnowEffect() {
         if(!disposed){seedFlakes();if(!raf)raf=requestAnimationFrame(animate);}
       }
     };
-    const onMode=(event:Event)=>{const next=(event as CustomEvent<SnowMode>).detail;modeNow=next;seedFlakes();if(points)points.geometry.setDrawRange(0,flakes.length);threeCanvas.dataset.mode=next;capsCanvas.dataset.mode=next;};\n    window.addEventListener("zd-winter-mode",onMode);\n    const observer=new MutationObserver(()=>{for(const el of targets())el.classList.add("winter-frost");});
+    const onMode=(event:Event)=>{const next=(event as CustomEvent<SnowMode>).detail;modeNow=next;seedFlakes();if(points)points.geometry.setDrawRange(0,flakes.length);threeCanvas.dataset.mode=next;capsCanvas.dataset.mode=next;};
+    window.addEventListener("zd-winter-mode",onMode);\n    const observer=new MutationObserver(()=>{for(const el of targets())el.classList.add("winter-frost");});
     const markTargets=()=>{targets().forEach(el=>el.classList.add("winter-frost"));};
     const resizeObserver=new ResizeObserver(()=>resize());
     resizeObserver.observe(document.documentElement);
