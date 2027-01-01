@@ -65,6 +65,7 @@ export default function SnowEffect() {
     const paintCaps=(time:number)=>{
       capsCtx.clearRect(0,0,width,height);
       if(modeNow==="off")return;
+      if(!points){for(const f of flakes){capsCtx.globalAlpha=.18+f.z*.68;capsCtx.fillStyle="#f2faff";capsCtx.shadowColor="#d4f0ff";capsCtx.shadowBlur=f.z<.3?2:8;capsCtx.beginPath();capsCtx.arc(width/2+f.x,height/2+f.y,f.r,0,Math.PI*2);capsCtx.fill();}capsCtx.globalAlpha=1;capsCtx.shadowBlur=0;}
       const list=targets();
       for(const el of list){
         const r=el.getBoundingClientRect();
@@ -120,9 +121,9 @@ export default function SnowEffect() {
         renderer=new THREE.WebGLRenderer({canvas:threeCanvas,alpha:true,antialias:true,powerPreference:"low-power"});
         renderer.setPixelRatio(dpr);renderer.setSize(width,height,false);renderer.setClearColor(0x000000,0);
         scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-width/2,width/2,height/2,-height/2,-1000,1000);camera.position.z=260;
-        const geometry=new THREE.BufferGeometry();const positions=new Float32Array(countFor("storm")*3);
+        const flakeArt=document.createElement("canvas");flakeArt.width=flakeArt.height=64;const flakeCtx=flakeArt.getContext("2d")!;flakeCtx.translate(32,32);flakeCtx.strokeStyle="#ffffff";flakeCtx.lineWidth=2.2;flakeCtx.lineCap="round";for(let arm=0;arm<6;arm++){flakeCtx.save();flakeCtx.rotate(arm*Math.PI/3);flakeCtx.beginPath();flakeCtx.moveTo(0,0);flakeCtx.lineTo(0,-27);flakeCtx.moveTo(0,-16);flakeCtx.lineTo(-7,-22);flakeCtx.moveTo(0,-16);flakeCtx.lineTo(7,-22);flakeCtx.stroke();flakeCtx.restore();}const flakeTexture=new THREE.CanvasTexture(flakeArt);\n        const geometry=new THREE.BufferGeometry();const positions=new Float32Array(countFor("storm")*3);
         geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
-        material=new THREE.PointsMaterial({color:0xf1f9ff,size:3.1,transparent:true,opacity:.78,depthWrite:false,sizeAttenuation:true});
+        material=new THREE.PointsMaterial({color:0xf1f9ff,size:7, map:flakeTexture,transparent:true,opacity:.78,alphaTest:.08,depthWrite:false,sizeAttenuation:true});
         points=new THREE.Points(geometry,material);points.frustumCulled=false;scene.add(points);
         seedFlakes();resize();if(!raf)raf=requestAnimationFrame(animate);
       }catch{ // CDN/WebGL fallback: HiDPI Canvas still renders the full three-depth snowfall.
@@ -140,7 +141,7 @@ export default function SnowEffect() {
     window.addEventListener("pointermove",onMove,{passive:true});window.addEventListener("pointerleave",onLeave,{passive:true});
     document.addEventListener("click",onClick,true);document.addEventListener("pointerover",onHover,true);
     resize();initThree();
-    return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();resizeObserver.disconnect();window.removeEventListener("zd-winter-mode",onMode);window.removeEventListener("resize",resize);window.removeEventListener("scroll",markTargets);window.removeEventListener("pointermove",onMove);window.removeEventListener("pointerleave",onLeave);document.removeEventListener("click",onClick,true);document.removeEventListener("pointerover",onHover,true);if(points){scene?.remove(points);points.geometry.dispose();material?.dispose();}renderer?.dispose();document.querySelectorAll(".winter-frost").forEach(el=>el.classList.remove("winter-frost"));};
+    return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();resizeObserver.disconnect();window.removeEventListener("zd-winter-mode",onMode);window.removeEventListener("resize",resize);window.removeEventListener("scroll",markTargets);window.removeEventListener("pointermove",onMove);window.removeEventListener("pointerleave",onLeave);document.removeEventListener("click",onClick,true);document.removeEventListener("pointerover",onHover,true);if(points){scene?.remove(points);points.geometry.dispose();material?.map?.dispose();material?.dispose();}renderer?.dispose();document.querySelectorAll(".winter-frost").forEach(el=>el.classList.remove("winter-frost"));};
   },[]);
 
   useEffect(()=>{window.dispatchEvent(new CustomEvent<SnowMode>("zd-winter-mode",{detail:mode}));},[mode]);
