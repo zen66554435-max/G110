@@ -110,6 +110,28 @@ export default function SnowEffect() {
       frame = window.requestAnimationFrame(tick);
     };
 
+    const frostTargets = "button,[role='button'],.panel,.post,.auth-card,.welcome,.composer,.sidebar,.chat-window,.chat-sidebar,.notification-drawer,.profile-card,.feature-grid";
+    const addFrost = (root: ParentNode) => {
+      root.querySelectorAll<HTMLElement>(frostTargets).forEach((element) => {
+        if (element.classList.contains("snow-dusted")) return;
+        const before = window.getComputedStyle(element, "::before").content;
+        const after = window.getComputedStyle(element, "::after").content;
+        if ((before === "none" || before === "normal") && (after === "none" || after === "normal")) {
+          element.classList.add("snow-dusted");
+        }
+      });
+    };
+    addFrost(document);
+    const frostObserver = new MutationObserver((records) => {
+      records.forEach((record) => record.addedNodes.forEach((node) => {
+        if (node instanceof HTMLElement) {
+          if (node.matches(frostTargets)) addFrost(node.parentNode ?? document);
+          else addFrost(node);
+        }
+      }));
+    });
+    frostObserver.observe(document.body, { childList: true, subtree: true });
+
     const onPointerMove = (event: PointerEvent) => {
       pointer.x = event.clientX;
       pointer.y = event.clientY;
@@ -136,6 +158,7 @@ export default function SnowEffect() {
 
     return () => {
       running = false;
+      frostObserver.disconnect();
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
